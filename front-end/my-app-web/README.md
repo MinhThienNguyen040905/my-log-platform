@@ -29,7 +29,7 @@ Khi thử nghiệm local, mở `http://localhost:3000/dev/users` để xem email
 
 ## Linh vật
 
-Trang chủ (`/dashboard`) hiển thị linh vật user chọn ở Cài đặt (Mầm Xanh, Mèo Cam, Ly Cà Phê), mang cảm xúc chọn nhiều nhất 7 ngày qua. Nút dưới linh vật (tưới nước / cho ăn / thêm hạt cà phê) mở check-in hôm nay trong hộp thoại (pop-up); khi user chọn "Ẩn linh vật", check-in hiện thẳng trên trang chủ. Hình vẽ là SVG inline (`features/insights/components/MascotArt.tsx`), chuyển động bằng CSS (`MoodMascot.module.css`), không cần asset hay runtime ngoài. Cảm xúc → biểu cảm: Vui → vui, Bình thường/chưa có dữ liệu → bình thường, Tức giận → tức giận, Buồn → buồn, Rất tệ → mệt mỏi. Tuần có bài rủi ro cao (`calm`) hoặc thiết bị bật giảm chuyển động thì linh vật đứng yên; khi `calm` không hiện mặt tức giận.
+Trang chủ (`/dashboard`) hiển thị linh vật user chọn ở Cài đặt (Mầm Xanh, Mèo Cam, Ly Cà Phê, Máy Game), mang cảm xúc chọn nhiều nhất 7 ngày qua. Nút dưới linh vật (tưới nước / cho ăn / thêm hạt cà phê / sạc pin) mở check-in hôm nay trong hộp thoại (pop-up); khi user chọn "Ẩn linh vật", check-in hiện thẳng trên trang chủ. Mỗi linh vật là một component SVG + CSS thuần trong `features/insights/components/mascots/` (giữ nguyên bản thiết kế, class tiền tố `sp-`/`oc-`/`cp-`/`gm-`), không cần asset hay runtime ngoài. Cảm xúc → sắc thái: Vui → `happy`, Bình thường/chưa có dữ liệu → `normal`, Tức giận → `angry`, Buồn → `sad`, Rất tệ → `vsad`. Tuần có bài rủi ro cao (`calm`) thì không hiện sắc thái giận và tắt tương tác con trỏ; thiết bị bật giảm chuyển động thì component tự tắt chuyển động lặp.
 
 ## Bắt đầu hành trình mới
 

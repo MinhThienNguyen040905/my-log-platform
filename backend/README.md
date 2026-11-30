@@ -266,7 +266,7 @@ sắc thái để thay thế cảm xúc người dùng tự chọn.
   địa phương gần nhất (`mood` = `happy|neutral|angry|sad|very-bad` hoặc `null`; hòa thì lấy mood của bài mới
   nhất), `moodCount`, `entryCount`, `from`, `to` và `calm = true` khi trong cửa sổ có bài risk
   `HIGH`/`CRITICAL`. Linh vật đã chọn lưu ở hồ sơ: `PATCH /api/v1/me` với `mascot` =
-  `sprout|cat|coffee|off` (mặc định `sprout`; giá trị cũ `palette`/`book` đọc ra thành `sprout`).
+  `sprout|cat|coffee|console|off` (mặc định `sprout`; giá trị cũ `palette`/`book` đọc ra thành `sprout`).
 - `POST /api/v1/dev/analyses:seed` chỉ có ở profile `local`: gán cảm xúc/chủ đề **mẫu** (`provider =
   LOCAL_FAKE`) cho bài 30 ngày gần nhất của user hiện tại, suy ra từ icon mood, điểm số, giấc ngủ và thẻ;
   không đọc hay gửi nội dung nhật ký. Không phải AI phân tích thật.
