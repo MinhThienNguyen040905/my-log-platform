@@ -9,6 +9,11 @@
 | 4: nhật ký | Danh sách cursor, chi tiết, editor văn bản, bản nháp theo user, CRUD, yêu thích, tạo/gắn/bỏ nhãn | API smoke CRUD/ETag/tag; UI Playwright tạo, yêu thích và xóa; Android/web bundle | Chưa có rich text, ảnh; chưa thử mất mạng/xung đột trên native; chưa kiểm tra đồng bộ trực tiếp web ↔ mobile |
 | 5: mở rộng | Dashboard, lịch sử lọc theo ngày, insight/report và chi tiết report, self-care mục tiêu/thói quen, quyền đồng ý, quản lý phiên và xuất CSV/PDF | API smoke cho endpoint đọc và export CSV; UI Playwright mở các màn hình, tạo mục tiêu/thói quen và yêu cầu bản CSV | Yêu cầu xóa tài khoản, email link, kiểm chứng chia sẻ tệp native còn mở; insight/report chỉ hiển thị dữ liệu backend đã có |
 
+## Đợt sửa lỗi 2 (`spec/fix_ux_ui_mobile.md` mục 4) — 2026-12-01
+
+- Nút công cụ nổi (Hỏi AI / Công cụ dịu), thanh cảm xúc cao 22, nhãn chỉ hiện nhãn đã gắn + gợi ý không phân biệt dấu, bảng emoji, lọc ngày trong ô tìm kiếm, chi tiết bài không khung và không sửa nhãn, mục thu gọn "MyLog nhận ra trong bài này", linh vật hai tab khác nội dung, thứ tự tab Tổng quan · Nhật ký · Góc thấu hiểu · Tôi.
+- Kiểm tra: `tsc`, `expo lint`, `expo export --platform android`; Android emulator; Playwright trên Expo web.
+
 ## Giai đoạn D: trợ lý tự vấn và công cụ dịu — 2026-12-01
 
 - Editor có nút Trợ lý tự vấn và Công cụ dịu. Trợ lý (`src/features/companion`) theo đúng thứ tự cổng của spec 10-companion; không tự cấp consent; câu hỏi gợi mở chèn thành đoạn in nghiêng tại con trỏ.

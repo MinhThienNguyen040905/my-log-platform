@@ -1,6 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { AppButton, AppText, PaperCard } from '@/components/ui';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AppButton, AppText } from '@/components/ui';
 import { Palette, Spacing } from '@/constants/theme';
 import { canRetry, EMOTION_LABELS, isWaiting, retryAnalysis, retryErrorMessage, TOPIC_LABELS, useEntryAnalysis } from './analysis';
 
@@ -14,6 +15,7 @@ export function AnalysisCard({ entryId, initialStatus, onSafety, showSafety }: P
   const { analysis, error, timedOut, restart } = useEntryAnalysis(entryId, initialStatus);
   const [busy, setBusy] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const status = analysis?.status ?? initialStatus;
 
   const retry = async () => {
@@ -25,9 +27,24 @@ export function AnalysisCard({ entryId, initialStatus, onSafety, showSafety }: P
 
   const emotions = (analysis?.emotions ?? []).map((code) => EMOTION_LABELS[code]).filter(Boolean);
   const topics = (analysis?.topics ?? []).map((code) => TOPIC_LABELS[code]).filter(Boolean);
+  const summary = status === 'ANALYZED' && analysis?.reflection
+    ? (emotions.length ? `Sắc thái: ${emotions.slice(0, 2).join(', ')}` : 'Có gợi ý để bạn nhìn lại')
+    : isWaiting(status) ? 'Đang đọc trang viết…'
+    : status === 'BLOCKED_BY_SAFETY' ? 'Không có gợi ý tự động cho trang này'
+    : status === 'ANALYSIS_FAILED' ? 'Chưa tạo được gợi ý' : 'Chưa được phân tích';
 
-  return <PaperCard style={styles.card}>
-    <AppText variant="heading">Gợi ý nhìn lại</AppText>
+  return <View style={styles.card}>
+    {/* Thu gọn mặc định (spec 05-ai-analysis, mobile): một dòng tóm tắt, chạm để xem chi tiết. */}
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
+      accessibilityLabel={`MyLog nhận ra trong bài này. ${summary}`} onPress={() => setOpen((value) => !value)} style={styles.toggle}>
+      <Ionicons name="sparkles-outline" size={18} color={Palette.ink} />
+      <View style={styles.flex}>
+        <AppText style={styles.title}>MyLog nhận ra trong bài này</AppText>
+        <AppText variant="caption" numberOfLines={1}>{summary}</AppText>
+      </View>
+      <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={Palette.ink} />
+    </Pressable>
+    {open ? <View style={styles.content}>
     {status === 'ANALYZED' && analysis?.reflection ? <>
       <AppText>{analysis.reflection}</AppText>
       {emotions.length ? <Chips label="Cảm xúc" items={emotions} /> : null}
@@ -45,7 +62,8 @@ export function AnalysisCard({ entryId, initialStatus, onSafety, showSafety }: P
       : <AppText>Trang này chưa được phân tích.</AppText>}
     {canRetry(status) ? <AppButton title="Phân tích lại" variant="secondary" loading={busy} onPress={() => void retry()} /> : null}
     {error || retryError ? <AppText accessibilityRole="alert" style={styles.error}>{retryError ?? error}</AppText> : null}
-  </PaperCard>;
+    </View> : null}
+  </View>;
 }
 
 function Chips({ label, items }: { label: string; items: string[] }) {
@@ -56,7 +74,11 @@ function Chips({ label, items }: { label: string; items: string[] }) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: Spacing.two, marginBottom: Spacing.four },
+  card: { marginBottom: Spacing.four, borderRadius: 14, borderWidth: 2, borderColor: Palette.ink, backgroundColor: Palette.surface },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 56, paddingHorizontal: Spacing.three },
+  flex: { flex: 1 },
+  title: { fontWeight: '800' },
+  content: { gap: Spacing.two, paddingHorizontal: Spacing.three, paddingBottom: Spacing.three },
   chipGroup: { gap: Spacing.one },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: { borderWidth: 2, borderColor: Palette.ink, borderRadius: 999, paddingHorizontal: Spacing.three,

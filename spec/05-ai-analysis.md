@@ -95,7 +95,7 @@ Người dùng đã lưu một bài nhật ký.
 #### 7. Giao diện web và mobile
 
 - **Web:** `EntryAnalysisPanel` hiển thị trạng thái chờ bằng lời dễ hiểu, phản chiếu và các chip cảm xúc/chủ đề có nhãn; **không** hiện điểm số hay ID; bài bị chặn bởi safety không có nút thử lại và dẫn tới nguồn hỗ trợ.
-- **Mobile:** hiển thị trạng thái và kết quả trong chi tiết bài, có thử lại.
+- **Mobile:** ở cuối chi tiết bài, mục **"MyLog nhận ra trong bài này"** thu gọn mặc định (một dòng tóm tắt trạng thái); mở ra thì thấy lời gợi ý nhìn lại (`reflection`), cảm xúc, chủ đề, nút thử lại. Bài bị chặn bởi safety thì không có gợi ý; nút "Xem hỗ trợ an toàn" vẫn hiện rõ ngoài mục thu gọn.
 
 #### 8. Tiêu chí chấp nhận
 

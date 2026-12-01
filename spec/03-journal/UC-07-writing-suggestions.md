@@ -58,7 +58,7 @@ Người dùng đang viết nhật ký.
 ## 7. Giao diện web và mobile
 
 - **Web:** panel companion trong editor (`features/journal/components/companion`, `useCompanionConversation.ts`). Có mock chỉ dùng khi dev bật rõ ràng (`features/journal/api/companion.mock.ts`).
-- **Mobile** (`src/features/companion`, `src/features/calming`): thanh trên cùng của editor có nút **Trợ lý tự vấn** và **Công cụ dịu** (ẩn khi bài chỉ xem được). Trợ lý mở dạng bottom sheet, gọi cùng API và giữ nguyên thứ tự cổng của [10-companion](../10-companion.md):
+- **Mobile** (`src/features/companion`, `src/features/calming`): nút công cụ nổi của editor ([UC-08 mục 7](UC-08-write-save-entry.md)) bung ra **Hỏi AI** (trợ lý tự vấn) và **Công cụ dịu** (ẩn khi bài chỉ xem được). Trợ lý mở dạng bottom sheet, gọi cùng API và giữ nguyên thứ tự cổng của [10-companion](../10-companion.md):
   - `UNAVAILABLE` (hoặc lỗi mạng) → báo trợ lý đang tạm nghỉ, khóa ô nhắn, chỉ còn công cụ dịu; không gửi lại tự động;
   - `CONSENT_REQUIRED` → thẻ giải thích cần quyền "Xử lý bằng AI" (`AI_PROCESSING`), dẫn tới cài đặt trên web; **mobile không tự cấp consent** (khác web có nút "Đồng ý");
   - `SAFETY_FLOW` → không hiện trả lời, xóa hội thoại, mở màn hỗ trợ an toàn có sẵn của mobile;

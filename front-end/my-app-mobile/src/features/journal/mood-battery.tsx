@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import { AppText } from '@/components/ui';
 import { MOODS } from '@/constants/labels';
-import { Palette, Radius, Spacing } from '@/constants/theme';
+import { Palette } from '@/constants/theme';
 import { tapFeedback } from '@/lib/haptics';
 
 /** Cùng thứ tự với web (`JOURNAL_EMOTION_ORDER`): từ tệ nhất đến tốt nhất. */
@@ -55,9 +55,12 @@ export function MoodBattery({ value, onChange }: Props) {
       onResponderTerminationRequest={() => false}
       onResponderGrant={grant} onResponderMove={move} onResponderRelease={release}
       onResponderTerminate={() => setPreview(null)}
-      style={styles.battery}>
-      {MOOD_ORDER.map((code, index) => <View key={code} pointerEvents="none"
-        style={[styles.cell, index <= shown && info && { backgroundColor: info.color }, index === shown && styles.current]} />)}
+      style={styles.touch}>
+      {/* Thanh cao 22 nhưng vùng chạm 44: phần đệm trong suốt nhận cử chỉ, thanh bên trong không nhận chạm. */}
+      <View style={styles.battery} pointerEvents="none">
+        {MOOD_ORDER.map((code, index) => <View key={code}
+          style={[styles.cell, index <= shown && info && { backgroundColor: info.color }, index === shown && styles.current]} />)}
+      </View>
     </View>
     <View style={styles.scale} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <AppText variant="caption">{MOODS['very-bad'].label}</AppText>
@@ -67,12 +70,13 @@ export function MoodBattery({ value, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: Spacing.two },
+  wrap: { gap: 0 },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   value: { fontWeight: '800' },
-  battery: { flexDirection: 'row', gap: 4, padding: 4, height: 44, borderRadius: Radius.control, borderWidth: 2,
+  touch: { paddingVertical: 11 },
+  battery: { flexDirection: 'row', gap: 3, padding: 2, height: 22, borderRadius: 11, borderWidth: 2,
     borderColor: Palette.ink, backgroundColor: Palette.surface },
-  cell: { flex: 1, borderRadius: 8, backgroundColor: Palette.muted },
-  current: { borderWidth: 2, borderColor: Palette.ink },
+  cell: { flex: 1, borderRadius: 6, backgroundColor: Palette.muted },
+  current: { borderWidth: 1.5, borderColor: Palette.ink },
   scale: { flexDirection: 'row', justifyContent: 'space-between' },
 });

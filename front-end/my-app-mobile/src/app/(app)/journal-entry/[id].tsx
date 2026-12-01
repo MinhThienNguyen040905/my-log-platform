@@ -1,42 +1,38 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
-import { AppButton, AppText, Chip, IconButton, PaperCard, Screen, StatusView, TextField } from '@/components/ui';
+import { AppButton, AppText, Chip, IconButton, Screen, StatusView } from '@/components/ui';
 import { moodInfo } from '@/constants/labels';
 import { Palette, Spacing } from '@/constants/theme';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
-import { createTag, deleteEntry, favoriteEntry, getEntry, listTags, setEntryTag,
-  type JournalEntry, type JournalTag } from '@/features/journal/api';
-import { RichDocument } from '@/features/journal/rich-document';
+import { deleteEntry, favoriteEntry, getEntry, type JournalEntry } from '@/features/journal/api';
 import { AnalysisCard } from '@/features/journal/analysis-card';
+import { RichDocument } from '@/features/journal/rich-document';
 import { needsSafetySupport } from '@/features/safety/api';
 import { SafetySupportModal } from '@/features/safety/safety-support-modal';
 import { formatDay } from '@/lib/date';
 import { successFeedback, tapFeedback } from '@/lib/haptics';
 
+/**
+ * Chi tiết bài (spec UC-10 mục 7): ngày → tiêu đề → tâm trạng → nhãn đã gắn (chỉ hiển thị) → nội dung,
+ * rồi mục thu gọn "MyLog nhận ra trong bài này". Gắn/gỡ nhãn chỉ trong editor.
+ */
 export default function JournalDetailScreen() {
   useProtectedProfile();
   const { id, safety } = useLocalSearchParams<{ id: string; safety?: string }>();
   const [safetyOpen, setSafetyOpen] = useState(safety === '1');
   const [entry, setEntry] = useState<JournalEntry | null>(null);
-  const [tags, setTags] = useState<JournalTag[]>([]);
-  const [attached, setAttached] = useState<Set<string>>(new Set());
-  const [tagName, setTagName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const load = (entryId: string) => getEntry(entryId).then((value) => {
-    setEntry(value); setAttached(new Set((value.tags ?? []).map((tag) => tag.id)));
-  });
+  const load = (entryId: string) => getEntry(entryId).then(setEntry);
   useEffect(() => { if (!id) return; let active = true;
-    void getEntry(id).then((value) => { if (!active) return;
-      setEntry(value); setAttached(new Set((value.tags ?? []).map((tag) => tag.id))); })
+    void getEntry(id).then((value) => { if (active) setEntry(value); })
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : 'Không thể tải trang.'); });
-    void listTags().then((value) => { if (active) setTags(value); }).catch(() => {});
     return () => { active = false; };
   }, [id]);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/journal'));
   const toggleFavorite = async () => { if (!entry) return; setBusy(true); setError(null);
-    try { const updated = await favoriteEntry(entry.id, !entry.favorite); setEntry(updated); tapFeedback(); }
+    try { setEntry(await favoriteEntry(entry.id, !entry.favorite)); tapFeedback(); }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể cập nhật yêu thích.'); }
     finally { setBusy(false); } };
   const remove = async () => { if (!entry) return; setBusy(true); setError(null);
@@ -46,23 +42,6 @@ export default function JournalDetailScreen() {
     if (Platform.OS === 'web') { if (window.confirm('Xóa trang nhật ký? Thao tác này không thể hoàn tác.')) void remove(); return; }
     Alert.alert('Xóa trang nhật ký?', 'Thao tác này không thể hoàn tác.',
       [{ text: 'Giữ lại', style: 'cancel' }, { text: 'Xóa', style: 'destructive', onPress: () => void remove() }]);
-  };
-  const toggleTag = async (tag: JournalTag) => { if (!entry) return;
-    const attach = !attached.has(tag.id);
-    setBusy(true); setError(null);
-    try {
-      await setEntryTag(entry.id, tag.id, attach);
-      setAttached((current) => { const next = new Set(current); if (attach) next.add(tag.id); else next.delete(tag.id); return next; });
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể cập nhật nhãn.'); }
-    finally { setBusy(false); }
-  };
-  const addTag = async () => { if (!entry) return; setBusy(true); setError(null);
-    try {
-      const tag = await createTag(tagName.trim());
-      await setEntryTag(entry.id, tag.id, true);
-      setTags((current) => [...current, tag]); setAttached((current) => new Set(current).add(tag.id)); setTagName('');
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể tạo nhãn.'); }
-    finally { setBusy(false); }
   };
 
   if (!entry) return <Screen>
@@ -74,6 +53,7 @@ export default function JournalDetailScreen() {
 
   const mood = moodInfo(entry.moodCode);
   const risky = needsSafetySupport(entry.riskLevel);
+  const tags = entry.tags ?? [];
   return <Screen>
     <View style={styles.bar}>
       <IconButton icon="arrow-back" label="Quay lại" onPress={close} />
@@ -92,34 +72,25 @@ export default function JournalDetailScreen() {
         {mood ? <Chip label={`Tâm trạng: ${mood.label}`} dotColor={mood.color} /> : null}
         {entry.favorite ? <Chip label="Đã yêu thích" /> : null}
       </View> : null}
+      {tags.length ? <View style={styles.meta} accessibilityLabel={`Nhãn: ${tags.map((tag) => tag.name).join(', ')}`}>
+        {tags.map((tag) => <Chip key={tag.id} label={`#${tag.name}`} />)}
+      </View> : null}
     </View>
     {error ? <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}
-    <PaperCard style={styles.paper}><RichDocument doc={entry.contentJson} /></PaperCard>
+    <View style={styles.body}><RichDocument doc={entry.contentJson} /></View>
     {risky ? <AppButton title="Xem hỗ trợ an toàn" variant="secondary" onPress={() => setSafetyOpen(true)} /> : null}
     <AnalysisCard entryId={entry.id} initialStatus={entry.analysisStatus} showSafety={risky} onSafety={() => setSafetyOpen(true)} />
     <SafetySupportModal visible={safetyOpen} onClose={() => setSafetyOpen(false)} onGoHome={() => router.replace('/journal')} />
-    <View style={styles.section}>
-      <AppText variant="heading">Nhãn</AppText>
-      <AppText variant="caption">Chạm để gắn hoặc bỏ nhãn khỏi trang này.</AppText>
-      {tags.length ? <View style={styles.meta}>{tags.map((tag) => <Chip key={tag.id} role="checkbox" label={`#${tag.name}`}
-        accessibilityLabel={`Nhãn ${tag.name}`} selected={attached.has(tag.id)} disabled={busy} onPress={() => void toggleTag(tag)} />)}
-      </View> : null}
-      <View style={styles.newTag}>
-        <View style={styles.fill}><TextField label="Tên nhãn mới" value={tagName} onChangeText={setTagName} maxLength={60} /></View>
-        <AppButton title="Tạo và gắn nhãn" variant="secondary" disabled={busy || !tagName.trim()} onPress={() => void addTag()} />
-      </View>
-    </View>
   </Screen>;
 }
+
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginLeft: -Spacing.two },
   actions: { flexDirection: 'row', gap: Spacing.one },
-  header: { gap: Spacing.two, paddingVertical: Spacing.three },
+  header: { gap: Spacing.two, paddingTop: Spacing.three, paddingBottom: Spacing.two },
   muted: { color: Palette.secondary },
   meta: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  paper: { minHeight: 200, marginBottom: Spacing.four, marginRight: 4, padding: Spacing.four },
-  section: { gap: Spacing.two, paddingVertical: Spacing.four },
-  newTag: { gap: Spacing.two },
-  fill: { flex: 1 },
+  // Không khung giấy: nội dung nằm thẳng trên nền như editor (spec UC-10 mục 7).
+  body: { paddingTop: Spacing.three, paddingBottom: Spacing.four, borderTopWidth: 2, borderTopColor: Palette.muted, marginBottom: Spacing.three },
   error: { color: Palette.danger },
 });

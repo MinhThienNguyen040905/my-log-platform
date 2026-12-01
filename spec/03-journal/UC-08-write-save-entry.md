@@ -58,17 +58,19 @@ Người dùng đã đăng nhập.
 
 - **Web:** `app/(app)/journal-editor` (`JournalEditor`, `JournalTipTapEditor`, `JournalMoodBar`, `MoodBattery`, công cụ bình tĩnh). Bản nháp giữ trong `localStorage` (chỉ là tiện ích giao diện). `LegacyJournalImport` chuyển bài cũ từ trình duyệt lên backend.
 - **Mobile:** `(app)/journal-editor.tsx`; bản nháp theo user trong SecureStore. Mở từ nút "+" nổi ở tab Nhật ký. Thanh trên cùng có nút quay lại, trạng thái bản nháp ("Đã lưu nháp trên máy · HH:mm") và nút Lưu. Thứ tự từ trên xuống:
-  1. **Thanh pin tâm trạng** như `MoodBattery` của web: 5 mức theo thứ tự web `very-bad` (Rất tệ), `sad` (Buồn), `angry` (Tức giận), `neutral` (Bình thường), `happy` (Vui); chạm hoặc kéo để chọn, chạm lại mức đang chọn để bỏ; luôn hiện nhãn chữ của mức đang chọn và đọc được bằng screen reader. Bài cũ có mã `calm`/`anxious` (mobile từng gửi) vẫn hiển thị nhãn.
+  1. **Thanh pin tâm trạng** như `MoodBattery` của web: 5 mức theo thứ tự web `very-bad` (Rất tệ), `sad` (Buồn), `angry` (Tức giận), `neutral` (Bình thường), `happy` (Vui); chạm hoặc kéo để chọn, chạm lại mức đang chọn để bỏ; luôn hiện nhãn chữ của mức đang chọn (cùng dòng với "Cảm xúc hôm nay") và đọc được bằng screen reader. Thanh cao 22 (vùng chạm vẫn ≥ 44). Bài cũ có mã `calm`/`anxious` (mobile từng gửi) vẫn hiển thị nhãn.
   2. Tiêu đề (không bắt buộc).
-  3. **Nhãn:** chọn nhãn có sẵn hoặc tạo nhãn mới ngay trong editor; bài mới gửi `tagIds`, bài đang sửa gắn/bỏ qua API nhãn.
+  3. **Nhãn:** chỉ hiện các nhãn **đã gắn vào bài** (chip có ✕ để gỡ khỏi bài; không xóa nhãn khỏi tài khoản) và nút "+ Nhãn". Bấm "+ Nhãn" mở ô nhập: khi gõ, gợi ý nhãn có sẵn khớp chữ đang gõ và lựa chọn tạo nhãn mới. Không liệt kê sẵn toàn bộ nhãn. Bài mới gửi `tagIds`, bài đang sửa gắn/bỏ qua API nhãn khi lưu. Gắn nhãn chỉ ở editor (chi tiết bài chỉ hiển thị).
   4. **Vùng viết không khung viền**, viết thẳng trên nền trang.
+  - **Nút công cụ nổi:** vòng tròn nhỏ ở góc phải dưới, nằm trên thanh định dạng và trên bàn phím (không che vùng TipTap). Chạm để bung 2 lựa chọn **Công cụ dịu** và **Hỏi AI** (trợ lý tự vấn, [UC-07](UC-07-writing-suggestions.md)); chạm lần nữa để thu lại. Ẩn khi bài chỉ xem được.
+  - **Chèn emoji (2026-12-01):** nút emoji trên thanh định dạng mở bảng emoji theo nhóm (cảm xúc, thiên nhiên và thời tiết, đồ ăn, hoạt động, đồ vật, biểu tượng); chạm để chèn emoji tại con trỏ. Emoji là ký tự trong `text`, không cần node hay contract mới; web hiển thị bình thường. Web chưa có bảng chọn emoji.
   - **Rich text:** TipTap qua `@10play/tentap-editor` 1.1 (TipTap v3 trong WebView, chạy được trong Expo Go SDK 57), đọc/ghi đúng `contentJson` như web.
     - Chỉ bật các khối/kiểu chữ backend nhận (`TipTapContent`). Thanh định dạng dưới vùng viết: đậm, nghiêng, gạch chân, gạch ngang, đề mục (H2), danh sách chấm, danh sách số, trích dẫn, hoàn tác, làm lại. `code` và `highlight` không có nút nhưng được giữ khi sửa bài viết từ web.
     - Trước khi gửi, nội dung qua `prepareContent` giống web (bỏ thuộc tính thừa như `orderedList.attrs`; khối/kiểu chữ không hỗ trợ thì báo lỗi rõ, không gửi).
     - **Bài có ảnh hoặc câu gợi mở của companion (`promptQuestion`) chỉ xem được, không sửa trên mobile** (nút Lưu tắt, có thông báo) vì editor mobile chưa giữ được các node này; sửa trên web. Ảnh trong bài theo [UC-11](UC-11-entry-images.md), làm sau.
     - Bản nháp lưu cả `contentJson` để không mất định dạng.
     - Bản Expo web (chỉ để phát triển/kiểm thử) dùng ô văn bản thuần; bài có định dạng mở ở chế độ chỉ đọc trên bản này.
-  - Chi tiết bài (`(app)/journal-entry/[id].tsx`) hiển thị `contentJson` bằng component native: đề mục, đậm/nghiêng/gạch chân/gạch ngang/code/highlight, danh sách, trích dẫn; ảnh hiện ô "xem trên web".
+  - Chi tiết bài (`(app)/journal-entry/[id].tsx`) hiển thị `contentJson` bằng component native, nằm thẳng trên nền (không khung giấy): đề mục, đậm/nghiêng/gạch chân/gạch ngang/code/highlight, danh sách, trích dẫn; ảnh hiện ô "xem trên web". Xem [UC-10 mục 7](UC-10-edit-favorite-delete.md).
   - Công cụ bình tĩnh và trợ lý tự vấn: xem [UC-07 mục 7](UC-07-writing-suggestions.md#7-giao-diện-web-và-mobile).
 
 ## 8. Tiêu chí chấp nhận

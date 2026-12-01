@@ -72,7 +72,7 @@ Người dùng đã đăng nhập, là chủ bài viết.
 ## 7. Giao diện web và mobile
 
 - **Web:** sửa trong editor; nhãn qua `AddTopicModal`; yêu thích và xóa trong danh sách/chi tiết.
-- **Mobile:** sửa, yêu thích, xóa, tạo/gắn/bỏ nhãn trong `(app)/journal-entry/[id].tsx` và editor. Nhãn đang gắn lấy từ `tags` của bài và hiện dạng chip bật/tắt.
+- **Mobile:** chi tiết bài `(app)/journal-entry/[id].tsx` có yêu thích, sửa, xóa trên thanh trên cùng. Thứ tự: ngày → tiêu đề → tâm trạng → **nhãn đã gắn** (chỉ hiển thị, lấy từ `tags` của bài) → nội dung (không khung giấy) → mục thu gọn "MyLog nhận ra trong bài này" ([05-ai-analysis](../05-ai-analysis.md)). **Không tạo hay gắn nhãn ở chi tiết bài**; gắn/gỡ nhãn chỉ trong editor ([UC-08](UC-08-write-save-entry.md)).
 
 ## 8. Tiêu chí chấp nhận
 
