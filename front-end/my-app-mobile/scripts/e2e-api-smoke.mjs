@@ -86,7 +86,7 @@ try {
 
   const contentJson = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'A synthetic journal entry for API verification.' }] }] };
   const createResponse = await expectStatus(await request('/journal-entries', 'POST', {
-    title: 'Synthetic mobile entry', contentJson, timezone: 'Asia/Ho_Chi_Minh', moodCode: 'calm',
+    title: 'Synthetic mobile entry', contentJson, timezone: 'Asia/Ho_Chi_Minh', moodCode: 'neutral',
   }, first.accessToken, { 'Idempotency-Key': randomUUID() }), 201, 'journal-create');
   const created = await createResponse.json();
   const journalId = created.id;

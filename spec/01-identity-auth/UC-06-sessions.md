@@ -45,7 +45,7 @@ Người dùng đã đăng nhập.
 ## 7. Giao diện web và mobile
 
 - **Web:** `features/user/components/AccountAccessPanel.tsx` trong trang cài đặt.
-- **Mobile:** `(app)/settings.tsx`.
+- **Mobile:** `(app)/settings.tsx`, mở từ tab Tôi.
 
 ## 8. Tiêu chí chấp nhận
 

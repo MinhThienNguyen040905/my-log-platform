@@ -58,7 +58,7 @@ export default function OnboardingScreen() {
       }
       const completed = await completeOnboarding(current);
       session.setProfile(completed);
-      router.replace('/home');
+      router.replace('/journal');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể hoàn tất.'); }
     finally { setBusy(false); }
   };

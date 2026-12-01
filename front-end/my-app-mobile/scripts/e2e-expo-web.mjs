@@ -54,29 +54,35 @@ try {
   await page.getByText('Chào Test Journal.').waitFor({ timeout: 15000 });
   step('onboarding-screen');
 
-  await page.getByRole('button', { name: 'Mở nhật ký' }).click();
-  await page.getByText('Những trang đã viết.').waitFor();
-  await page.getByRole('button', { name: 'Viết trang mới' }).click();
+  // Các màn cũ trong stack vẫn nằm trong DOM của Expo web, nên chỉ bấm nút đang hiển thị.
+  const visibleButton = (name, options = {}) => page.getByRole('button', { name, ...options }).filter({ visible: true }).first();
+  const tab = (name) => page.getByLabel(`Tab ${name}`).filter({ visible: true }).first();
+
+  await page.getByRole('textbox', { name: 'Tìm nhật ký theo tiêu đề' }).waitFor();
+  await visibleButton('Viết trang mới').click();
   await page.getByRole('textbox', { name: 'Tiêu đề' }).fill('Synthetic UI journal');
   await page.getByRole('textbox', { name: 'Nội dung' }).fill('A synthetic note written by the mobile web E2E test.');
-  await page.getByRole('button', { name: 'Lưu nhật ký' }).click();
+  await visibleButton('Lưu nhật ký').click();
   await page.getByText('Synthetic UI journal').last().waitFor({ timeout: 15000 });
-  await page.getByRole('button', { name: 'Yêu thích', exact: true }).click();
-  await page.getByRole('button', { name: 'Về danh sách' }).click();
-  await page.getByRole('button', { name: 'Mở nhật ký Synthetic UI journal' }).click();
+  await visibleButton('Yêu thích', { exact: true }).click();
+  await page.getByText('Đã yêu thích').waitFor({ timeout: 15000 });
+  await visibleButton('Quay lại').click();
+  await visibleButton('Mở nhật ký Synthetic UI journal').click();
   page.once('dialog', (dialog) => void dialog.accept());
-  await page.getByRole('button', { name: 'Xóa trang' }).click();
+  await visibleButton('Xóa trang').click();
   await page.waitForURL('**/journal', { timeout: 15000 });
-  await page.getByRole('button', { name: 'Về trang chủ' }).click();
   step('journal-create-favorite-delete-screen');
 
-  await page.getByRole('button', { name: 'Tổng quan' }).click();
+  await tab('Lịch').click();
+  await page.getByText('Một ngày trong sổ.').waitFor();
+  step('calendar-tab');
+
+  await tab('Tổng quan').click();
   await page.getByText('Những ngày đã qua.').waitFor();
-  await page.getByRole('button', { name: 'Về trang chủ' }).click();
-  await page.getByRole('button', { name: 'Góc nhìn và báo cáo' }).click();
+  await visibleButton('Góc nhìn và báo cáo').click();
   await page.getByText('Điều dữ liệu kể lại.').waitFor();
-  await page.getByRole('button', { name: 'Về trang chủ' }).click();
-  await page.getByRole('button', { name: 'Chăm sóc bản thân' }).click();
+  await visibleButton('Quay lại').click();
+  await visibleButton('Chăm sóc bản thân').click();
   await page.getByText('Điều bạn muốn vun đắp.').waitFor();
   await page.getByRole('textbox', { name: 'Tên mục tiêu' }).fill('Synthetic daily reflection');
   await page.getByRole('button', { name: 'Tạo mục tiêu' }).click();
@@ -84,24 +90,24 @@ try {
   await page.getByRole('textbox', { name: 'Thói quen cho Synthetic daily reflection' }).fill('Synthetic habit');
   await page.getByRole('button', { name: 'Thêm thói quen hằng ngày' }).click();
   await page.getByText('Synthetic habit', { exact: false }).waitFor({ timeout: 15000 });
-  await page.getByRole('button', { name: 'Về trang chủ' }).click();
+  await visibleButton('Quay lại').click();
   step('overview-and-self-care-screens');
 
-  await page.getByRole('button', { name: 'Hồ sơ và cài đặt' }).click();
+  await tab('Tôi').click();
   await page.getByRole('textbox', { name: 'Bút danh' }).fill('Updated Journal');
   const profileSave = page.waitForResponse((response) => response.url().endsWith('/api/v1/me') && response.request().method() === 'PATCH', { timeout: 15000 });
   await page.getByRole('button', { name: 'Lưu hồ sơ' }).click();
   const saveResponse = await profileSave;
   if (!saveResponse.ok()) throw new Error(`Profile save returned HTTP ${saveResponse.status()}`);
 
-  await page.getByRole('button', { name: 'Phiên và quyền dữ liệu' }).click();
+  await visibleButton('Phiên và quyền dữ liệu').click();
   await page.getByText('Phiên và quyền dữ liệu.').waitFor();
-  await page.getByRole('button', { name: 'Tạo bản CSV' }).click();
+  await visibleButton('Tạo bản CSV').click();
   await page.getByText('CSV ·', { exact: false }).waitFor({ timeout: 15000 });
-  await page.getByRole('button', { name: 'Về hồ sơ' }).click();
+  await visibleButton('Quay lại').click();
   step('settings-and-export-screen');
 
-  await page.getByRole('button', { name: 'Đăng xuất' }).click();
+  await visibleButton('Đăng xuất').click();
   await page.waitForFunction(() => ['/', '/login'].includes(location.pathname), { timeout: 15000 });
   step('profile-and-logout-screen');
   if (errors.length) throw new Error(`Page errors: ${errors.map((value) => value.slice(0, 80)).join('; ')}`);

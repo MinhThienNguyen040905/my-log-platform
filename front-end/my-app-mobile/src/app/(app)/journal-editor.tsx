@@ -1,16 +1,19 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { AppButton, AppText, PaperCard, Screen, StatusView, TextField } from '@/components/ui';
-import { Palette, Spacing } from '@/constants/theme';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { AppButton, AppText, Chip, IconButton, Screen, StatusView } from '@/components/ui';
+import { moodInfo } from '@/constants/labels';
+import { Fonts, Palette, Spacing } from '@/constants/theme';
+import { formatDay, formatTime, toLocalDate } from '@/lib/date';
+import { successFeedback } from '@/lib/haptics';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { ApiError } from '@/lib/api/client';
 import { createEntry, documentText, getEntry, textDocument, updateEntry, type JournalEntry } from '@/features/journal/api';
 import { readDraft, removeDraft, writeDraft, type JournalDraft } from '@/features/journal/drafts';
 import { needsSafetySupport } from '@/features/safety/api';
 
-const moods = [{ code: 'calm', label: 'Bình yên' }, { code: 'happy', label: 'Vui' },
-  { code: 'sad', label: 'Buồn' }, { code: 'anxious', label: 'Lo lắng' }];
+// Cùng bộ mã và thứ tự với web (`JOURNAL_EMOTION_ORDER`); nhãn và màu lấy từ `constants/labels`.
+const moods = ['very-bad', 'sad', 'angry', 'neutral', 'happy'];
 function newKey() { return `mobile-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
 
 export default function JournalEditorScreen() {
@@ -24,6 +27,7 @@ export default function JournalEditorScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
   const skipSave = useRef(false);
   useEffect(() => { if (!userId) return; let active = true;
     void (async () => {
@@ -43,8 +47,9 @@ export default function JournalEditorScreen() {
     return () => { active = false; };
   }, [userId, draftId, id]);
   useEffect(() => { if (!ready || !userId || skipSave.current) return;
-    const timer = setTimeout(() => { if (skipSave.current) return; void writeDraft(userId, draftId, draft).catch(() =>
-      setError('Không thể lưu bản nháp trên thiết bị.')); }, 500);
+    const timer = setTimeout(() => { if (skipSave.current) return; void writeDraft(userId, draftId, draft)
+      .then(() => setSavedAt(new Date()))
+      .catch(() => setError('Không thể lưu bản nháp trên thiết bị.')); }, 500);
     return () => clearTimeout(timer);
   }, [draft, draftId, ready, userId]);
   const change = (values: Partial<JournalDraft>) => setDraft((current) => ({ ...current, ...values }));
@@ -61,6 +66,7 @@ export default function JournalEditorScreen() {
       const saved = entry ? await updateEntry(entry.id, entry.rowVersion, input) : await createEntry(input, draft.key);
       skipSave.current = true;
       await removeDraft(userId, draftId);
+      successFeedback();
       // Backend đánh giá rủi ro khi lưu; HIGH/CRITICAL thì mở màn hỗ trợ ngay ở trang chi tiết.
       router.replace({ pathname: '/journal-entry/[id]',
         params: { id: saved.id, ...(needsSafetySupport(saved.riskLevel) ? { safety: '1' } : {}) } });
@@ -84,29 +90,55 @@ export default function JournalEditorScreen() {
       [{ text: 'Giữ bản nháp', style: 'cancel' }, { text: 'Tải phiên bản mới', onPress: () => void reloadRemote() }]);
   };
   if (!ready) return <Screen><StatusView title="Đang mở trang viết" message={error ?? undefined} /></Screen>;
-  return <Screen>
-    <View style={styles.header}><AppButton title="Quay lại" variant="secondary" onPress={() => router.back()} />
-      <AppText variant="eyebrow">{entry ? 'CHỈNH SỬA TRANG' : 'TRANG MỚI'}</AppText>
-      <AppText variant="display">Viết điều bạn muốn nhớ.</AppText>
-      <AppText variant="caption">Bản nháp được lưu riêng trên thiết bị này cho tài khoản của bạn.</AppText></View>
-    <PaperCard style={styles.paper}>
-      <TextField label="Tiêu đề" value={draft.title} onChangeText={(value) => change({ title: value })} maxLength={160} />
-      <TextField label="Nội dung" value={draft.body} onChangeText={(value) => change({ body: value })}
-        multiline textAlignVertical="top" style={styles.body} />
-      <AppText variant="heading">Tâm trạng</AppText>
-      <View style={styles.moods}>{moods.map((mood) => <Pressable key={mood.code} accessibilityRole="radio"
-        accessibilityState={{ selected: draft.moodCode === mood.code }} onPress={() => change({ moodCode: mood.code })}
-        style={[styles.mood, draft.moodCode === mood.code && styles.selected]}><AppText>{mood.label}</AppText></Pressable>)}</View>
-      {conflict ? <View style={styles.conflict}><AppText accessibilityRole="alert">Trang trên máy chủ đã thay đổi. Bản nháp của bạn vẫn được giữ.</AppText>
-        <AppButton title="Tải phiên bản mới" variant="secondary" onPress={confirmReload} /></View> : null}
-      {error ? <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}
-      <AppButton title="Lưu nhật ký" loading={busy} disabled={conflict} onPress={() => void save()} />
-    </PaperCard>
+  const day = entry ? formatDay(entry.localDate) : formatDay(toLocalDate(new Date()));
+  return <Screen scroll={false}>
+    <View style={styles.bar}>
+      <IconButton icon="arrow-back" label="Quay lại"
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/journal'))} />
+      <View style={styles.barText}>
+        <AppText variant="eyebrow" numberOfLines={1}>{entry ? 'CHỈNH SỬA' : 'TRANG MỚI'} · {day.toUpperCase()}</AppText>
+        <AppText variant="caption" numberOfLines={1} accessibilityLiveRegion="polite">
+          {savedAt ? `Đã lưu nháp trên máy · ${formatTime(savedAt)}` : 'Bản nháp tự lưu trên máy này'}</AppText>
+      </View>
+      <AppButton title="Lưu nhật ký" loading={busy} disabled={conflict} onPress={() => void save()} style={styles.save} />
+    </View>
+    <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        {conflict ? <View style={styles.banner} accessibilityRole="alert">
+          <AppText>Trang trên máy chủ đã thay đổi. Bản nháp của bạn vẫn được giữ.</AppText>
+          <AppButton title="Tải phiên bản mới" variant="secondary" onPress={confirmReload} /></View> : null}
+        {error ? <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}
+        <TextInput value={draft.title} onChangeText={(value) => change({ title: value })} maxLength={160}
+          placeholder="Tiêu đề (không bắt buộc)" placeholderTextColor={Palette.secondary} accessibilityLabel="Tiêu đề"
+          style={styles.title} returnKeyType="next" />
+        <TextInput value={draft.body} onChangeText={(value) => change({ body: value })} multiline textAlignVertical="top"
+          placeholder="Hôm nay có điều gì bạn muốn nhớ?" placeholderTextColor={Palette.secondary} accessibilityLabel="Nội dung"
+          style={styles.body} scrollEnabled={false} />
+        <AppText variant="caption" style={styles.count}>{draft.body.length.toLocaleString('vi-VN')} / 20.000 ký tự</AppText>
+        <View style={styles.moodBlock}>
+          <AppText variant="eyebrow">TÂM TRẠNG</AppText>
+          <View style={styles.moods} accessibilityRole="radiogroup" accessibilityLabel="Tâm trạng">
+            {moods.map((code) => { const info = moodInfo(code)!;
+              return <Chip key={code} label={info.label} dotColor={info.color} selected={draft.moodCode === code}
+                onPress={() => change({ moodCode: draft.moodCode === code ? '' : code })} />; })}
+          </View>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   </Screen>;
 }
-const styles = StyleSheet.create({ header: { gap: Spacing.three, paddingVertical: Spacing.four },
-  paper: { gap: Spacing.three, backgroundColor: Palette.paper, marginBottom: Spacing.four },
-  body: { minHeight: 280, backgroundColor: Palette.surface }, moods: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  mood: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.three, borderWidth: 2,
-    borderColor: Palette.ink, borderRadius: 12, backgroundColor: Palette.surface }, selected: { backgroundColor: Palette.accent },
-  conflict: { gap: Spacing.two }, error: { color: Palette.danger } });
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two,
+    borderBottomWidth: 2, borderBottomColor: Palette.ink, backgroundColor: Palette.canvas },
+  barText: { flex: 1 },
+  save: { minHeight: 44, paddingHorizontal: Spacing.three - 4 },
+  content: { paddingHorizontal: Spacing.four, paddingTop: Spacing.three, paddingBottom: Spacing.six, gap: Spacing.three },
+  banner: { gap: Spacing.two, padding: Spacing.three, borderRadius: 14, borderWidth: 2, borderColor: Palette.ink, backgroundColor: Palette.paper },
+  title: { fontSize: 26, lineHeight: 32, fontWeight: '800', color: Palette.ink, paddingVertical: Spacing.two },
+  body: { minHeight: 320, fontSize: 18, lineHeight: 30, fontFamily: Fonts?.serif, color: Palette.ink,
+    backgroundColor: Palette.paper, borderRadius: 14, borderWidth: 2, borderColor: Palette.ink, padding: Spacing.three },
+  count: { textAlign: 'right' },
+  moodBlock: { gap: Spacing.two },
+  moods: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  error: { color: Palette.danger } });

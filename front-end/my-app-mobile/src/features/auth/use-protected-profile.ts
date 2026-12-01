@@ -8,7 +8,7 @@ export function useProtectedProfile(requireOnboarding = true) {
     if (session.status === 'guest') router.replace('/login');
     else if (session.status === 'authenticated' && session.profile) {
       if (requireOnboarding && !session.profile.onboardingCompletedAt) router.replace('/onboarding');
-      if (!requireOnboarding && session.profile.onboardingCompletedAt) router.replace('/home');
+      if (!requireOnboarding && session.profile.onboardingCompletedAt) router.replace('/journal');
     }
   }, [session.status, session.profile, requireOnboarding]);
   return session;

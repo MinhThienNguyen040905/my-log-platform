@@ -9,7 +9,7 @@ Dashboard, xu hướng cảm xúc, nhận định (insight) có bằng chứng, 
 - **Module backend:** `com.mylog.insight`, `com.mylog.reporting`
 - **API gốc:** `/api/v1/dashboard`, `/api/v1/insights`, `/api/v1/reports`
 - **Web:** [`features/dashboard`](../../front-end/my-app-web/features/dashboard), [`features/insights`](../../front-end/my-app-web/features/insights), [`features/reporting`](../../front-end/my-app-web/features/reporting)
-- **Mobile:** [`src/features/overview`](../../front-end/my-app-mobile/src/features/overview), màn hình `(app)/dashboard.tsx`, `(app)/insights.tsx`, `(app)/report/[id].tsx`
+- **Mobile:** [`src/features/overview`](../../front-end/my-app-mobile/src/features/overview), màn hình `(app)/(tabs)/dashboard.tsx`, `(app)/insights.tsx`, `(app)/report/[id].tsx`
 - **Migration:** `V9` (trong [`db/migration`](../../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** [`AI_ANALYSIS_GUIDE.md`](../../backend/docs/AI_ANALYSIS_GUIDE.md), [`SELF_COMPASSION_FEATURE_PROPOSALS.md`](../../backend/docs/SELF_COMPASSION_FEATURE_PROPOSALS.md)
 

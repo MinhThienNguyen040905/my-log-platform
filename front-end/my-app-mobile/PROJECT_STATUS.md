@@ -6,8 +6,19 @@
 | --- | --- | --- | --- |
 | 0–2: nền tảng, UI, auth | API client, xác minh mã, đăng nhập, refresh, logout | API smoke và Expo web Playwright với backend local | Native device; lỗi mạng và giới hạn tốc độ chưa được kiểm thử UI đầy đủ |
 | 3: onboarding, hồ sơ | Cập nhật hồ sơ có `If-Match`, hoàn tất onboarding, đọc/thu hồi consent | API smoke, UI Playwright; xung đột phiên bản trả `409` | Chưa đối chiếu thay đổi hồ sơ giữa web và mobile trên hai phiên đồng thời |
-| 4: nhật ký | Danh sách cursor, chi tiết, editor văn bản, bản nháp theo user, CRUD, yêu thích, tạo/gắn/bỏ nhãn | API smoke CRUD/ETag/tag; UI Playwright tạo, yêu thích và xóa; Android/web bundle | Chưa có rich text, ảnh; backend chưa trả danh sách nhãn gắn với từng bài nên UI chưa thể đánh dấu trạng thái nhãn; chưa thử mất mạng/xung đột trên native; chưa kiểm tra đồng bộ trực tiếp web ↔ mobile |
+| 4: nhật ký | Danh sách cursor, chi tiết, editor văn bản, bản nháp theo user, CRUD, yêu thích, tạo/gắn/bỏ nhãn | API smoke CRUD/ETag/tag; UI Playwright tạo, yêu thích và xóa; Android/web bundle | Chưa có rich text, ảnh; chưa thử mất mạng/xung đột trên native; chưa kiểm tra đồng bộ trực tiếp web ↔ mobile |
 | 5: mở rộng | Dashboard, lịch sử lọc theo ngày, insight/report và chi tiết report, self-care mục tiêu/thói quen, quyền đồng ý, quản lý phiên và xuất CSV/PDF | API smoke cho endpoint đọc và export CSV; UI Playwright mở các màn hình, tạo mục tiêu/thói quen và yêu cầu bản CSV | Yêu cầu xóa tài khoản, email link, kiểm chứng chia sẻ tệp native còn mở; insight/report chỉ hiển thị dữ liệu backend đã có |
+
+## Cập nhật giao diện — 2026-12-01
+
+- Thanh tab dưới: Nhật ký · Lịch · Tổng quan · Tôi; bỏ màn Home dạng danh sách nút. Editor, chi tiết bài, góc nhìn, báo cáo, tự chăm sóc và cài đặt mở chồng lên tab, có nút quay lại.
+- Nhật ký: `FlatList` nhóm theo tháng, kéo để làm mới, tự tải trang kế, tìm theo tiêu đề, nút "+" nổi; thẻ bài có ngày dạng đọc được, nhãn tâm trạng bằng chữ, nhãn (`tags`) và dấu yêu thích. Backend đã trả `tags` cùng mỗi bài nên chi tiết bài hiện đúng nhãn đang gắn.
+- Lịch tháng từ `daily-counts`; tổng quan có ô số liệu, thanh tâm trạng/sắc thái có nhãn và biểu đồ cột theo ngày (gộp tuần khi 90 ngày).
+- Editor: vùng viết serif, tránh bàn phím, trạng thái "Đã lưu nháp trên máy · HH:mm", nút Lưu luôn ở thanh trên.
+- Icon `@expo/vector-icons`, rung nhẹ `expo-haptics`; skeleton đứng yên khi bật giảm chuyển động. Đã xóa code mẫu của template Expo.
+- Kiểm tra: `tsc`, `expo lint`, `expo export --platform android`; Playwright chỉ đọc trên Expo web (390×844) với tài khoản test: các tab, chi tiết bài, editor, lịch, tổng quan, hồ sơ, không lỗi JS. **Chưa** chạy `e2e-expo-web.mjs` đã cập nhật (kịch bản này tạo tài khoản mới trong database đang dùng) và chưa kiểm tra trên điện thoại thật sau thay đổi.
+- Editor dùng bộ tâm trạng giống web (`very-bad`, `sad`, `angry`, `neutral`, `happy`); mã cũ `calm`/`anxious` chỉ còn để hiển thị bài cũ.
+- Còn mở: dark mode, font riêng, nhãn tiếng Việt cho mã consent/insight.
 
 ## Kết quả kiểm tra trong phiên này
 

@@ -3,7 +3,7 @@ import { apiRequest, jsonBody } from '@/lib/api/client';
 export type DailyMetric = { date: string; source: string | null; journalCount: number;
   moodScore: number | null; stressScore: number | null; energyScore: number | null; sleepMinutes: number | null };
 export type Dashboard = { range: string; timezone: string; from: string; to: string;
-  timeline: DailyMetric[]; topEmotions: { code: string; count: number }[];
+  timeline: DailyMetric[]; topMoods?: { code: string; count: number }[]; topEmotions: { code: string; count: number }[];
   topTopics: { code: string; count: number }[]; currentJournalStreak: number;
   longestJournalStreak: number; journalEntryCount: number; moodSampleSize: number };
 export type Insight = { id: string; type: string; from: string; to: string; direction: string;

@@ -61,7 +61,10 @@ Người dùng đã đăng nhập.
 ## 7. Giao diện web và mobile
 
 - **Web:** `app/(app)/history-calendar` (lịch, `features/calendar`), tìm kiếm trong journal; chi tiết mở trong editor.
-- **Mobile:** `(app)/journal.tsx`, `(app)/history.tsx` (lọc theo ngày), `(app)/journal-entry/[id].tsx`, tìm kiếm.
+- **Mobile:** app sau đăng nhập có thanh tab dưới: **Nhật ký** · **Lịch** · **Tổng quan** · **Tôi** (`(app)/(tabs)/`); màn chi tiết, editor, góc nhìn, báo cáo, tự chăm sóc và cài đặt mở chồng lên tab.
+  - Tab Nhật ký (`(tabs)/journal.tsx`): danh sách nhóm theo tháng, kéo để làm mới, tự tải trang kế theo `nextCursor` khi cuộn tới cuối; ô tìm theo tiêu đề dùng `/journal-entries/search`. Thẻ bài hiện ngày dạng đọc được, tiêu đề, nhãn tâm trạng bằng chữ, nhãn (`tags`) và dấu yêu thích.
+  - Tab Lịch (`(tabs)/history.tsx`): lịch tháng từ `/journal-entries/daily-counts`, đánh dấu ngày có bài; chạm vào ngày để xem các bài của ngày đó.
+  - Chi tiết bài: `(app)/journal-entry/[id].tsx`.
 
 ## 8. Tiêu chí chấp nhận
 
@@ -76,7 +79,7 @@ Người dùng đã đăng nhập.
 |---|---|---|
 | Backend | đã kiểm chứng | `JournalCheckinIntegrationTest` |
 | Web | đã kiểm chứng | Lịch có Playwright |
-| Mobile | xong | Chưa kiểm tra cursor nhiều trang |
+| Mobile | xong | Tab, lịch tháng, tìm kiếm và tự tải trang (2026-12); chưa kiểm tra cursor nhiều trang trên thiết bị thật |
 
 ## 10. Câu hỏi mở
 

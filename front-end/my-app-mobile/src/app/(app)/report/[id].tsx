@@ -1,7 +1,7 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppButton, AppText, PaperCard, Screen, StatusView } from '@/components/ui';
+import { AppText, PaperCard, Screen, ScreenHeader, StatusView } from '@/components/ui';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { getReport, type Report } from '@/features/overview/api';
 import { Spacing } from '@/constants/theme';
@@ -17,10 +17,8 @@ export default function ReportDetailScreen() {
     return () => { active = false; };
   }, [id]);
   return <Screen><View style={styles.stack}>
-    <AppButton title="Về góc nhìn" variant="secondary" onPress={() => router.back()} />
-    <AppText variant="eyebrow">BÁO CÁO</AppText>
+    <ScreenHeader back fallback="/dashboard" eyebrow="BÁO CÁO" title={report?.type ?? 'Báo cáo'} />
     {!report ? <StatusView title={error || 'Đang tải báo cáo'} onRetry={() => id && getReport(id).then(setReport).catch(() => {})} /> : <>
-      <AppText variant="display">{report.type}</AppText>
       <AppText>{report.from} – {report.to} · {report.status}</AppText>
       <AppText variant="caption">Cỡ mẫu: {report.sampleSize}</AppText>
       {report.narrative ? <PaperCard><AppText>{report.narrative}</AppText></PaperCard> : null}

@@ -82,7 +82,7 @@ Xem bảng API ở [README](README.md#4-api-contract).
   - `app/(app)/dashboard`: dải phổ tâm trạng, thẻ check-in.
   - `app/(app)/insight`: danh sách insight, linh vật, panel kiểu suy nghĩ.
   - `app/(app)/reports`: danh sách và chi tiết báo cáo.
-- **Mobile:** `(app)/dashboard.tsx`, `(app)/insights.tsx`, `(app)/report/[id].tsx`; chỉ hiển thị dữ liệu backend đã có.
+- **Mobile:** tab **Tổng quan** (`(app)/(tabs)/dashboard.tsx`): chọn 7/30/90 ngày, ô số liệu (số trang, chuỗi hiện tại, chuỗi dài nhất), thanh cảm xúc nổi bật có nhãn tiếng Việt, biểu đồ cột số trang theo ngày; lối vào **Góc nhìn và báo cáo** (`(app)/insights.tsx`, `(app)/report/[id].tsx`) và **Tự chăm sóc**. Chỉ hiển thị dữ liệu backend đã có; không bịa số liệu khi thiếu dữ liệu.
 
 ## 8. Tiêu chí chấp nhận
 

@@ -57,7 +57,7 @@ Xem bảng API ở [README](README.md#4-api-contract).
 ## 7. Giao diện web và mobile
 
 - **Web:** `HabitTrackerCard`, `SelfCareGoalsChecklist` trên trang Insight; tạo thói quen từ mẫu trong editor.
-- **Mobile:** `(app)/self-care.tsx`.
+- **Mobile:** `(app)/self-care.tsx`, mở từ tab Tổng quan.
 
 ## 8. Tiêu chí chấp nhận
 

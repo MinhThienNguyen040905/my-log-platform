@@ -18,7 +18,7 @@ export default function LoginScreen() {
     setBusy(true); setError(null);
     try {
       const profile = await signIn(email.trim(), password);
-      router.replace(profile.onboardingCompletedAt ? '/home' : '/onboarding');
+      router.replace(profile.onboardingCompletedAt ? '/journal' : '/onboarding');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể đăng nhập.'); }
     finally { setBusy(false); }
   };
