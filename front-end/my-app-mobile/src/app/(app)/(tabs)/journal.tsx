@@ -8,6 +8,7 @@ import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { JournalCard } from '@/features/journal/JournalCard';
 import { listEntries, searchEntries, type JournalSummary } from '@/features/journal/api';
 import { MonthCalendar } from '@/features/journal/month-calendar';
+import { StreakBadge } from '@/features/overview/streak-badge';
 import { formatDay, formatMonth } from '@/lib/date';
 import { tapFeedback } from '@/lib/haptics';
 
@@ -69,6 +70,7 @@ export default function JournalScreen() {
     <AppText variant="eyebrow">MYLOG · NHẬT KÝ CỦA BẠN</AppText>
     <AppText variant="display" accessibilityRole="header">Chào {name}.</AppText>
     <AppText variant="caption">Mỗi trang viết có thể bắt đầu từ một điều nhỏ.</AppText>
+    <StreakBadge />
     <View style={styles.search}>
       <Ionicons name={day ? 'calendar' : 'search'} size={18} color={day ? Palette.ink : Palette.secondary} />
       {/* Đang lọc theo ngày: ngày hiện ngay trong ô tìm kiếm, nút ✕ bỏ lọc (spec UC-09). */}

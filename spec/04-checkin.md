@@ -9,7 +9,7 @@ Ghi nhận nhanh tâm trạng, căng thẳng, năng lượng, giấc ngủ và h
 - **Module backend:** `com.mylog.checkin`
 - **API gốc:** `/api/v1/check-ins`
 - **Web:** [`features/checkin`](../front-end/my-app-web/features/checkin) (`DailyCheckinCard`, `features/dashboard/components/CheckinDialog.tsx`)
-- **Mobile:** —
+- **Mobile:** [`src/features/checkin`](../front-end/my-app-mobile/src/features/checkin), thẻ ở tab Tổng quan
 - **Migration:** `V5` (trong [`db/migration`](../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** —
 
@@ -74,7 +74,11 @@ Checkin: `{id, localDate, timezone, moodCode, moodScore, stressScore, energyScor
 #### 7. Giao diện web và mobile
 
 - **Web:** `DailyCheckinCard` trên dashboard, hộp thoại `CheckinDialog`.
-- **Mobile:** chưa có màn hình check-in.
+- **Mobile (2026-12-01):** thẻ **Check-in hôm nay** ở đầu tab Tổng quan (`src/features/checkin`), giống `DailyCheckinCard` của web:
+  - Chưa check-in: nút mở pop-up check-in. Đã check-in: tóm tắt (cảm xúc, áp lực, năng lượng, giấc ngủ, hoạt động) và nút **Sửa**.
+  - Pop-up: cảm xúc (thanh pin 5 mức như editor, bắt buộc chọn), áp lực và năng lượng 1–10 bước 0,5, giấc ngủ 0–24 giờ bước 0,5 (gửi `sleepMinutes`), hoạt động (cùng danh mục 16 mã và nhãn với web, giữ mã lạ do client khác đã lưu), ghi chú ≤ 4.000 ký tự.
+  - `localDate` theo múi giờ của hồ sơ; mặc định áp lực/năng lượng 5, giấc ngủ 7 giờ như web; luôn gửi `activities` rõ ràng (không chọn = xóa). Lưu xong đọc lại dashboard.
+  - Lưu lỗi: giữ nguyên dữ liệu đã nhập trong pop-up.
 
 #### 8. Tiêu chí chấp nhận
 
@@ -110,11 +114,11 @@ Xem mục 6 của UC-12 ở trên.
 |---|---|---|
 | Backend | đã kiểm chứng | `JournalCheckinIntegrationTest`, `M4IntegrationTest` |
 | Web | đã kiểm chứng | `daily-checkin.spec.ts` |
-| Mobile | chưa làm | |
+| Mobile | đang làm | Thẻ và pop-up check-in ở tab Tổng quan (2026-12-01); chưa lưu thật trên thiết bị |
 
 ## 8. Câu hỏi mở
 
 1. Ghi chú check-in có nội dung tự do (tới 4.000 ký tự) nhưng không được sàng lọc an toàn. Có cần sàng lọc như nhật ký không?
 2. `PUT` thiếu trường sẽ xóa giá trị cũ, và không có `If-Match`: hai thiết bị cùng lưu có thể ghi đè nhau. Có cần khóa lạc quan không?
 3. Có cần API xóa check-in của một ngày không?
-4. Mobile có làm check-in không? Nếu có, dùng chung danh mục hoạt động với web.
+4. ~~Mobile có làm check-in không?~~ Đã chốt 2026-12-01: có, ở tab Tổng quan, dùng chung danh mục hoạt động với web (mục 7).

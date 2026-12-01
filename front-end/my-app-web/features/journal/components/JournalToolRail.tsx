@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode, RefObject } from 'react';
-import { Check, HeartHandshake, ImagePlus, Save, Sliders, Wind, X } from 'lucide-react';
+import { Check, HeartHandshake, ImagePlus, Save, Sliders, Smile, Wind, X } from 'lucide-react';
 
 interface JournalToolRailProps {
   /** Dưới 768px cột công cụ là ngăn kéo nổi; chỉ hiện khi đang mở. */
@@ -12,6 +12,7 @@ interface JournalToolRailProps {
   saveDisabled: boolean;
   onSave: () => void;
   onInsertImage: () => void;
+  onInsertEmoji: () => void;
   metricsButtonRef: RefObject<HTMLButtonElement | null>;
   isMetricsOpen: boolean;
   onToggleMetrics: () => void;
@@ -74,7 +75,7 @@ export function JournalToolRail(props: JournalToolRailProps) {
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="grid grid-cols-5 gap-2 md:flex md:flex-col md:items-center md:gap-3">
+        <div className="grid grid-cols-6 gap-2 md:flex md:flex-col md:items-center md:gap-3">
           <RailButton
             label={props.isEditMode ? 'Cập nhật' : 'Lưu'}
             ariaLabel={saveLabel}
@@ -90,6 +91,13 @@ export function JournalToolRail(props: JournalToolRailProps) {
             title="Chèn ảnh vào bài viết"
             onClick={props.onInsertImage}
             icon={<ImagePlus className="h-5 w-5" />}
+          />
+          <RailButton
+            label="Emoji"
+            ariaLabel="Chèn emoji"
+            title="Chèn emoji vào bài viết"
+            onClick={props.onInsertEmoji}
+            icon={<Smile className="h-5 w-5" />}
           />
           <RailButton
             label="Chỉ số"
