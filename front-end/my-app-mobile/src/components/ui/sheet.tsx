@@ -11,7 +11,8 @@ type Props = { visible: boolean; title: string; onClose: () => void; children: R
 export function Sheet({ visible, title, onClose, children }: Props) {
   const insets = useSafeAreaInsets();
   return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    {/* Android (edge-to-edge, Modal statusBarTranslucent) không tự co cửa sổ khi mở bàn phím: cần padding cả hai nền tảng. */}
+    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       {/* Nền tối chỉ để chạm ra ngoài; screen reader dùng nút đóng trong sheet. */}
       <Pressable style={[StyleSheet.absoluteFill, styles.backdrop]} onPress={onClose}
         accessible={false} importantForAccessibility="no" accessibilityElementsHidden />

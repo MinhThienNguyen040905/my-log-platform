@@ -9,6 +9,14 @@
 | 4: nhật ký | Danh sách cursor, chi tiết, editor văn bản, bản nháp theo user, CRUD, yêu thích, tạo/gắn/bỏ nhãn | API smoke CRUD/ETag/tag; UI Playwright tạo, yêu thích và xóa; Android/web bundle | Chưa có rich text, ảnh; chưa thử mất mạng/xung đột trên native; chưa kiểm tra đồng bộ trực tiếp web ↔ mobile |
 | 5: mở rộng | Dashboard, lịch sử lọc theo ngày, insight/report và chi tiết report, self-care mục tiêu/thói quen, quyền đồng ý, quản lý phiên và xuất CSV/PDF | API smoke cho endpoint đọc và export CSV; UI Playwright mở các màn hình, tạo mục tiêu/thói quen và yêu cầu bản CSV | Yêu cầu xóa tài khoản, email link, kiểm chứng chia sẻ tệp native còn mở; insight/report chỉ hiển thị dữ liệu backend đã có |
 
+## Giai đoạn D: trợ lý tự vấn và công cụ dịu — 2026-12-01
+
+- Editor có nút Trợ lý tự vấn và Công cụ dịu. Trợ lý (`src/features/companion`) theo đúng thứ tự cổng của spec 10-companion; không tự cấp consent; câu hỏi gợi mở chèn thành đoạn in nghiêng tại con trỏ.
+- Công cụ dịu (`src/features/calming`): thở 2 phút, âm thanh dịu (5 bài, `node scripts/generate-ambient.mjs` sinh từ code Web Audio của web, chạy trong WebView ẩn), viết xả.
+- Sửa `Sheet`: tránh bàn phím trên Android (trước đó ô nhập trong pop-up bị bàn phím che, ảnh hưởng cả pop-up mục tiêu/thói quen).
+- Kiểm tra: `tsc`, `expo lint`, `expo export --platform android`; Android emulator với backend local bật companion (cờ đã bật sẵn trong `backend/.env`); Playwright trên Expo web. Chưa thử thiết bị thật; các nhánh `SAFETY_FLOW`, `CONSENT_REQUIRED`, `UNAVAILABLE`, nhận gợi ý thói quen chưa chạy trên thiết bị.
+- Ghi chú emulator: màn hình app có lúc đen hẳn sau thời gian dài chạy nhiều WebView với GPU phần cứng; khởi động lại emulator với `-gpu swiftshader_indirect` là hết. Không thấy lỗi tương tự do code app.
+
 ## Giai đoạn C: TipTap (tentap) — 2026-12-01
 
 - Editor native dùng `@10play/tentap-editor` 1.1 (`src/features/journal/rich-editor.tsx`), thanh định dạng riêng; Expo web dùng ô văn bản thuần (`rich-editor.web.tsx`). Nội dung qua `prepareContent` (`content.ts`, khớp backend và web) trước khi gửi.

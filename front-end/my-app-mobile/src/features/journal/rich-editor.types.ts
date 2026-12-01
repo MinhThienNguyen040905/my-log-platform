@@ -1,5 +1,14 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import type { TipTapNode } from './content';
+
+/** Điều khiển vùng viết từ bên ngoài (trợ lý, công cụ dịu). */
+export type RichEditorController = {
+  /**
+   * Chèn một đoạn tại con trỏ (cuối bài nếu chưa đặt con trỏ). `prompt`: câu gợi mở của trợ lý, in nghiêng —
+   * mobile chưa có node `promptQuestion` của web nên dùng đoạn văn in nghiêng.
+   */
+  insertParagraph: (text: string, kind: 'prompt' | 'plain') => void;
+};
 
 export type RichEditorAreaProps = {
   /** Nội dung ban đầu (`contentJson`); `null` là trang trống. Chỉ đọc khi tạo editor: đổi bài thì đổi `key`. */
@@ -10,4 +19,5 @@ export type RichEditorAreaProps = {
   /** Các ô phía trên vùng viết (tâm trạng, tiêu đề, nhãn) và phía dưới (đếm ký tự); cuộn cùng nội dung. */
   header: ReactNode;
   footer?: ReactNode;
+  controllerRef?: RefObject<RichEditorController | null>;
 };

@@ -58,14 +58,17 @@ Người dùng đang viết nhật ký.
 ## 7. Giao diện web và mobile
 
 - **Web:** panel companion trong editor (`features/journal/components/companion`, `useCompanionConversation.ts`). Có mock chỉ dùng khi dev bật rõ ràng (`features/journal/api/companion.mock.ts`).
-- **Mobile (dự kiến, chưa làm):** nút trợ lý trên thanh công cụ của editor mở panel dạng bottom sheet, gọi cùng API và giữ nguyên thứ tự cổng của [10-companion](../10-companion.md):
-  - `UNAVAILABLE` → báo trợ lý chưa sẵn sàng, không gửi lại tự động;
-  - `CONSENT_REQUIRED` → thẻ giải thích và dẫn tới phần quyền đồng ý, không tự cấp consent;
-  - `SAFETY_FLOW` → không hiện trả lời, mở màn hỗ trợ an toàn có sẵn của mobile;
+- **Mobile** (`src/features/companion`, `src/features/calming`): thanh trên cùng của editor có nút **Trợ lý tự vấn** và **Công cụ dịu** (ẩn khi bài chỉ xem được). Trợ lý mở dạng bottom sheet, gọi cùng API và giữ nguyên thứ tự cổng của [10-companion](../10-companion.md):
+  - `UNAVAILABLE` (hoặc lỗi mạng) → báo trợ lý đang tạm nghỉ, khóa ô nhắn, chỉ còn công cụ dịu; không gửi lại tự động;
+  - `CONSENT_REQUIRED` → thẻ giải thích cần quyền "Xử lý bằng AI" (`AI_PROCESSING`), dẫn tới cài đặt trên web; **mobile không tự cấp consent** (khác web có nút "Đồng ý");
+  - `SAFETY_FLOW` → không hiện trả lời, xóa hội thoại, mở màn hỗ trợ an toàn có sẵn của mobile;
   - `BLOCKED` → hiện câu trung tính backend trả về;
-  - `REPLY` → câu trả lời, câu hỏi gợi mở, gợi ý tiêu đề (chạm để dùng), chips, hành động tức thì và thẻ gợi ý thói quen (tạo hoặc ghi nhận qua API [09-selfcare](../09-selfcare/README.md)).
+  - `REPLY` → câu trả lời; câu hỏi gợi mở (chạm để chèn vào bài); tiêu đề gợi ý (chạm để dùng); chips (`EXIT` đóng panel); hành động tức thì; thẻ gợi ý thói quen ("Ghi nhận hôm nay" hoặc "Thêm thói quen" vào mục tiêu cùng nhóm, tạo mục tiêu mới nếu chưa có — qua API [09-selfcare](../09-selfcare/README.md)); "Tạm biệt trợ lý" gửi `CLOSING`; khi kết thúc có thể chèn các câu hỏi chưa chèn.
+  - Gợi ý tiêu đề tĩnh (`/companion/title-suggestions`) hiện ở đầu panel, không cần consent.
+  - Mã tâm trạng gửi cho companion đổi `very-bad` → `very_bad` (backend companion dùng gạch dưới); tâm trạng rất tệ thì không hiện gợi ý thói quen.
+  - **Câu hỏi gợi mở được chèn thành đoạn văn in nghiêng**, không phải node `promptQuestion` như web (editor mobile chưa có node này). Bài có `promptQuestion` từ web chỉ xem trên mobile ([UC-08](UC-08-write-save-entry.md)).
   - Không lưu cuộc trò chuyện trên máy hay backend; đóng editor là hết.
-  - Công cụ bình tĩnh dùng được cả khi không mở trợ lý: thở chậm 2 phút (`BREATHING_2MIN`), viết xả (`VENT_PROMPT`), âm thanh dịu (`AMBIENT`).
+  - **Công cụ dịu** dùng được cả khi không mở trợ lý, không gọi mạng, không cần consent: thở chậm 2 phút nhịp 4-4-4 (`BREATHING_2MIN`; mở từ trợ lý thì thở xong gửi `TOOL_COMPLETED`), âm thanh dịu (`AMBIENT`: 5 bài tổng hợp bằng đúng code Web Audio của web, sinh bởi `scripts/generate-ambient.mjs`, chạy trong WebView ẩn tạo khi bấm phát lần đầu; không tự phát; rời editor là tắt), viết xả (`VENT_PROMPT`: chèn câu mở đầu cố định "Điều làm mình bực nhất hôm nay là…").
 
 ## 8. Tiêu chí chấp nhận
 
@@ -81,7 +84,7 @@ Người dùng đang viết nhật ký.
 |---|---|---|
 | Backend | đã kiểm chứng | Mặc định **tắt** bằng cấu hình |
 | Web | xong | |
-| Mobile | chưa làm | Trong phạm vi từ 2026-12-01, xem mục 7 |
+| Mobile | xong | Kiểm tra tay trên Android emulator (Expo Go SDK 57) với backend local bật companion: `REPLY` thật (`GENERATED`), chèn câu hỏi, dùng tiêu đề, gửi tin nhắn, thở 2 phút, phát/dừng âm thanh (Android ghi nhận `started`/`stopped`); Playwright trên Expo web. Chưa kiểm chứng trên thiết bị: `SAFETY_FLOW`, `CONSENT_REQUIRED`, `UNAVAILABLE`, nhận gợi ý thói quen, `TOOL_COMPLETED` |
 
 ## 10. Câu hỏi mở
 
