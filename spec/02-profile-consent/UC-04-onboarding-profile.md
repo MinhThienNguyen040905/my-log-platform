@@ -58,7 +58,7 @@ Người dùng đã đăng nhập.
 ## 7. Giao diện web và mobile
 
 - **Web:** `app/onboarding` (`OnboardingWizard`), chặn truy cập qua `app/_components/AuthGate.tsx`; sửa hồ sơ ở `app/(app)/setting` (`SettingsView`).
-- **Mobile:** `(onboarding)/onboarding.tsx`, điều hướng trong `src/app/index.tsx` và `use-protected-profile.ts`; xong onboarding (hoặc đã xong từ trước) thì vào tab **Nhật ký** (`/journal`). Sửa hồ sơ ở tab **Tôi** (`(app)/(tabs)/profile.tsx`), gồm chọn linh vật hoặc tắt (`mascot`) với hình xem trước (chưa làm).
+- **Mobile:** `(onboarding)/onboarding.tsx`, điều hướng trong `src/app/index.tsx` và `use-protected-profile.ts`; xong onboarding (hoặc đã xong từ trước) thì vào tab **Nhật ký** (`/journal`). Sửa hồ sơ ở tab **Tôi** (`(app)/(tabs)/profile.tsx`), gồm chọn linh vật hoặc tắt (`mascot`, lưu ngay bằng `PATCH /me` có `If-Match`) với hình xem trước và nút thử từng biểu cảm. Giá trị `console` cần backend chấp nhận `console` (PR #43).
 
 ## 8. Tiêu chí chấp nhận
 

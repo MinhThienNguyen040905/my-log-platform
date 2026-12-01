@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppButton, AppText, PaperCard, Screen, ScreenHeader, StatusView, TAB_EDGES } from '@/components/ui';
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
+import { MascotPanel } from '@/features/mascot/mascot-panel';
 import { listInsights, listReports, type Insight, type Report } from '@/features/overview/api';
 import { SelfCareSection } from '@/features/selfcare/self-care-section';
 import { formatShortDay } from '@/lib/date';
@@ -39,6 +40,7 @@ export default function InsightsScreen() {
   return <Screen edges={TAB_EDGES}><View style={styles.stack}>
     <ScreenHeader eyebrow="GÓC THẤU HIỂU" title="Điều dữ liệu kể lại."
       subtitle="Báo cáo và góc nhìn do máy chủ tính từ nhật ký của bạn; không dùng để chẩn đoán." />
+    <MascotPanel mascot={session.profile?.mascot} />
     {error ? <StatusView icon="cloud-offline-outline" title="Không thể tải phân tích" message={error} onRetry={() => void load()} /> : null}
 
     <AppText variant="title" accessibilityRole="header">Báo cáo</AppText>
