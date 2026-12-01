@@ -1,0 +1,28 @@
+import { useState } from 'react';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { Fonts, Palette, Spacing } from '@/constants/theme';
+import { documentText, textDocument } from './api';
+import type { RichEditorAreaProps } from './rich-editor.types';
+
+/**
+ * Bản Expo web: tentap cần thêm `react-native-web-webview` nên web dùng ô viết văn bản thuần (mỗi dòng một
+ * đoạn). Màn editor chỉ cho sửa ở đây khi bài không có định dạng (`isPlainDocument`), nên không mất định dạng.
+ */
+export function RichEditorArea({ initialContent, placeholder, editable, onChange, header, footer }: RichEditorAreaProps) {
+  const [text, setText] = useState(() => (initialContent ? documentText(initialContent) : ''));
+  return <KeyboardAvoidingView style={styles.fill}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      {header}
+      <TextInput value={text} editable={editable} multiline textAlignVertical="top" placeholder={placeholder}
+        placeholderTextColor={Palette.secondary} accessibilityLabel="Nội dung" scrollEnabled={false} style={styles.body}
+        onChangeText={(value) => { setText(value); onChange(textDocument(value)); }} />
+      {footer}
+    </ScrollView>
+  </KeyboardAvoidingView>;
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  content: { paddingHorizontal: Spacing.four, paddingTop: Spacing.three, paddingBottom: Spacing.six, gap: Spacing.three },
+  body: { minHeight: 320, fontSize: 18, lineHeight: 30, fontFamily: Fonts?.serif, color: Palette.ink, paddingVertical: Spacing.two },
+});

@@ -5,8 +5,9 @@ import { AppButton, AppText, Chip, IconButton, PaperCard, Screen, StatusView, Te
 import { moodInfo } from '@/constants/labels';
 import { Palette, Spacing } from '@/constants/theme';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
-import { createTag, deleteEntry, documentText, favoriteEntry, getEntry, listTags, setEntryTag,
+import { createTag, deleteEntry, favoriteEntry, getEntry, listTags, setEntryTag,
   type JournalEntry, type JournalTag } from '@/features/journal/api';
+import { RichDocument } from '@/features/journal/rich-document';
 import { AnalysisCard } from '@/features/journal/analysis-card';
 import { needsSafetySupport } from '@/features/safety/api';
 import { SafetySupportModal } from '@/features/safety/safety-support-modal';
@@ -93,7 +94,7 @@ export default function JournalDetailScreen() {
       </View> : null}
     </View>
     {error ? <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}
-    <PaperCard style={styles.paper}><AppText variant="reading" selectable>{documentText(entry.contentJson)}</AppText></PaperCard>
+    <PaperCard style={styles.paper}><RichDocument doc={entry.contentJson} /></PaperCard>
     {risky ? <AppButton title="Xem hỗ trợ an toàn" variant="secondary" onPress={() => setSafetyOpen(true)} /> : null}
     <AnalysisCard entryId={entry.id} initialStatus={entry.analysisStatus} showSafety={risky} onSafety={() => setSafetyOpen(true)} />
     <SafetySupportModal visible={safetyOpen} onClose={() => setSafetyOpen(false)} onGoHome={() => router.replace('/journal')} />

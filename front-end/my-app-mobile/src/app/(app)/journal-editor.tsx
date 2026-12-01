@@ -1,15 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Platform, StyleSheet, TextInput, View } from 'react-native';
 import { AppButton, AppText, IconButton, Screen, StatusView } from '@/components/ui';
-import { Fonts, Palette, Spacing } from '@/constants/theme';
+import { Palette, Spacing } from '@/constants/theme';
 import { formatDay, formatTime, toLocalDate } from '@/lib/date';
 import { successFeedback } from '@/lib/haptics';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { ApiError } from '@/lib/api/client';
 import { createEntry, documentText, getEntry, listTags, setEntryTag, textDocument, updateEntry,
   type JournalEntry, type JournalTag } from '@/features/journal/api';
+import { isPlainDocument, mobileEditBlocker, prepareContent, type TipTapNode } from '@/features/journal/content';
 import { readDraft, removeDraft, writeDraft, type JournalDraft } from '@/features/journal/drafts';
+import { RichEditorArea } from '@/features/journal/rich-editor';
 import { MoodBattery } from '@/features/journal/mood-battery';
 import { TagPicker } from '@/features/journal/tag-picker';
 import { needsSafetySupport } from '@/features/safety/api';
@@ -17,7 +19,7 @@ import { needsSafetySupport } from '@/features/safety/api';
 function newKey() { return `mobile-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
 function fromEntry(entry: JournalEntry): JournalDraft {
   return { title: entry.title ?? '', body: documentText(entry.contentJson), moodCode: entry.moodCode ?? '', key: newKey(),
-    version: entry.rowVersion, tagIds: (entry.tags ?? []).map((tag) => tag.id) };
+    version: entry.rowVersion, tagIds: (entry.tags ?? []).map((tag) => tag.id), doc: entry.contentJson as TipTapNode };
 }
 
 export default function JournalEditorScreen() {
@@ -33,6 +35,8 @@ export default function JournalEditorScreen() {
   const [conflict, setConflict] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [tags, setTags] = useState<JournalTag[]>([]);
+  /** Đổi khi nạp lại bài từ máy chủ để editor khởi tạo lại với nội dung mới. */
+  const [editorKey, setEditorKey] = useState(0);
   const skipSave = useRef(false);
   useEffect(() => { if (!userId) return; let active = true;
     void listTags().then((value) => { if (active) setTags(value); }).catch(() => {});
@@ -66,7 +70,9 @@ export default function JournalEditorScreen() {
     if (draft.body.length > 20000) { setError('Nội dung tối đa 20.000 ký tự.'); return; }
     setBusy(true); setError(null);
     try {
-      const input = { title: draft.title.trim(), contentJson: textDocument(draft.body),
+      // Làm sạch giống web trước khi gửi; nội dung backend không nhận thì báo lỗi rõ thay vì 400.
+      const contentJson = prepareContent(draft.doc ?? textDocument(draft.body));
+      const input = { title: draft.title.trim(), contentJson,
         timezone: session.profile?.timezone || 'Asia/Ho_Chi_Minh',
         ...(draft.moodCode ? { moodCode: draft.moodCode } : {}) };
       const tagIds = draft.tagIds ?? [];
@@ -92,7 +98,7 @@ export default function JournalEditorScreen() {
   const reloadRemote = async () => {
     if (!id || !userId) return; setBusy(true);
     try { const latest = await getEntry(id); setEntry(latest); setConflict(false);
-      setDraft(fromEntry(latest));
+      setDraft(fromEntry(latest)); setEditorKey((value) => value + 1);
       await removeDraft(userId, draftId); setError(null);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể tải phiên bản mới.'); }
     finally { setBusy(false); }
@@ -103,7 +109,10 @@ export default function JournalEditorScreen() {
       [{ text: 'Giữ bản nháp', style: 'cancel' }, { text: 'Tải phiên bản mới', onPress: () => void reloadRemote() }]);
   };
   if (!ready) return <Screen><StatusView title="Đang mở trang viết" message={error ?? undefined} /></Screen>;
-  const day = entry ? formatDay(entry.localDate) : formatDay(toLocalDate(new Date()));
+  // Không cho sửa khi editor sẽ làm mất nội dung: ảnh/câu gợi mở (mọi nền tảng), định dạng (ô văn bản thuần trên web).
+  const blocker = mobileEditBlocker(entry?.contentJson) ?? (Platform.OS === 'web' && entry && !isPlainDocument(entry.contentJson)
+    ? 'Bài này có định dạng chữ. Bản web của ứng dụng chỉ sửa được văn bản thuần; hãy sửa trên điện thoại hoặc trang web MyLog.' : null);
+  const day =entry ? formatDay(entry.localDate) : formatDay(toLocalDate(new Date()));
   return <Screen scroll={false}>
     <View style={styles.bar}>
       <IconButton icon="arrow-back" label="Quay lại"
@@ -113,10 +122,13 @@ export default function JournalEditorScreen() {
         <AppText variant="caption" numberOfLines={1} accessibilityLiveRegion="polite">
           {savedAt ? `Đã lưu nháp trên máy · ${formatTime(savedAt)}` : 'Bản nháp tự lưu trên máy này'}</AppText>
       </View>
-      <AppButton title="Lưu nhật ký" loading={busy} disabled={conflict} onPress={() => void save()} style={styles.save} />
+      <AppButton title="Lưu nhật ký" loading={busy} disabled={conflict || !!blocker} onPress={() => void save()} style={styles.save} />
     </View>
-    <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+    <RichEditorArea key={editorKey} initialContent={draft.doc ?? (draft.body ? textDocument(draft.body) : null)}
+      placeholder="Hôm nay có điều gì bạn muốn nhớ?" editable={!blocker}
+      onChange={(doc) => change({ doc, body: documentText(doc) })}
+      header={<>
+        {blocker ? <View style={styles.banner} accessibilityRole="alert"><AppText>{blocker}</AppText></View> : null}
         {conflict ? <View style={styles.banner} accessibilityRole="alert">
           <AppText>Trang trên máy chủ đã thay đổi. Bản nháp của bạn vẫn được giữ.</AppText>
           <AppButton title="Tải phiên bản mới" variant="secondary" onPress={confirmReload} /></View> : null}
@@ -130,25 +142,17 @@ export default function JournalEditorScreen() {
             change({ tagIds: current.includes(tagId) ? current.filter((value) => value !== tagId) : [...current, tagId] }); }}
           onCreated={(tag) => { setTags((current) => [...current, tag]); change({ tagIds: [...(draft.tagIds ?? []), tag.id] }); }} />
         <View style={styles.rule} />
-        <TextInput value={draft.body} onChangeText={(value) => change({ body: value })} multiline textAlignVertical="top"
-          placeholder="Hôm nay có điều gì bạn muốn nhớ?" placeholderTextColor={Palette.secondary} accessibilityLabel="Nội dung"
-          style={styles.body} scrollEnabled={false} />
-        <AppText variant="caption" style={styles.count}>{draft.body.length.toLocaleString('vi-VN')} / 20.000 ký tự</AppText>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </>}
+      footer={<AppText variant="caption" style={styles.count}>{draft.body.length.toLocaleString('vi-VN')} / 20.000 ký tự</AppText>} />
   </Screen>;
 }
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two,
     borderBottomWidth: 2, borderBottomColor: Palette.ink, backgroundColor: Palette.canvas },
   barText: { flex: 1 },
   save: { minHeight: 44, paddingHorizontal: Spacing.three - 4 },
-  content: { paddingHorizontal: Spacing.four, paddingTop: Spacing.three, paddingBottom: Spacing.six, gap: Spacing.three },
   banner: { gap: Spacing.two, padding: Spacing.three, borderRadius: 14, borderWidth: 2, borderColor: Palette.ink, backgroundColor: Palette.paper },
   title: { fontSize: 26, lineHeight: 32, fontWeight: '800', color: Palette.ink, paddingVertical: Spacing.two },
-  // Không khung viền: viết thẳng trên nền trang (spec UC-08 mục 7).
-  body: { minHeight: 320, fontSize: 18, lineHeight: 30, fontFamily: Fonts?.serif, color: Palette.ink, paddingVertical: Spacing.two },
   rule: { height: 2, backgroundColor: Palette.muted, borderRadius: 1 },
   count: { textAlign: 'right' },
   error: { color: Palette.danger } });

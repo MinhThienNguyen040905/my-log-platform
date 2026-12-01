@@ -1,7 +1,9 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-export type JournalDraft = { title: string; body: string; moodCode: string; key: string; version?: number; tagIds?: string[] };
+/** `body` là văn bản thuần (đếm ký tự, kiểm tra rỗng); `doc` là nội dung TipTap đầy đủ khi có. */
+export type JournalDraft = { title: string; body: string; moodCode: string; key: string; version?: number; tagIds?: string[];
+  doc?: import('./content').TipTapNode };
 const prefix = 'mylog.journal.draft.';
 const indexKey = `${prefix}index`;
 const memory = new Map<string, string>();

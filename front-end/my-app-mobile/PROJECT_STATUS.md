@@ -9,6 +9,12 @@
 | 4: nhật ký | Danh sách cursor, chi tiết, editor văn bản, bản nháp theo user, CRUD, yêu thích, tạo/gắn/bỏ nhãn | API smoke CRUD/ETag/tag; UI Playwright tạo, yêu thích và xóa; Android/web bundle | Chưa có rich text, ảnh; chưa thử mất mạng/xung đột trên native; chưa kiểm tra đồng bộ trực tiếp web ↔ mobile |
 | 5: mở rộng | Dashboard, lịch sử lọc theo ngày, insight/report và chi tiết report, self-care mục tiêu/thói quen, quyền đồng ý, quản lý phiên và xuất CSV/PDF | API smoke cho endpoint đọc và export CSV; UI Playwright mở các màn hình, tạo mục tiêu/thói quen và yêu cầu bản CSV | Yêu cầu xóa tài khoản, email link, kiểm chứng chia sẻ tệp native còn mở; insight/report chỉ hiển thị dữ liệu backend đã có |
 
+## Giai đoạn C: TipTap (tentap) — 2026-12-01
+
+- Editor native dùng `@10play/tentap-editor` 1.1 (`src/features/journal/rich-editor.tsx`), thanh định dạng riêng; Expo web dùng ô văn bản thuần (`rich-editor.web.tsx`). Nội dung qua `prepareContent` (`content.ts`, khớp backend và web) trước khi gửi.
+- Bài có ảnh hoặc `promptQuestion` chỉ xem trên mobile (sửa trên web) để không mất nội dung. Chi tiết bài hiển thị rich text bằng component native (`rich-document.tsx`).
+- Kiểm tra: `tsc`, `expo lint`, `expo export --platform android`; Android emulator (AVD `Medium_Phone`, Android 17) với Expo Go SDK 57: soạn và định dạng, kéo thanh pin, mở bài cũ, chi tiết bài; JSON tentap qua `prepareContent` 57/57 lần (log dev tạm, đã gỡ). Playwright chỉ đọc trên Expo web không lỗi. **Chưa** bấm Lưu từ editor mới (tránh ghi vào database dùng chung), chưa thử iOS.
+
 ## Giai đoạn B: linh vật — 2026-12-01
 
 - Linh vật ở đầu tab Tổng quan và Góc thấu hiểu (`GET /insights/mascot`, lời nhắn và quy tắc `calm` như web); chọn hoặc ẩn linh vật và thử biểu cảm trong tab Tôi.
