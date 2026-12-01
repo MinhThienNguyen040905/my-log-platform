@@ -45,7 +45,7 @@ Quản lý tài khoản, vận hành, tác vụ lỗi, nguồn hỗ trợ và qu
 |---|---|---|
 | Backend | chưa điền | <!-- cần điền: chưa làm / đang làm / xong / đã kiểm chứng --> |
 | Web | chưa điền | |
-| Mobile | chưa điền | |
+| Mobile | không áp dụng | Chỉ dành cho quản trị trên web |
 
 ## 8. Câu hỏi mở
 

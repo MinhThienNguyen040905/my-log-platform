@@ -30,4 +30,4 @@
 - UC mới: chép [`_templates/use-case.md`](_templates/use-case.md).
 - Thêm dòng vào [mucluc.md](mucluc.md).
 
-Trạng thái triển khai dùng một trong: **chưa làm**, **đang làm**, **xong**, **đã kiểm chứng** (đã có test hoặc kiểm tra thực tế).
+Trạng thái triển khai dùng một trong: **chưa làm**, **đang làm**, **xong**, **đã kiểm chứng** (đã có test hoặc kiểm tra thực tế), **không áp dụng** (phần đó không có feature này theo thiết kế, ví dụ chức năng quản trị trên mobile).

@@ -44,7 +44,7 @@ Người dùng gửi phản hồi; quản trị xem và xử lý.
 |---|---|---|
 | Backend | chưa điền | <!-- cần điền: chưa làm / đang làm / xong / đã kiểm chứng --> |
 | Web | chưa điền | |
-| Mobile | chưa điền | |
+| Mobile | chưa làm | UC-21 chưa có trên mobile; UC-26 chỉ dành cho quản trị web |
 
 ## 8. Câu hỏi mở
 

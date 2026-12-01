@@ -7,7 +7,7 @@ Quyền của người dùng đối với dữ liệu: xuất và xóa.
 - **Module backend:** `com.mylog.export`
 - **API gốc:** `/api/v1/exports`, `/api/v1/account-deletion-requests`
 - **Web:** [`features/export`](../../front-end/my-app-web/features/export)
-- **Mobile:** —
+- **Mobile:** [`src/features/user/export-api.ts`](../../front-end/my-app-mobile/src/features/user/export-api.ts), màn hình `(app)/settings.tsx` (xuất dữ liệu; chưa có xóa tài khoản)
 - **Migration:** `V14` (trong [`db/migration`](../../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** [`adr/0007-encrypted-database-export-artifacts.md`](../../backend/docs/adr/0007-encrypted-database-export-artifacts.md)
 
@@ -44,7 +44,7 @@ Quyền của người dùng đối với dữ liệu: xuất và xóa.
 |---|---|---|
 | Backend | chưa điền | <!-- cần điền: chưa làm / đang làm / xong / đã kiểm chứng --> |
 | Web | chưa điền | |
-| Mobile | chưa điền | |
+| Mobile | đang làm | UC-22: có xuất CSV/PDF trong Cài đặt (smoke API cho CSV). UC-23: chưa làm. Điền từ code mobile 2026-12-01; phần backend/web chưa điền |
 
 ## 8. Câu hỏi mở
 

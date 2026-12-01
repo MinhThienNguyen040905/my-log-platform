@@ -35,7 +35,7 @@
 ## 7. Giao diện web và mobile
 
 - **Web:** <!-- cần điền:  -->
-- **Mobile:** <!-- cần điền:  -->
+- **Mobile:** không áp dụng (chỉ dành cho quản trị trên web).
 
 ## 8. Tiêu chí chấp nhận
 
@@ -47,7 +47,7 @@
 |---|---|---|
 | Backend | chưa điền | <!-- cần điền: chưa làm / đang làm / xong / đã kiểm chứng --> |
 | Web | chưa điền | |
-| Mobile | chưa điền | |
+| Mobile | không áp dụng | Chỉ dành cho quản trị trên web |
 
 ## 10. Câu hỏi mở
 
