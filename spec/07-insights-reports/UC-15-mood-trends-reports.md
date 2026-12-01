@@ -82,7 +82,10 @@ Xem bảng API ở [README](README.md#4-api-contract).
   - `app/(app)/dashboard`: dải phổ tâm trạng, thẻ check-in.
   - `app/(app)/insight`: danh sách insight, linh vật, panel kiểu suy nghĩ.
   - `app/(app)/reports`: danh sách và chi tiết báo cáo.
-- **Mobile:** tab **Tổng quan** (`(app)/(tabs)/dashboard.tsx`): chọn 7/30/90 ngày, ô số liệu (số trang, chuỗi hiện tại, chuỗi dài nhất), thanh cảm xúc nổi bật có nhãn tiếng Việt, biểu đồ cột số trang theo ngày; lối vào **Góc nhìn và báo cáo** (`(app)/insights.tsx`, `(app)/report/[id].tsx`) và **Tự chăm sóc**. Chỉ hiển thị dữ liệu backend đã có; không bịa số liệu khi thiếu dữ liệu.
+- **Mobile:** hai tab riêng như nav web. Chỉ hiển thị dữ liệu backend đã có; không bịa số liệu khi thiếu dữ liệu.
+  - Tab **Tổng quan** (`(app)/(tabs)/dashboard.tsx`): linh vật (như dashboard web, ẩn khi hồ sơ chọn `off`), chọn 7/30/90 ngày, ô số liệu (số trang, chuỗi hiện tại, chuỗi dài nhất), thanh tâm trạng và sắc thái có nhãn tiếng Việt, biểu đồ cột số trang theo ngày.
+  - Tab **Góc thấu hiểu** (`(app)/(tabs)/insights.tsx`): linh vật, báo cáo (mở chi tiết ở `(app)/report/[id].tsx`), góc nhìn, thẻ theo dõi thói quen và mục tiêu tự chăm sóc ([UC-16](../09-selfcare/UC-16-goals-habits.md)).
+  - **Linh vật:** vẽ bằng SVG native (`react-native-svg`) theo hình của web, biểu cảm theo `GET /insights/mascot` và bảng ánh xạ tâm trạng → biểu cảm ở trên; chuyển động bằng Reanimated, đứng yên khi bật giảm chuyển động. Danh sách linh vật theo giá trị `mascot` mà backend chấp nhận ([UC-04](../02-profile-consent/UC-04-onboarding-profile.md)).
 
 ## 8. Tiêu chí chấp nhận
 
@@ -99,7 +102,7 @@ Xem bảng API ở [README](README.md#4-api-contract).
 |---|---|---|
 | Backend | đã kiểm chứng | Các test ở mục 8 |
 | Web | đã kiểm chứng | Playwright ở mục 8 |
-| Mobile | xong | Kiểm chứng bằng smoke API và Playwright trên Expo web |
+| Mobile | đang làm | Dashboard, góc nhìn, báo cáo đã có (smoke API, Playwright trên Expo web); đang tách tab Góc thấu hiểu; linh vật chưa làm |
 
 ## 10. Câu hỏi mở
 

@@ -57,7 +57,10 @@ Xem bảng API ở [README](README.md#4-api-contract).
 ## 7. Giao diện web và mobile
 
 - **Web:** `HabitTrackerCard`, `SelfCareGoalsChecklist` trên trang Insight; tạo thói quen từ mẫu trong editor.
-- **Mobile:** `(app)/self-care.tsx`, mở từ tab Tổng quan.
+- **Mobile:** trong tab **Góc thấu hiểu** (như `InsightView` của web):
+  - **Thẻ theo dõi thói quen:** mỗi thói quen hiện 7 ngày của tuần, chạm để đánh dấu hoặc bỏ đánh dấu hôm nay, kèm chuỗi ngày.
+  - **Mục tiêu:** danh sách theo nhóm; nút "Thêm mục tiêu" mở **pop-up** (nhóm, tên, mô tả); sửa và xóa mục tiêu.
+  - **Thêm thói quen:** pop-up có mẫu dựng sẵn hoặc tự đặt: tên, mục tiêu số và đơn vị, `DAILY` hoặc `WEEKLY` kèm các ngày trong tuần; sửa và xóa thói quen.
 
 ## 8. Tiêu chí chấp nhận
 

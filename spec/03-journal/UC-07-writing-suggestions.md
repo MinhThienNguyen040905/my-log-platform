@@ -58,7 +58,14 @@ Người dùng đang viết nhật ký.
 ## 7. Giao diện web và mobile
 
 - **Web:** panel companion trong editor (`features/journal/components/companion`, `useCompanionConversation.ts`). Có mock chỉ dùng khi dev bật rõ ràng (`features/journal/api/companion.mock.ts`).
-- **Mobile:** chưa có.
+- **Mobile (dự kiến, chưa làm):** nút trợ lý trên thanh công cụ của editor mở panel dạng bottom sheet, gọi cùng API và giữ nguyên thứ tự cổng của [10-companion](../10-companion.md):
+  - `UNAVAILABLE` → báo trợ lý chưa sẵn sàng, không gửi lại tự động;
+  - `CONSENT_REQUIRED` → thẻ giải thích và dẫn tới phần quyền đồng ý, không tự cấp consent;
+  - `SAFETY_FLOW` → không hiện trả lời, mở màn hỗ trợ an toàn có sẵn của mobile;
+  - `BLOCKED` → hiện câu trung tính backend trả về;
+  - `REPLY` → câu trả lời, câu hỏi gợi mở, gợi ý tiêu đề (chạm để dùng), chips, hành động tức thì và thẻ gợi ý thói quen (tạo hoặc ghi nhận qua API [09-selfcare](../09-selfcare/README.md)).
+  - Không lưu cuộc trò chuyện trên máy hay backend; đóng editor là hết.
+  - Công cụ bình tĩnh dùng được cả khi không mở trợ lý: thở chậm 2 phút (`BREATHING_2MIN`), viết xả (`VENT_PROMPT`), âm thanh dịu (`AMBIENT`).
 
 ## 8. Tiêu chí chấp nhận
 
@@ -74,7 +81,7 @@ Người dùng đang viết nhật ký.
 |---|---|---|
 | Backend | đã kiểm chứng | Mặc định **tắt** bằng cấu hình |
 | Web | xong | |
-| Mobile | chưa làm | |
+| Mobile | chưa làm | Trong phạm vi từ 2026-12-01, xem mục 7 |
 
 ## 10. Câu hỏi mở
 
