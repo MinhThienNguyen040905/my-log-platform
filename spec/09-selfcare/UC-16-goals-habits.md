@@ -77,7 +77,7 @@ Xem bảng API ở [README](README.md#4-api-contract).
 |---|---|---|
 | Backend | đã kiểm chứng | |
 | Web | xong | |
-| Mobile | xong | Chưa chạy trên thiết bị thật |
+| Mobile | xong | Pop-up, thẻ theo dõi tuần, `WEEKLY`, sửa/xóa (2026-12-01); chưa chạy trên thiết bị thật |
 
 ## 10. Câu hỏi mở
 

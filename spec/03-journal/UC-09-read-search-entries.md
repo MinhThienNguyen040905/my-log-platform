@@ -79,7 +79,7 @@ Người dùng đã đăng nhập.
 |---|---|---|
 | Backend | đã kiểm chứng | `JournalCheckinIntegrationTest` |
 | Web | đã kiểm chứng | Lịch có Playwright |
-| Mobile | đang làm | Danh sách, tìm kiếm, tự tải trang và lịch tháng đã có (tab Lịch riêng); đang gộp lịch vào tab Nhật ký. Chưa kiểm tra cursor nhiều trang trên thiết bị thật |
+| Mobile | xong | Danh sách, tìm kiếm, tự tải trang, lịch trong tab Nhật ký và lọc theo ngày (Playwright chỉ đọc trên Expo web). Chưa kiểm tra cursor nhiều trang trên thiết bị thật |
 
 ## 10. Câu hỏi mở
 

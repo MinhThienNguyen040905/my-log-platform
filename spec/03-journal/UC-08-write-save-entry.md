@@ -78,7 +78,7 @@ Người dùng đã đăng nhập.
 |---|---|---|
 | Backend | đã kiểm chứng | `JournalCheckinIntegrationTest`, `TipTapContentTest` |
 | Web | đã kiểm chứng | Playwright mục 8 |
-| Mobile | đang làm | Văn bản thuần; thanh pin tâm trạng, nhãn trong editor, TipTap (tentap) và ảnh chưa làm |
+| Mobile | đang làm | Thanh pin tâm trạng, nhãn trong editor, vùng viết không khung đã có (2026-12-01); vẫn văn bản thuần, TipTap (tentap) và ảnh chưa làm |
 
 ## 10. Câu hỏi mở
 

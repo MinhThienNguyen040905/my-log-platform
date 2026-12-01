@@ -70,7 +70,7 @@ Giúp người dùng duy trì những việc nhỏ chăm sóc bản thân, trong
 |---|---|---|
 | Backend | đã kiểm chứng | UC-16: `M5IntegrationTest`, `HabitScheduleTest`, `HabitMoodAssociationTest` |
 | Web | xong | UC-16: thẻ thói quen và danh sách mục tiêu trên trang Insight; chưa có Playwright riêng |
-| Mobile | đang làm | Đã có tạo mục tiêu/thói quen, đánh dấu hoàn thành; đang làm pop-up, thẻ theo dõi tuần, lịch `WEEKLY`, sửa/xóa |
+| Mobile | xong | UC-16 trong tab Góc thấu hiểu: pop-up mục tiêu/thói quen (mẫu, `DAILY`/`WEEKLY`), thẻ theo dõi tuần, sửa/xóa. Pop-up đã kiểm tra trên Expo web; luồng tạo thật nằm trong `e2e-expo-web.mjs` (chưa chạy) |
 | UC-18 | chưa làm | Chỉ có đề xuất |
 
 ## 8. Câu hỏi mở

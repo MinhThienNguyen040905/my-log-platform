@@ -9,3 +9,4 @@ export { SegmentedControl } from './segmented-control';
 export { IconButton } from './icon-button';
 export { ScreenHeader } from './screen-header';
 export { Skeleton, CardSkeleton } from './skeleton';
+export { Sheet } from './sheet';

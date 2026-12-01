@@ -9,6 +9,15 @@
 | 4: nhật ký | Danh sách cursor, chi tiết, editor văn bản, bản nháp theo user, CRUD, yêu thích, tạo/gắn/bỏ nhãn | API smoke CRUD/ETag/tag; UI Playwright tạo, yêu thích và xóa; Android/web bundle | Chưa có rich text, ảnh; chưa thử mất mạng/xung đột trên native; chưa kiểm tra đồng bộ trực tiếp web ↔ mobile |
 | 5: mở rộng | Dashboard, lịch sử lọc theo ngày, insight/report và chi tiết report, self-care mục tiêu/thói quen, quyền đồng ý, quản lý phiên và xuất CSV/PDF | API smoke cho endpoint đọc và export CSV; UI Playwright mở các màn hình, tạo mục tiêu/thói quen và yêu cầu bản CSV | Yêu cầu xóa tài khoản, email link, kiểm chứng chia sẻ tệp native còn mở; insight/report chỉ hiển thị dữ liệu backend đã có |
 
+## Giai đoạn A theo `spec/fix_ux_ui_mobile.md` — 2026-12-01
+
+- Tab: Nhật ký · Tổng quan · Góc thấu hiểu · Tôi. Lịch không còn là tab: icon lịch trên thanh tìm kiếm mở pop-up lịch tháng, chọn ngày thì lọc danh sách.
+- Editor: thanh pin tâm trạng 5 mức ở đầu (chạm/kéo, `adjustable` cho screen reader), chọn/tạo nhãn ngay khi viết, vùng viết không khung.
+- Góc thấu hiểu: báo cáo (3 mới nhất + xem tất cả), góc nhìn, thẻ thói quen theo tuần, mục tiêu với pop-up tạo/sửa/xóa, pop-up thói quen có mẫu và lịch `DAILY`/`WEEKLY`. API tự chăm sóc chuyển sang `src/features/selfcare`.
+- Font serif bản web đổi khỏi Georgia (thiếu chữ tiếng Việt dựng sẵn).
+- Kiểm tra: `tsc`, `expo lint`, `expo export --platform android`; Playwright chỉ đọc trên Expo web 390×844 (không bấm lưu/tạo). Chưa chạy `e2e-expo-web.mjs`, chưa thử thiết bị thật.
+- Tiếp theo: B linh vật, C TipTap (tentap), D công cụ bình tĩnh và companion.
+
 ## Cập nhật giao diện — 2026-12-01
 
 - Thanh tab dưới: Nhật ký · Lịch · Tổng quan · Tôi; bỏ màn Home dạng danh sách nút. Editor, chi tiết bài, góc nhìn, báo cáo, tự chăm sóc và cài đặt mở chồng lên tab, có nút quay lại.

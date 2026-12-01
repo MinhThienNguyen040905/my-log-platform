@@ -102,7 +102,7 @@ Xem bảng API ở [README](README.md#4-api-contract).
 |---|---|---|
 | Backend | đã kiểm chứng | Các test ở mục 8 |
 | Web | đã kiểm chứng | Playwright ở mục 8 |
-| Mobile | đang làm | Dashboard, góc nhìn, báo cáo đã có (smoke API, Playwright trên Expo web); đang tách tab Góc thấu hiểu; linh vật chưa làm |
+| Mobile | đang làm | Tab Tổng quan và Góc thấu hiểu, báo cáo, góc nhìn đã có (smoke API, Playwright trên Expo web); linh vật chưa làm |
 
 ## 10. Câu hỏi mở
 

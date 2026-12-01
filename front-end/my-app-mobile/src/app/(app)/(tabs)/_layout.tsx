@@ -8,8 +8,8 @@ import { tapFeedback } from '@/lib/haptics';
 type IconName = keyof typeof Ionicons.glyphMap;
 const TABS: { name: string; title: string; icon: IconName; activeIcon: IconName }[] = [
   { name: 'journal', title: 'Nhật ký', icon: 'book-outline', activeIcon: 'book' },
-  { name: 'history', title: 'Lịch', icon: 'calendar-outline', activeIcon: 'calendar' },
   { name: 'dashboard', title: 'Tổng quan', icon: 'stats-chart-outline', activeIcon: 'stats-chart' },
+  { name: 'insights', title: 'Góc thấu hiểu', icon: 'bulb-outline', activeIcon: 'bulb' },
   { name: 'profile', title: 'Tôi', icon: 'person-circle-outline', activeIcon: 'person-circle' },
 ];
 

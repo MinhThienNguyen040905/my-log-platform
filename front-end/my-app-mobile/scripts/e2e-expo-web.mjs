@@ -73,25 +73,25 @@ try {
   await page.waitForURL('**/journal', { timeout: 15000 });
   step('journal-create-favorite-delete-screen');
 
-  await tab('Lịch').click();
-  await page.getByText('Một ngày trong sổ.').waitFor();
-  step('calendar-tab');
+  // Lịch nằm trong tab Nhật ký: icon trên thanh tìm kiếm mở pop-up lịch.
+  await visibleButton('Mở lịch').click();
+  await page.getByText('Lịch nhật ký').waitFor();
+  await visibleButton('Đóng').click();
+  step('calendar-sheet');
 
   await tab('Tổng quan').click();
   await page.getByText('Những ngày đã qua.').waitFor();
-  await visibleButton('Góc nhìn và báo cáo').click();
+  await tab('Góc thấu hiểu').click();
   await page.getByText('Điều dữ liệu kể lại.').waitFor();
-  await visibleButton('Quay lại').click();
-  await visibleButton('Chăm sóc bản thân').click();
-  await page.getByText('Điều bạn muốn vun đắp.').waitFor();
+  await visibleButton('Thêm mục tiêu').click();
   await page.getByRole('textbox', { name: 'Tên mục tiêu' }).fill('Synthetic daily reflection');
-  await page.getByRole('button', { name: 'Tạo mục tiêu' }).click();
+  await visibleButton('Tạo mục tiêu').click();
   await page.getByText('Synthetic daily reflection', { exact: true }).waitFor({ timeout: 15000 });
-  await page.getByRole('textbox', { name: 'Thói quen cho Synthetic daily reflection' }).fill('Synthetic habit');
-  await page.getByRole('button', { name: 'Thêm thói quen hằng ngày' }).click();
-  await page.getByText('Synthetic habit', { exact: false }).waitFor({ timeout: 15000 });
-  await visibleButton('Quay lại').click();
-  step('overview-and-self-care-screens');
+  await visibleButton('Thêm thói quen cho Synthetic daily reflection').click();
+  await page.getByRole('textbox', { name: 'Tên thói quen' }).fill('Synthetic habit');
+  await visibleButton('Thêm thói quen', { exact: true }).click();
+  await page.getByText('Synthetic habit', { exact: false }).first().waitFor({ timeout: 15000 });
+  step('overview-and-insight-self-care');
 
   await tab('Tôi').click();
   await page.getByRole('textbox', { name: 'Bút danh' }).fill('Updated Journal');

@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-export type JournalDraft = { title: string; body: string; moodCode: string; key: string; version?: number };
+export type JournalDraft = { title: string; body: string; moodCode: string; key: string; version?: number; tagIds?: string[] };
 const prefix = 'mylog.journal.draft.';
 const indexKey = `${prefix}index`;
 const memory = new Map<string, string>();

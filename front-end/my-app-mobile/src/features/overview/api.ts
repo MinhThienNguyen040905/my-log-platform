@@ -1,4 +1,4 @@
-import { apiRequest, jsonBody } from '@/lib/api/client';
+import { apiRequest } from '@/lib/api/client';
 
 export type DailyMetric = { date: string; source: string | null; journalCount: number;
   moodScore: number | null; stressScore: number | null; energyScore: number | null; sleepMinutes: number | null };
@@ -11,10 +11,6 @@ export type Insight = { id: string; type: string; from: string; to: string; dire
 export type Report = { id: string; type: string; from: string; to: string; status: string;
   sampleSize: number; narrative: string | null; metrics: Record<string, unknown> };
 export type Page<T> = { items: T[]; nextCursor: string | null };
-export type Habit = { id: string; title: string; unit: string; targetValue: number; status: string;
-  streak: number; completedDates: string[] };
-export type Goal = { id: string; category: string; title: string; description: string | null;
-  status: string; version: number; habits: Habit[] };
 export type AccountSession = { id: string; deviceName: string | null; createdAt: string;
   lastUsedAt: string | null; expiresAt: string };
 
@@ -29,23 +25,6 @@ export async function listReports(cursor?: string): Promise<Page<Report>> {
 }
 export async function getReport(id: string): Promise<Report> {
   return (await apiRequest(`/reports/${encodeURIComponent(id)}`)).json() as Promise<Report>;
-}
-export async function listGoals(): Promise<Goal[]> {
-  return (await apiRequest('/self-care/goals')).json() as Promise<Goal[]>;
-}
-export async function createGoal(category: string, title: string): Promise<Goal> {
-  return (await apiRequest('/self-care/goals', { method: 'POST', ...jsonBody({ category, title }) })).json() as Promise<Goal>;
-}
-export async function createHabit(goalId: string, title: string): Promise<Habit> {
-  return (await apiRequest(`/self-care/goals/${encodeURIComponent(goalId)}/habits`, { method: 'POST',
-    ...jsonBody({ title, targetValue: 1, unit: 'times', frequencyType: 'DAILY' }) })).json() as Promise<Habit>;
-}
-export async function completeHabit(habitId: string, date: string) {
-  await apiRequest(`/self-care/habits/${encodeURIComponent(habitId)}/completions/${date}`, { method: 'PUT',
-    ...jsonBody({ value: 1 }) });
-}
-export async function undoHabit(habitId: string, date: string) {
-  await apiRequest(`/self-care/habits/${encodeURIComponent(habitId)}/completions/${date}`, { method: 'DELETE' });
 }
 export async function listSessions(): Promise<AccountSession[]> {
   return (await apiRequest('/me/sessions')).json() as Promise<AccountSession[]>;

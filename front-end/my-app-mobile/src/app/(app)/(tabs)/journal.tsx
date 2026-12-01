@@ -2,12 +2,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, TextInput, View } from 'react-native';
-import { AppText, CardSkeleton, Screen, StatusView, TAB_EDGES } from '@/components/ui';
+import { AppText, CardSkeleton, Chip, Screen, Sheet, StatusView, TAB_EDGES } from '@/components/ui';
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { JournalCard } from '@/features/journal/JournalCard';
 import { listEntries, searchEntries, type JournalSummary } from '@/features/journal/api';
-import { formatMonth } from '@/lib/date';
+import { MonthCalendar } from '@/features/journal/month-calendar';
+import { formatDay, formatMonth } from '@/lib/date';
 import { tapFeedback } from '@/lib/haptics';
 
 type Row = { kind: 'month'; key: string; label: string } | { kind: 'entry'; key: string; entry: JournalSummary };
@@ -34,20 +35,25 @@ export default function JournalScreen() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [activeQuery, setActiveQuery] = useState('');
+  const [day, setDay] = useState<string | null>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const request = useRef(0);
 
-  const load = useCallback(async (mode: 'loading' | 'refreshing' | 'more', next?: string | null, search = activeQuery) => {
+  const load = useCallback(async (mode: 'loading' | 'refreshing' | 'more', next?: string | null) => {
     const id = ++request.current;
     setStatus(mode); setError(null);
     try {
-      const page = search ? await searchEntries(search, next) : await listEntries(next ?? undefined);
+      // Tìm theo tiêu đề và lọc theo ngày không dùng đồng thời (spec UC-09 mục 7).
+      const page = activeQuery ? await searchEntries(activeQuery, next)
+        : await listEntries(next ?? undefined, day ? { from: day, to: day } : {});
       if (id !== request.current) return;
       setItems((previous) => next ? [...previous, ...page.items.filter((item) => !previous.some((old) => old.id === item.id))] : page.items);
       setCursor(page.nextCursor);
     } catch (cause) {
       if (id === request.current) setError(cause instanceof Error ? cause.message : 'Không thể tải nhật ký.');
     } finally { if (id === request.current) setStatus('idle'); }
-  }, [activeQuery]);
+  }, [activeQuery, day]);
+  const pickDay = (date: string) => { setCalendarOpen(false); setQuery(''); setActiveQuery(''); setDay(date); };
 
   useFocusEffect(useCallback(() => { if (userId) void load('loading', null); }, [userId, load]));
   // Tìm sau khi người dùng ngừng gõ một chút.
@@ -65,17 +71,30 @@ export default function JournalScreen() {
     <AppText variant="caption">Mỗi trang viết có thể bắt đầu từ một điều nhỏ.</AppText>
     <View style={styles.search}>
       <Ionicons name="search" size={18} color={Palette.secondary} />
-      <TextInput value={query} onChangeText={setQuery} placeholder="Tìm theo tiêu đề" placeholderTextColor={Palette.secondary}
+      <TextInput value={query} onChangeText={(value) => { setQuery(value); if (value) setDay(null); }}
+        placeholder="Tìm theo tiêu đề" placeholderTextColor={Palette.secondary}
         accessibilityLabel="Tìm nhật ký theo tiêu đề" returnKeyType="search" style={styles.searchInput} />
       {query ? <Pressable accessibilityRole="button" accessibilityLabel="Xóa tìm kiếm" hitSlop={8} onPress={() => setQuery('')}>
         <Ionicons name="close-circle" size={18} color={Palette.secondary} /></Pressable> : null}
+      <View style={styles.divider} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Mở lịch" hitSlop={8} onPress={() => setCalendarOpen(true)}
+        style={[styles.calendarButton, day && styles.calendarActive]}>
+        <Ionicons name={day ? 'calendar' : 'calendar-outline'} size={20} color={Palette.ink} />
+      </Pressable>
     </View>
+    {day ? <View style={styles.filter}>
+      <Chip label={formatDay(day)} selected onPress={() => setDay(null)} role="button"
+        accessibilityLabel={`Đang xem ngày ${formatDay(day)}. Chạm để bỏ lọc`} />
+      <Ionicons name="close" size={16} color={Palette.secondary} />
+    </View> : null}
     {firstLoad ? <CardSkeleton /> : null}
     {error ? <StatusView icon="cloud-offline-outline" title="Không thể tải nhật ký" message={error} onRetry={() => void load('loading', null)} /> : null}
   </View>;
 
   const empty = !firstLoad && !error && status !== 'refreshing'
-    ? activeQuery
+    ? day
+      ? <StatusView icon="calendar-outline" title="Chưa có trang nào trong ngày này" message="Chọn ngày khác trên lịch hoặc bỏ lọc." />
+      : activeQuery
       ? <StatusView icon="search-outline" title="Không tìm thấy trang nào" message={`Không có tiêu đề khớp với “${activeQuery}”.`} />
       : <StatusView icon="leaf-outline" title="Chưa có trang nào" message="Bắt đầu bằng một điều bạn muốn nhớ hôm nay." />
     : null;
@@ -104,6 +123,9 @@ export default function JournalScreen() {
       style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}>
       <Ionicons name="add" size={30} color={Palette.ink} />
     </Pressable>
+    <Sheet visible={calendarOpen} title="Lịch nhật ký" onClose={() => setCalendarOpen(false)}>
+      <MonthCalendar selected={day} onSelect={pickDay} />
+    </Sheet>
   </Screen>;
 }
 
@@ -114,6 +136,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three, borderWidth: 2, borderColor: Palette.ink, borderRadius: Radius.control,
     backgroundColor: Palette.surface },
   searchInput: { flex: 1, fontSize: 16, color: Palette.ink, paddingVertical: Spacing.two },
+  divider: { width: 2, alignSelf: 'stretch', marginVertical: 10, backgroundColor: Palette.muted },
+  calendarButton: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  calendarActive: { backgroundColor: Palette.accent },
+  filter: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   month: { marginTop: Spacing.three, color: Palette.secondary },
   more: { paddingVertical: Spacing.four },
   footer: { height: 96 },

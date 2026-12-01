@@ -12,7 +12,7 @@ type Props = {
   /** Hiện nút quay lại cho màn mở chồng lên tab. */
   back?: boolean;
   /** Nơi về khi không còn màn trước (mở thẳng bằng link). */
-  fallback?: '/journal' | '/dashboard' | '/profile';
+  fallback?: '/journal' | '/dashboard' | '/insights' | '/profile';
   right?: ReactNode;
 };
 
