@@ -53,14 +53,10 @@ const TOOLS: Tool[] = [
   { icon: 'arrow-redo', label: 'Làm lại', run: (e) => e.redo(), enabled: (s) => s.canRedo },
 ];
 
-function Toolbar({ editor, onOpenEmoji }: { editor: EditorBridge; onOpenEmoji?: () => void }) {
+function Toolbar({ editor }: { editor: EditorBridge }) {
   const state = useBridgeState(editor);
   return <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false}
     contentContainerStyle={styles.tools} accessibilityRole="toolbar" accessibilityLabel="Định dạng chữ">
-    {onOpenEmoji ? <Pressable accessibilityRole="button" accessibilityLabel="Chèn emoji"
-      onPress={() => { tapFeedback(); onOpenEmoji(); }} style={styles.tool}>
-      <Ionicons name="happy-outline" size={22} color={Palette.ink} />
-    </Pressable> : null}
     {TOOLS.map((tool) => {
       const active = tool.active?.(state) ?? false;
       const enabled = tool.enabled?.(state) ?? true;
@@ -80,7 +76,8 @@ function Toolbar({ editor, onOpenEmoji }: { editor: EditorBridge; onOpenEmoji?: 
  * Vùng viết TipTap trên native (tentap, TipTap trong WebView): ghi/đọc đúng `contentJson` như web.
  * WebView tự cao theo nội dung nên cuộn cùng các ô phía trên; thanh định dạng nằm dưới, ngay trên bàn phím.
  */
-export function RichEditorArea({ initialContent, placeholder, editable, onChange, header, footer, controllerRef, onOpenEmoji }: RichEditorAreaProps) {
+/** Bản điện thoại không có nút emoji: bàn phím điện thoại đã có emoji (`onOpenEmoji` chỉ dùng ở bản web). */
+export function RichEditorArea({ initialContent, placeholder, editable, onChange, header, footer, controllerRef }: RichEditorAreaProps) {
   const latest = useRef(onChange);
   useEffect(() => { latest.current = onChange; }, [onChange]);
   const [extensions] = useState(() => bridges(placeholder));
@@ -113,7 +110,7 @@ export function RichEditorArea({ initialContent, placeholder, editable, onChange
       </View>
       {footer}
     </ScrollView>
-    {editable ? <View style={styles.toolbar}><Toolbar editor={editor} onOpenEmoji={onOpenEmoji} /></View> : null}
+    {editable ? <View style={styles.toolbar}><Toolbar editor={editor} /></View> : null}
   </KeyboardAvoidingView>;
 }
 

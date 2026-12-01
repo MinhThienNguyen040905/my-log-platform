@@ -22,6 +22,6 @@ export type RichEditorAreaProps = {
   header: ReactNode;
   footer?: ReactNode;
   controllerRef?: RefObject<RichEditorController | null>;
-  /** Mở bảng chèn emoji (nút trên thanh định dạng). */
+  /** Mở bảng chèn emoji; chỉ bản chạy trên máy tính (web) có nút này, bản điện thoại dùng emoji của bàn phím. */
   onOpenEmoji?: () => void;
 };
