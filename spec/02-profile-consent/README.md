@@ -31,7 +31,11 @@ Cho người dùng đặt cách được gọi, mục tiêu khi dùng mylog, mú
 - Hồ sơ có `version`; sửa hồ sơ và hoàn tất onboarding bắt buộc header `If-Match: "<version>"`. Sai version → `409 conflict` "Hồ sơ đã được cập nhật ở nơi khác."
 - `displayName`, `penName`, `onboardingGoals`, `mascot` được **mã hóa** chung trong một payload (`user_profiles.profile`); `timezone`, `locale` lưu rõ để dùng tính ngày.
 - Hồ sơ mặc định được tạo khi tài khoản được tạo (xác minh email ở UC-01 hoặc lần đầu đăng nhập Google), cùng với consent ban đầu (`UserProfileService.java:30-40`).
-- `ProfileResponse` có thêm: `isAdmin` (user có vai trò `SYSTEM_ADMIN`, `SAFETY_ADMIN`, `SUPPORT_AGENT` hoặc quyền `admin:dashboard`), `canChangePassword` (tài khoản có mật khẩu), `email` (đã giải mã, chỉ trả cho chính chủ).
+- `ProfileResponse` có thêm:
+  - `adminPermissions`: các quyền quản trị user đang có (vai trò còn hiệu lực), sắp theo bảng chữ cái; rỗng với người dùng thường. Danh sách quyền và ý nghĩa xem [14-admin](../14-admin/README.md#3-business-rule-và-phân-quyền).
+  - `isAdmin`: `true` khi `adminPermissions` có ít nhất một quyền mở được một phần của trang `/admin` (xem [14-admin](../14-admin/README.md#3-business-rule-và-phân-quyền)). Giữ để tương thích; client mới dùng `adminPermissions`.
+  - `canChangePassword` (tài khoản có mật khẩu), `email` (đã giải mã, chỉ trả cho chính chủ).
+- `adminPermissions` và `isAdmin` chỉ để client quyết định hiển thị; backend vẫn kiểm quyền ở từng endpoint.
 
 ## 4. API contract
 
@@ -43,7 +47,7 @@ Cho người dùng đặt cách được gọi, mục tiêu khi dùng mylog, mú
 | GET | `/me/consents` | — | `200 [{type, documentVersion, granted, decidedAt}]` | 401 |
 | PUT | `/me/consents/{type}` | `documentVersion`, `granted` | `204` | 400 |
 
-ProfileResponse: `{userId, displayName, penName, onboardingGoals[], timezone, locale, onboardingCompletedAt, version, isAdmin, canChangePassword, mascot, email}`. Đường dẫn tính từ `/api/v1`.
+ProfileResponse: `{userId, displayName, penName, onboardingGoals[], timezone, locale, onboardingCompletedAt, version, isAdmin, adminPermissions[], canChangePassword, mascot, email}`. Đường dẫn tính từ `/api/v1`.
 
 ## 5. Dữ liệu
 
@@ -64,6 +68,11 @@ ProfileResponse: `{userId, displayName, penName, onboardingGoals[], timezone, lo
 | Backend | đã kiểm chứng | `IdentityFlowIntegrationTest` gọi `/me`, `/me/consents`, `onboarding:complete` |
 | Web | xong | Onboarding wizard, cài đặt hồ sơ, bảng consent |
 | Mobile | xong | Onboarding, hồ sơ, consent; kiểm chứng bằng smoke API và Playwright trên Expo web, chưa chạy thiết bị thật |
+
+**Thay đổi 2026-12-02:** thêm `adminPermissions` và đổi cách tính `isAdmin` (trước đây: vai trò `SYSTEM_ADMIN`, `SAFETY_ADMIN`, `SUPPORT_AGENT` hoặc quyền `admin:dashboard`, viết cứng trong controller).
+- Backend: đã kiểm chứng. Logic ở `user/application/AdminAccess`; `AdminAccessTest` và `IdentityFlowIntegrationTest` (đăng nhập thật, gán `SUPPORT_AGENT`/`SAFETY_ADMIN`) đều qua.
+- Web: `Profile.adminPermissions`, dùng ở `/admin` (xem [14-admin](../14-admin/README.md)).
+- Mobile: không áp dụng (không dùng các trường này).
 
 ## 8. Câu hỏi mở
 

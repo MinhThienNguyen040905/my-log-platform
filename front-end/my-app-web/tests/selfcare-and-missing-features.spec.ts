@@ -3,7 +3,7 @@ import type { Goal } from '@/features/selfcare';
 
 const TEST_USER_ID = '01950000-0000-7000-8000-000000000001';
 
-async function setupAuthenticatedSession(page: Page) {
+async function setupAuthenticatedSession(page: Page, profile: Record<string, unknown> = {}) {
   await page.context().addCookies([
     {
       name: 'mylog_refresh',
@@ -28,6 +28,7 @@ async function setupAuthenticatedSession(page: Page) {
         onboardingGoals: ['SELF_CARE'],
         canChangePassword: true,
         version: 1,
+        ...profile,
       }),
     }),
   );
@@ -394,7 +395,13 @@ test.describe('Part 1 & Part 2 Web Features Verification (KT-03..KT-07)', () => 
   test('KT-04, KT-06 & KT-07: AdminConsoleView User Metadata API, Feedback tab & Knowledge workflow tab', async ({
     page,
   }) => {
-    await setupAuthenticatedSession(page);
+    await setupAuthenticatedSession(page, {
+      isAdmin: true,
+      adminPermissions: [
+        'admin:dashboard', 'feedback:manage', 'feedback:read', 'jobs:read', 'jobs:retry',
+        'knowledge:review', 'knowledge:write', 'users:read-metadata', 'users:suspend',
+      ],
+    });
 
     const targetUserId = '01950000-0000-7000-8000-000000000777';
     const feedbackId = '01950000-0000-7000-8000-000000000888';
@@ -613,5 +620,79 @@ test.describe('Part 1 & Part 2 Web Features Verification (KT-03..KT-07)', () => 
       'POST :submit',
       'POST :approve',
     ]);
+  });
+
+  test('Admin console shows only the parts a SUPPORT_AGENT may use (spec 14-admin §3)', async ({ page }) => {
+    await setupAuthenticatedSession(page, {
+      isAdmin: true,
+      adminPermissions: ['feedback:manage', 'feedback:read', 'users:read-metadata'],
+    });
+    const dashboardCalls: string[] = [];
+    await page.route('**/api/backend/admin/dashboard', (route) => {
+      dashboardCalls.push(route.request().url());
+      return route.fulfill({ status: 403, contentType: 'application/problem+json', body: '{}' });
+    });
+    await page.route('**/api/backend/admin/users?limit=20', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          items: [{ id: '01950000-0000-7000-8000-000000000777', status: 'ACTIVE',
+            createdAt: '2026-11-01T00:00:00Z', lastLoginAt: null, version: 1 }],
+          nextCursor: null,
+        }),
+      }),
+    );
+    await page.route('**/api/backend/admin/feedback**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+    );
+
+    await page.goto('/admin');
+
+    await expect(page.getByRole('button', { name: /Quản Lý Người Dùng/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Chi tiết' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Đình chỉ' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Góp Ý Người Dùng' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Hàng Đợi AI Jobs/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Kho Kiến Thức' })).toHaveCount(0);
+    await expect(page.getByText('Không có quyền truy cập quản trị')).toHaveCount(0);
+    expect(dashboardCalls).toEqual([]);
+  });
+
+  test('Admin console offers retry only for DEAD provider failures (spec UC-25)', async ({ page }) => {
+    await setupAuthenticatedSession(page, { isAdmin: true, adminPermissions: ['jobs:read', 'jobs:retry'] });
+    const job = (id: string, status: string, errorCode: string | null) => ({
+      id, userId: '01950000-0000-7000-8000-000000000777', type: 'JOURNAL_ANALYSIS', status,
+      attempt: 5, errorCode, createdAt: '2026-11-10T00:00:00Z', availableAt: '2026-11-10T00:00:00Z',
+    });
+    await page.route('**/api/backend/admin/ai-jobs?limit=20', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          items: [
+            job('01950000-0000-7000-8000-000000000a01', 'DEAD', 'PROVIDER_UNAVAILABLE'),
+            job('01950000-0000-7000-8000-000000000a02', 'FAILED', 'CONSENT_REQUIRED'),
+            job('01950000-0000-7000-8000-000000000a03', 'SUCCEEDED', null),
+          ],
+          nextCursor: null,
+        }),
+      }),
+    );
+    const retried: string[] = [];
+    await page.route('**/api/backend/admin/ai-jobs/*:retry', (route) => {
+      retried.push(route.request().url());
+      return route.fulfill({ status: 202, body: '' });
+    });
+
+    await page.goto('/admin');
+
+    await expect(page.getByRole('button', { name: /Hàng Đợi AI Jobs/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Thử lại/ })).toHaveCount(1);
+    await expect(page.getByText('Không thể thử lại')).toBeVisible();
+    await expect(page.getByText('Hoàn tất')).toBeVisible();
+    await page.getByRole('button', { name: /Thử lại/ }).click();
+    await expect.poll(() => retried.length).toBe(1);
+    expect(retried[0]).toContain('01950000-0000-7000-8000-000000000a01:retry');
   });
 });

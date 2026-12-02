@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, type ComponentType } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useJournal } from '@/features/journal';
 import Link from 'next/link';
@@ -14,7 +14,7 @@ import {
   RefreshCw,
   Lock,
 } from 'lucide-react';
-import { ApiError } from '@/lib/api/client';
+import { useAccount } from '@/features/user';
 import { AdminKnowledgePanel } from '@/features/knowledge';
 import { AdminDashboardMetrics } from './AdminDashboardMetrics';
 import { AdminUserTable } from './AdminUserTable';
@@ -22,30 +22,49 @@ import { AdminJobTable } from './AdminJobTable';
 import { AdminFeedbackTable } from './AdminFeedbackTable';
 import { fetchAdminDashboard, fetchAdminUsers, fetchAdminJobs } from '../api/admin-api';
 
+type TabId = 'users' | 'jobs' | 'feedback' | 'knowledge';
+
+/** Each tab shows when the user holds one of `anyOf` (spec 14-admin §3); actions inside check finer permissions. */
+const TABS: { id: TabId; label: string; icon: ComponentType<{ className?: string }>; anyOf: string[]; hint: string }[] = [
+  { id: 'users', label: 'Quản Lý Người Dùng', icon: Users, anyOf: ['users:read-metadata'], hint: 'Quyền hạn: users:read-metadata, users:suspend' },
+  { id: 'jobs', label: 'Hàng Đợi AI Jobs', icon: Cpu, anyOf: ['jobs:read'], hint: 'Quyền hạn: jobs:read, jobs:retry' },
+  { id: 'feedback', label: 'Góp Ý Người Dùng', icon: MessageSquare, anyOf: ['feedback:read'], hint: 'Quyền hạn: feedback:read, feedback:manage' },
+  { id: 'knowledge', label: 'Kho Kiến Thức', icon: BookOpen, anyOf: ['knowledge:write', 'knowledge:review'], hint: 'Quyền hạn: knowledge:write, knowledge:review' },
+];
+
+/** A failed admin section: only that section shows the error, the rest of the page stays usable. */
+function SectionError({ error }: { error: unknown }) {
+  return (
+    <div role="alert" className="rounded-xl border-2 border-red-700 bg-red-50 p-4 text-red-900">
+      {error instanceof Error ? error.message : 'Không thể tải dữ liệu quản trị.'}
+    </div>
+  );
+}
+
 export function AdminConsoleView() {
   const { userId } = useJournal();
-  const [activeTab, setActiveTab] = useState<'users' | 'jobs' | 'feedback' | 'knowledge'>('users');
-  const dashboardQuery = useQuery({ queryKey: ['admin', userId, 'dashboard'], queryFn: fetchAdminDashboard });
+  const { accountProfile } = useAccount();
+  const granted = new Set(accountProfile.adminPermissions ?? []);
+  const has = (permission: string) => granted.has(permission);
+  const visibleTabs = TABS.filter((tab) => tab.anyOf.some(has));
+  const canSeeDashboard = has('admin:dashboard');
+  const [chosenTab, setChosenTab] = useState<TabId | null>(null);
+  const activeTab = visibleTabs.find((tab) => tab.id === chosenTab)?.id ?? visibleTabs[0]?.id ?? null;
+
+  const dashboardQuery = useQuery({ queryKey: ['admin', userId, 'dashboard'], queryFn: fetchAdminDashboard, enabled: canSeeDashboard });
   const usersQuery = useQuery({ queryKey: ['admin', userId, 'users'], queryFn: () => fetchAdminUsers(), enabled: activeTab === 'users' });
   const jobsQuery = useQuery({ queryKey: ['admin', userId, 'jobs'], queryFn: () => fetchAdminJobs(), enabled: activeTab === 'jobs' });
-  const dashboardData = dashboardQuery.data ?? null;
   const users = usersQuery.data?.items ?? [];
   const jobs = jobsQuery.data?.items ?? [];
-  const loadingDashboard = dashboardQuery.isPending;
-  const loadingUsers = usersQuery.isPending;
-  const loadingJobs = jobsQuery.isPending;
-  const failure = dashboardQuery.error ?? usersQuery.error ?? jobsQuery.error;
-  const accessDenied = failure instanceof ApiError && (failure.status === 401 || failure.status === 403);
-  const error = failure && !accessDenied ? failure instanceof Error ? failure.message : 'Không thể tải dữ liệu quản trị.' : null;
   const loadUsers = async () => { await usersQuery.refetch(); };
   const loadJobs = async () => { await jobsQuery.refetch(); };
   const handleRefreshAll = () => {
-    void dashboardQuery.refetch();
+    if (canSeeDashboard) void dashboardQuery.refetch();
     if (activeTab === 'users') void usersQuery.refetch();
     if (activeTab === 'jobs') void jobsQuery.refetch();
   };
 
-  if (accessDenied) return (
+  if (!canSeeDashboard && visibleTabs.length === 0) return (
     <main className="max-w-xl mx-auto p-8" role="alert">
       <h1 className="text-2xl font-bold">Không có quyền truy cập quản trị</h1>
       <p className="mt-3">Tài khoản này không được phép xem dữ liệu quản trị.</p>
@@ -101,9 +120,8 @@ export function AdminConsoleView() {
         </div>
       </div>
 
-      {error && <div role="alert" className="rounded-xl border-2 border-red-700 bg-red-50 p-4 text-red-900">{error}</div>}
-
       {/* SECTION 1: METRICS DASHBOARD (GET /admin/dashboard) */}
+      {canSeeDashboard && (
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <h2 className="font-space text-sm font-extrabold uppercase tracking-wider text-gray-700 flex items-center gap-1.5">
@@ -111,115 +129,87 @@ export function AdminConsoleView() {
             <span>Chỉ Số Vận Hành &amp; Bảo Mật Toàn Hệ Thống</span>
           </h2>
         </div>
-        <AdminDashboardMetrics data={dashboardData} loading={loadingDashboard} />
+        {dashboardQuery.isError
+          ? <SectionError error={dashboardQuery.error} />
+          : <AdminDashboardMetrics data={dashboardQuery.data ?? null} loading={dashboardQuery.isPending} />}
       </section>
+      )}
 
       {/* SECTION 2: TAB CONTROLS & MANAGEMENT INTERFACE */}
+      {activeTab && (
       <section className="flex flex-col gap-5 pt-2">
         {/* Scrapbook Neo-brutalist Tab Switcher */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-black/15 pb-3">
           <div className="flex items-center gap-2 p-1.5 bg-surface-card rounded-2xl border-2 border-black shadow-neo-sm">
-            <button
-              type="button"
-              onClick={() => setActiveTab('users')}
-              className={`px-4 py-2 rounded-xl font-space text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
-                activeTab === 'users'
-                  ? 'bg-primary-container text-black border border-black shadow-neo-sm'
-                  : 'text-gray-600 hover:text-black hover:bg-paper-warm'
-              }`}
-            >
-              <Users className="w-4 h-4 stroke-[2.3]" />
-              <span>Quản Lý Người Dùng ({users.length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('jobs')}
-              className={`px-4 py-2 rounded-xl font-space text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
-                activeTab === 'jobs'
-                  ? 'bg-primary-container text-black border border-black shadow-neo-sm'
-                  : 'text-gray-600 hover:text-black hover:bg-paper-warm'
-              }`}
-            >
-              <Cpu className="w-4 h-4 stroke-[2.3]" />
-              <span>Hàng Đợi AI Jobs ({jobs.length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('feedback')}
-              className={`px-4 py-2 rounded-xl font-space text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
-                activeTab === 'feedback'
-                  ? 'bg-primary-container text-black border border-black shadow-neo-sm'
-                  : 'text-gray-600 hover:text-black hover:bg-paper-warm'
-              }`}
-            >
-              <MessageSquare className="w-4 h-4 stroke-[2.3]" />
-              <span>Góp Ý Người Dùng</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('knowledge')}
-              className={`px-4 py-2 rounded-xl font-space text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
-                activeTab === 'knowledge'
-                  ? 'bg-primary-container text-black border border-black shadow-neo-sm'
-                  : 'text-gray-600 hover:text-black hover:bg-paper-warm'
-              }`}
-            >
-              <BookOpen className="w-4 h-4 stroke-[2.3]" />
-              <span>Kho Kiến Thức</span>
-            </button>
+            {visibleTabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setChosenTab(tab.id)}
+                className={`px-4 py-2 rounded-xl font-space text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
+                  activeTab === tab.id
+                    ? 'bg-primary-container text-black border border-black shadow-neo-sm'
+                    : 'text-gray-600 hover:text-black hover:bg-paper-warm'
+                }`}
+              >
+                <tab.icon className="w-4 h-4 stroke-[2.3]" />
+                <span>
+                  {tab.label}
+                  {tab.id === 'users' && usersQuery.isSuccess ? ` (${users.length})` : ''}
+                  {tab.id === 'jobs' && jobsQuery.isSuccess ? ` (${jobs.length})` : ''}
+                </span>
+              </button>
+            ))}
           </div>
 
           <div className="text-xs font-space text-gray-500 font-bold hidden sm:block">
-            {activeTab === 'users'
-              ? 'Quyền hạn: users:read-metadata, users:suspend'
-              : activeTab === 'jobs'
-                ? 'Quyền hạn: jobs:read, jobs:retry'
-                : activeTab === 'feedback'
-                  ? 'Quyền hạn: feedback:read, feedback:manage'
-                  : 'Quyền hạn: knowledge:write, knowledge:approve'}
+            {TABS.find((tab) => tab.id === activeTab)?.hint}
           </div>
         </div>
 
         {/* Tab 1: User Management */}
         {activeTab === 'users' && (
           <div className="animate-in fade-in duration-200">
-            <AdminUserTable
-              users={users}
-              loading={loadingUsers}
-              onRefresh={loadUsers}
-            />
+            {usersQuery.isError ? <SectionError error={usersQuery.error} /> : (
+              <AdminUserTable
+                users={users}
+                loading={usersQuery.isPending}
+                onRefresh={loadUsers}
+                canSuspend={has('users:suspend')}
+              />
+            )}
           </div>
         )}
 
         {/* Tab 2: AI Jobs Dispatcher */}
         {activeTab === 'jobs' && (
           <div className="animate-in fade-in duration-200">
-            <AdminJobTable
-              jobs={jobs}
-              loading={loadingJobs}
-              onRefresh={loadJobs}
-            />
+            {jobsQuery.isError ? <SectionError error={jobsQuery.error} /> : (
+              <AdminJobTable
+                jobs={jobs}
+                loading={jobsQuery.isPending}
+                onRefresh={loadJobs}
+                canRetry={has('jobs:retry')}
+              />
+            )}
           </div>
         )}
 
         {/* Tab 3: User Feedback Management */}
         {activeTab === 'feedback' && (
           <div className="animate-in fade-in duration-200">
-            <AdminFeedbackTable userId={userId} />
+            <AdminFeedbackTable userId={userId} canManage={has('feedback:manage')} />
           </div>
         )}
 
         {/* Tab 4: Knowledge Base Management */}
         {activeTab === 'knowledge' && (
           <div className="animate-in fade-in duration-200">
-            <AdminKnowledgePanel />
+            <AdminKnowledgePanel canWrite={has('knowledge:write')} canReview={has('knowledge:review')} />
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }
-

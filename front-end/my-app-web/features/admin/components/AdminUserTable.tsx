@@ -20,9 +20,11 @@ interface AdminUserTableProps {
   users: AdminUserItem[];
   loading: boolean;
   onRefresh: () => void;
+  /** Holds `users:suspend`; without it the table is read-only. */
+  canSuspend: boolean;
 }
 
-export function AdminUserTable({ users, loading, onRefresh }: AdminUserTableProps) {
+export function AdminUserTable({ users, loading, onRefresh, canSuspend }: AdminUserTableProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedUser, setSelectedUser] = useState<AdminUserItem | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -228,7 +230,7 @@ export function AdminUserTable({ users, loading, onRefresh }: AdminUserTableProp
                           </button>
 
                           {/* Suspend or Restore Button */}
-                          {isActive ? (
+                          {!canSuspend ? null : isActive ? (
                             <button
                               type="button"
                               onClick={() => handleOpenAction('SUSPEND', user.id)}
