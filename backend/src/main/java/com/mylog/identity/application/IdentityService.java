@@ -156,10 +156,16 @@ public class IdentityService {
             throw new ResourceNotFoundException("Google OAuth chưa được bật.");
         }
 
+        boolean hasCode = request.code() != null && !request.code().isBlank();
+        boolean hasIdToken = request.idToken() != null && !request.idToken().isBlank();
+        if (hasCode == hasIdToken) throw new InvalidRequestException();
+
         Instant now = clock.instant();
         rate("oauth-google-ip:" + remoteAddress, now, 30);
 
-        GoogleOAuthClient.GoogleTokenPayload payload = googleClient.exchangeCode(request.code());
+        GoogleOAuthClient.GoogleTokenPayload payload = hasCode
+                ? googleClient.exchangeCode(request.code())
+                : googleClient.verifyIdToken(request.idToken());
         rate("oauth-google-sub:" + payload.sub(), now, 10);
 
         String refresh = randomToken();

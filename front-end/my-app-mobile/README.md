@@ -54,6 +54,28 @@ Khi đổi mạng Wi-Fi, IP có thể đổi: cập nhật `.env.local` rồi ch
 | Quét QR xong quay mãi không tải bundle | Cổng 8081 bị chặn hoặc khác mạng: kiểm tra bước 4, hoặc thử `npx expo start --tunnel` |
 | App báo "Không thể kết nối máy chủ" | Sai IP trong `.env.local`, quên `-c`, backend chưa chạy hoặc cổng 8080 bị chặn |
 
+## Đăng nhập Google (development build)
+
+Nút **"Tiếp tục với Google"** dùng Google Sign-In native (`@react-native-google-signin/google-signin`), nên **không chạy trong Expo Go**. Trong Expo Go và bản web, nút tự ẩn; các phần khác vẫn chạy bình thường. Luồng và contract: `spec/01-identity-auth/UC-02-login-logout.md`.
+
+1. **Google Cloud Console**, cùng project với OAuth client web mà backend dùng (`mylog.identity.oauth.google.client-id`):
+   - Tạo OAuth client **Android**: package name `com.quoc.mylog` (mặc định trong `app.json`) và SHA-1 của keystore ký bản build.
+     - Bản debug: `npx expo prebuild --platform android` tạo `android/app/debug.keystore` từ template của React Native, nên mọi máy có cùng SHA-1 `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`. Kiểm tra lại bằng `keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey -storepass android`.
+     - Bản release (hoặc do Google Play ký) có SHA-1 khác: tạo thêm một client Android cho SHA-1 đó.
+   - Tạo OAuth client **iOS** (nếu build iOS): bundle ID.
+   - Không cần client secret cho mobile; app chỉ gửi `idToken` cho backend.
+2. **Biến môi trường** (không commit giá trị thật):
+   - `.env.local`: `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<client ID web của backend>`. Nút chỉ hiện khi biến này có giá trị.
+   - Khi build: `MYLOG_ANDROID_PACKAGE` (chỉ khi muốn khác `com.quoc.mylog`), `MYLOG_IOS_BUNDLE_ID` (khớp client iOS ở bước 1) và `GOOGLE_IOS_URL_SCHEME` (client ID iOS đảo ngược, dạng `com.googleusercontent.apps.<...>`). `app.config.js` đọc các biến này; thiếu `GOOGLE_IOS_URL_SCHEME` thì plugin iOS không được thêm và đăng nhập Google trên iOS không chạy.
+3. **Build và chạy** (cần Android Studio / Xcode):
+
+   ```powershell
+   npx expo run:android      # tạo thư mục android/ và cài bản dev lên emulator/thiết bị
+   npx expo start --dev-client
+   ```
+
+Nếu Google báo `DEVELOPER_ERROR`, thường là package name hoặc SHA-1 không khớp client Android, hoặc `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` không phải client **web**.
+
 ## Checks
 
 ```powershell

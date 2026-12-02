@@ -2,11 +2,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { ApiError, refreshSession, clearSession, setSessionClearedListener } from '@/lib/api/client';
 import { getProfile, type Profile } from '@/features/user/api';
 import { login, logout } from '@/features/auth/api';
+import { signInWithGoogle } from '@/features/auth/google-sign-in';
 import { clearDrafts } from '@/features/journal/drafts';
 
 type SessionState = { status: 'loading' | 'guest' | 'authenticated' | 'error'; profile: Profile | null; error: string | null };
 type SessionContextValue = SessionState & {
   reload: () => Promise<void>; signIn: (email: string, password: string) => Promise<Profile>;
+  /** Null when the user closed the Google account picker. */
+  signInGoogle: () => Promise<Profile | null>;
   signOut: () => Promise<void>; setProfile: (profile: Profile) => void;
 };
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -44,12 +47,18 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setState({ status: 'authenticated', profile, error: null });
     return profile;
   };
+  const signInGoogle = async () => {
+    if (!(await signInWithGoogle())) return null;
+    const profile = await getProfile();
+    setState({ status: 'authenticated', profile, error: null });
+    return profile;
+  };
   const signOut = async () => {
     try { await logout(); }
     finally { try { await clearDrafts(); }
       finally { setState({ status: 'guest', profile: null, error: null }); } }
   };
-  const value = useMemo(() => ({ ...state, reload, signIn, signOut,
+  const value = useMemo(() => ({ ...state, reload, signIn, signInGoogle, signOut,
     setProfile: (profile: Profile) => setState({ status: 'authenticated', profile, error: null }) }), [state, reload]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

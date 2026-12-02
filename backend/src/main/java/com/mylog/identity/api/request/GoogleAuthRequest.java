@@ -1,11 +1,17 @@
 package com.mylog.identity.api.request;
 
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+/**
+ * Exactly one of {@code code} (web: authorization code, {@code redirect_uri=postmessage}) or {@code idToken}
+ * (mobile: ID token from native Google Sign-In configured with the web client ID) must be present.
+ */
 public record GoogleAuthRequest(
-        @NotBlank(message = "Google authorization code không được để trống")
+        @Size(max = 2048)
         String code,
+
+        @Size(max = 4096)
+        String idToken,
 
         @Size(max = 64)
         String timezone,
@@ -17,4 +23,3 @@ public record GoogleAuthRequest(
         String deviceName
 ) {
 }
-
