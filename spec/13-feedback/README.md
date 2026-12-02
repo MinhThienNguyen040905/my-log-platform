@@ -7,7 +7,7 @@ Người dùng gửi phản hồi; quản trị xem và xử lý.
 - **Module backend:** `com.mylog.feedback`
 - **API gốc:** —
 - **Web:** [`features/feedback`](../../front-end/my-app-web/features/feedback)
-- **Mobile:** —
+- **Mobile:** [`src/features/feedback`](../../front-end/my-app-mobile/src/features/feedback) (UC-21)
 - **Migration:** `V14` (trong [`db/migration`](../../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** —
 
@@ -44,7 +44,7 @@ Người dùng gửi phản hồi; quản trị xem và xử lý.
 |---|---|---|
 | Backend | chưa điền | <!-- cần điền: chưa làm / đang làm / xong / đã kiểm chứng --> |
 | Web | chưa điền | |
-| Mobile | chưa làm | UC-21 chưa có trên mobile; UC-26 chỉ dành cho quản trị web |
+| Mobile | đang làm | UC-21 trong màn Cài đặt (chưa gọi API thật); UC-26 chỉ dành cho quản trị web |
 
 ## 8. Câu hỏi mở
 
