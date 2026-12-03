@@ -41,6 +41,8 @@ export default function JournalEditorScreen() {
   const [conflict, setConflict] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [tags, setTags] = useState<JournalTag[]>([]);
+  /** Tâm trạng chọn trong lần mở này (không tính giá trị có sẵn của bài): chỉ để gợi ý âm thanh, như web. */
+  const [pickedMood, setPickedMood] = useState<string | null>(null);
   /** Đổi khi nạp lại bài từ máy chủ để editor khởi tạo lại với nội dung mới. */
   const [editorKey, setEditorKey] = useState(0);
   const skipSave = useRef(false);
@@ -76,7 +78,7 @@ export default function JournalEditorScreen() {
   const controllerRef = useRef<RichEditorController | null>(null);
   const draftRef = useRef(draft);
   useEffect(() => { draftRef.current = draft; }, [draft]);
-  const assist = useEditorAssist({ controllerRef, moodCode: draft.moodCode || null,
+  const assist = useEditorAssist({ controllerRef, moodCode: draft.moodCode || null, pickedMood,
     timezone: session.profile?.timezone || 'Asia/Ho_Chi_Minh',
     getDraft: () => ({ title: draftRef.current.title, text: draftRef.current.body }),
     onApplyTitle: (title) => setDraft((current) => ({ ...current, title: title.slice(0, 160) })) });
@@ -174,7 +176,8 @@ export default function JournalEditorScreen() {
           <AppText>Trang trên máy chủ đã thay đổi. Bản nháp của bạn vẫn được giữ.</AppText>
           <AppButton title="Tải phiên bản mới" variant="secondary" onPress={confirmReload} /></View> : null}
         {error ? <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}
-        <MoodBattery value={draft.moodCode} onChange={(code) => change({ moodCode: code })} />
+        <MoodBattery value={draft.moodCode} onChange={(code) => { change({ moodCode: code }); setPickedMood(code || null); }} />
+        {assist.ambientChip}
         <TextInput value={draft.title} onChangeText={(value) => change({ title: value })} maxLength={160}
           placeholder="Tiêu đề (không bắt buộc)" placeholderTextColor={Palette.secondary} accessibilityLabel="Tiêu đề"
           style={styles.title} returnKeyType="next" />

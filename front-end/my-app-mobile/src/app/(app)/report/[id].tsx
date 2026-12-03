@@ -7,6 +7,7 @@ import { ApiError } from '@/lib/api/client';
 import { formatShortDay } from '@/lib/date';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { ReportContent } from '@/features/insights/report-content';
+import { shareReportCsv, shareReportPdf } from '@/features/insights/report-export';
 import {
   getRegenerationAllowance, getReport, regenerateReport, type RegenerationAllowance, type Report,
 } from '@/features/overview/api';
@@ -23,6 +24,8 @@ export default function ReportDetailScreen() {
   const [error, setError] = useState<string | null>(null);
   const [regenerating, setRegenerating] = useState(false);
   const [regenerateError, setRegenerateError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState<'csv' | 'pdf' | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -53,6 +56,14 @@ export default function ReportDetailScreen() {
     } finally { setRegenerating(false); }
   };
 
+  const exportAs = async (format: 'csv' | 'pdf') => {
+    if (!report) return;
+    setExporting(format); setExportError(null);
+    try { await (format === 'csv' ? shareReportCsv(report) : shareReportPdf(report)); }
+    catch (cause) { setExportError(cause instanceof Error && cause.message ? cause.message : 'Chưa xuất được, bạn thử lại nhé.'); }
+    finally { setExporting(null); }
+  };
+
   const used = allowance?.available === false;
   return <Screen><View style={styles.stack}>
     <ScreenHeader back fallback="/insights" eyebrow="BẢN NHÌN LẠI" title={report ? TITLE[report.type] ?? report.type : 'Bản nhìn lại'}
@@ -67,7 +78,16 @@ export default function ReportDetailScreen() {
       {used ? <AppText variant="caption">Tuần này bạn đã dùng lượt tạo lại. Bạn có thể tạo lại từ {formatShortDay(allowance.availableFrom)}.</AppText> : null}
       {regenerateError && !used ? <AppText accessibilityRole="alert">{regenerateError}</AppText> : null}
       <ReportContent report={report} />
+      <View style={styles.exports}>
+        <AppButton title={exporting === 'csv' ? 'Đang tạo…' : 'Tải CSV'} variant="secondary" style={styles.flex}
+          disabled={!!exporting} onPress={() => void exportAs('csv')} />
+        <AppButton title={exporting === 'pdf' ? 'Đang tạo…' : 'Lưu PDF'} variant="secondary" style={styles.flex}
+          disabled={!!exporting} onPress={() => void exportAs('pdf')} />
+      </View>
+      <AppText variant="caption">Tệp được tạo trên máy và mở bảng chia sẻ để bạn chọn nơi lưu.</AppText>
+      {exportError ? <AppText accessibilityRole="alert">{exportError}</AppText> : null}
     </> : null}
   </View></Screen>;
 }
-const styles = StyleSheet.create({ stack: { gap: Spacing.three, paddingBottom: Spacing.four } });
+const styles = StyleSheet.create({ stack: { gap: Spacing.three, paddingBottom: Spacing.four },
+  exports: { flexDirection: 'row', gap: Spacing.two }, flex: { flex: 1 } });

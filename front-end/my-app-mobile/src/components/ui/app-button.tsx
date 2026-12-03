@@ -5,6 +5,7 @@ import { Palette, Radius, Spacing } from '@/constants/theme';
 type Props = PressableProps & { title: string; variant?: 'primary' | 'secondary'; loading?: boolean };
 export function AppButton({ title, variant = 'primary', loading = false, disabled, style, ...props }: Props) {
   const inactive = disabled || loading;
+  const label = loading ? 'ĐANG XỬ LÝ…' : title;
   return <Pressable
     {...props}
     accessibilityRole="button"
@@ -15,7 +16,7 @@ export function AppButton({ title, variant = 'primary', loading = false, disable
       state.pressed && !inactive && styles.pressed, inactive && styles.inactive,
       typeof style === 'function' ? style(state) : style]}
   >
-    <AppText variant="eyebrow" style={styles.label}>{loading ? 'ĐANG XỬ LÝ…' : title}</AppText>
+    <AppText variant="eyebrow" style={styles.label}>{label}</AppText>
   </Pressable>;
 }
 
@@ -27,5 +28,6 @@ const styles = StyleSheet.create({
   secondary: { backgroundColor: Palette.surface },
   pressed: { transform: [{ translateX: 2 }, { translateY: 2 }], elevation: 0, shadowOpacity: 0 },
   inactive: { opacity: 0.5 },
-  label: { textAlign: 'center', letterSpacing: 0.5 },
+  // Giãn hết bề ngang nút: chữ co theo nội dung có lúc bị Android đo hẹp hơn lúc vẽ, xuống dòng và mất từ cuối.
+  label: { alignSelf: 'stretch', textAlign: 'center', letterSpacing: 0.5 },
 });

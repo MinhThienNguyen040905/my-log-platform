@@ -69,6 +69,7 @@ Người dùng đang viết nhật ký.
   - **Câu hỏi gợi mở được chèn thành đoạn văn in nghiêng**, không phải node `promptQuestion` như web (editor mobile chưa có node này). Bài có `promptQuestion` từ web chỉ xem trên mobile ([UC-08](UC-08-write-save-entry.md)).
   - Không lưu cuộc trò chuyện trên máy hay backend; đóng editor là hết.
   - **Công cụ dịu** dùng được cả khi không mở trợ lý, không gọi mạng, không cần consent: thở chậm 2 phút nhịp 4-4-4 (`BREATHING_2MIN`; mở từ trợ lý thì thở xong gửi `TOOL_COMPLETED`), âm thanh dịu (`AMBIENT`: 5 bài tổng hợp bằng đúng code Web Audio của web, sinh bởi `scripts/generate-ambient.mjs`, chạy trong WebView ẩn tạo khi bấm phát lần đầu; không tự phát; rời editor là tắt), viết xả (`VENT_PROMPT`: chèn câu mở đầu cố định "Điều làm mình bực nhất hôm nay là…").
+  - **Gợi ý nghe** (như `AmbientSuggestionChip` của web): khi người dùng **vừa chọn** tâm trạng trong lần mở editor này (giá trị có sẵn của bài không tính), dưới thanh tâm trạng hiện chip "Gợi ý nghe: …" theo cùng bảng với web — `angry` → mưa, `sad`/`very-bad` → lửa trại, `happy` → quán cà phê; tâm trạng khác không gợi ý. Chỉ phát khi bấm; nút × ẩn gợi ý cho tâm trạng đó. Đang phát thì chip thành "Đang phát: …" để dừng nhanh.
 
 ## 8. Tiêu chí chấp nhận
 
@@ -84,7 +85,7 @@ Người dùng đang viết nhật ký.
 |---|---|---|
 | Backend | đã kiểm chứng | Mặc định **tắt** bằng cấu hình |
 | Web | xong | |
-| Mobile | xong | Kiểm tra tay trên Android emulator (Expo Go SDK 57) với backend local bật companion: `REPLY` thật (`GENERATED`), chèn câu hỏi, dùng tiêu đề, gửi tin nhắn, thở 2 phút, phát/dừng âm thanh (Android ghi nhận `started`/`stopped`); Playwright trên Expo web. Chưa kiểm chứng trên thiết bị: `SAFETY_FLOW`, `CONSENT_REQUIRED`, `UNAVAILABLE`, nhận gợi ý thói quen, `TOOL_COMPLETED` |
+| Mobile | xong | Kiểm tra tay trên Android emulator (Expo Go SDK 57) với backend local bật companion: `REPLY` thật (`GENERATED`), chèn câu hỏi, dùng tiêu đề, gửi tin nhắn, thở 2 phút, phát/dừng âm thanh (Android ghi nhận `started`/`stopped`); Playwright trên Expo web. Gợi ý nghe (2026-12-03, emulator): chọn "Rất tệ" hiện lửa trại, chọn "Vui" hiện quán cà phê; phát, dừng và ẩn chạy đúng. Chưa kiểm chứng trên thiết bị: `SAFETY_FLOW`, `CONSENT_REQUIRED`, `UNAVAILABLE`, nhận gợi ý thói quen, `TOOL_COMPLETED` |
 
 ## 10. Câu hỏi mở
 

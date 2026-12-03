@@ -14,7 +14,7 @@ export type Insight = { id: string; type: string; from: string; to: string; dire
   algorithmVersion: string; generatedBy: 'RULE' | 'STATISTICAL' | 'AI_ASSISTED' | string; evidence: Evidence[] };
 export type ReportType = 'WEEKLY' | 'MONTHLY';
 export type Report = { id: string; type: string; from: string; to: string; status: string; version: number;
-  sampleSize: number; narrative: string | null; metrics: Record<string, unknown>; generatedBy: string | null;
+  sampleSize: number; narrative: string | null; metrics: Record<string, unknown>; generatedBy: string | null; timezone?: string;
   /** Chỉ có ở `GET /reports/{id}`; danh sách không trả hai trường này. */
   evidence?: Evidence[]; entryTitles?: Record<string, string> | null };
 /** Mỗi tuần được tạo lại một lần; `availableFrom` là thứ Hai kế tiếp khi đã dùng. */
