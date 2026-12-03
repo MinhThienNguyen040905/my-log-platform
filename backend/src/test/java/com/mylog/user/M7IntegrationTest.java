@@ -170,6 +170,19 @@ class M7IntegrationTest {
         assertEquals("COMPLETED",jdbc.queryForObject("select status from deletion_requests where id=?",String.class,second.id()));
     }
 
+    @Test void feedbackSubmissionsAreRateLimitedPerUser() throws Exception {
+        UUID owner=user(), other=user();
+        String body="{\"category\":\"IDEA\",\"message\":\"Synthetic idea\"}";
+        for (int i=0;i<10;i++)
+            mvc.perform(post("/api/v1/feedback").with(jwt().jwt(j->j.subject(owner.toString())))
+                    .contentType("application/json").content(body)).andExpect(status().isAccepted());
+        mvc.perform(post("/api/v1/feedback").with(jwt().jwt(j->j.subject(owner.toString())))
+                .contentType("application/json").content(body)).andExpect(status().isTooManyRequests());
+        assertEquals(10,jdbc.queryForObject("select count(*) from feedback where user_id=?",Integer.class,owner));
+        mvc.perform(post("/api/v1/feedback").with(jwt().jwt(j->j.subject(other.toString())))
+                .contentType("application/json").content(body)).andExpect(status().isAccepted());
+    }
+
     @Test void feedbackEncryptedAndAdminReadRequiresPermission() throws Exception {
         UUID owner=user(), other=user();
         UUID id=feedback.submit(owner,"BUG","Synthetic private feedback");

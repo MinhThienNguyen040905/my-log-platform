@@ -1,9 +1,12 @@
-import { apiRequest, jsonBody } from '@/lib/api/client';
+import { ApiError, apiRequest, jsonBody } from '@/lib/api/client';
 
 export type Profile = { userId: string; displayName: string | null; penName: string | null;
   onboardingGoals: string[]; timezone: string; locale: string; onboardingCompletedAt: string | null; version: number;
   /** Linh vật: `sprout` | `cat` | `coffee` | `console` | `off` (spec UC-04). */
-  mascot?: string | null };
+  mascot?: string | null;
+  /** `false` với tài khoản chỉ đăng nhập Google (không có mật khẩu). */
+  canChangePassword?: boolean;
+  email?: string | null };
 export type Consent = { type: string; documentVersion: string; granted: boolean; decidedAt: string };
 
 export async function getProfile(): Promise<Profile> {
@@ -22,4 +25,52 @@ export async function getConsents(): Promise<Consent[]> {
 export async function revokeConsent(consent: Consent) {
   await apiRequest(`/me/consents/${encodeURIComponent(consent.type)}`, { method: 'PUT',
     ...jsonBody({ documentVersion: consent.documentVersion, granted: false }) });
+}
+
+/** `POST /me/password` (spec UC-03). Backend giữ phiên hiện tại và thu hồi các phiên khác. */
+export async function changePassword(currentPassword: string, newPassword: string) {
+  await apiRequest('/me/password', { method: 'POST', ...jsonBody({ currentPassword, newPassword }) });
+}
+
+/** Khớp `IdentityService`: không chứa phần trước `@` (khi dài ≥ 4) hoặc cả email, không phân biệt hoa thường. */
+export function passwordContainsEmail(password: string, email?: string | null): boolean {
+  if (!email || !email.includes('@') || !password) return false;
+  const lower = password.toLowerCase();
+  const address = email.toLowerCase();
+  const local = address.split('@')[0];
+  return (local.length >= 4 && lower.includes(local)) || lower.includes(address);
+}
+
+export function changePasswordErrorMessage(cause: unknown): string {
+  if (cause instanceof ApiError) {
+    switch (cause.detail) {
+      case 'CURRENT_PASSWORD_INCORRECT': case 'current-password-required': return 'Mật khẩu hiện tại không đúng.';
+      case 'NEW_PASSWORD_SAME_AS_OLD': return 'Mật khẩu mới phải khác mật khẩu hiện tại.';
+      case 'PASSWORD_CONTAINS_USER_INFO': return 'Mật khẩu không được chứa phần tên trong email của bạn.';
+      case 'PASSWORD_LENGTH_INVALID': case 'new-password-required': return 'Mật khẩu mới cần dài 12–72 byte.';
+      case 'OAUTH_ONLY_ACCOUNT': return 'Tài khoản đăng nhập bằng Google không có mật khẩu để đổi.';
+      case 'ACCOUNT_NOT_ACTIVE': return 'Tài khoản chưa ở trạng thái hoạt động.';
+    }
+    if (cause.status === 429) return 'Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.';
+    return cause.message;
+  }
+  return 'Chưa thể đổi mật khẩu. Vui lòng thử lại.';
+}
+
+/**
+ * "Bắt đầu lại" (`POST /me/data:reset`): xóa vĩnh viễn dữ liệu nhật ký, giữ tài khoản. Tài khoản có mật khẩu phải
+ * nhập mật khẩu; tài khoản Google phải đăng nhập trong 10 phút gần nhất.
+ */
+export async function resetAccountData(password: string | null) {
+  await apiRequest('/me/data:reset', { method: 'POST', ...jsonBody({ ...(password ? { password } : {}), confirm: true }) });
+}
+
+export function resetErrorMessage(cause: unknown): string {
+  if (cause instanceof ApiError) {
+    if (cause.detail === 'PASSWORD_INCORRECT') return 'Mật khẩu không đúng.';
+    if (cause.detail === 'RECENT_LOGIN_REQUIRED') return 'Vì lý do an toàn, hãy đăng xuất, đăng nhập lại rồi thử trong vòng 10 phút.';
+    if (cause.status === 429) return 'Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau.';
+    return cause.message;
+  }
+  return 'Chưa thể xóa dữ liệu. Vui lòng thử lại.';
 }

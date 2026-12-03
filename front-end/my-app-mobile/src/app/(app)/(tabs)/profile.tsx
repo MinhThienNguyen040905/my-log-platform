@@ -75,7 +75,7 @@ export default function ProfileScreen() {
       <AppText variant="caption">Quyền tùy chọn chưa cấp không thể bật trong ứng dụng khi tài liệu đồng ý chưa được công bố.</AppText>
     </PaperCard>
     <View style={styles.actions}>
-      <AppButton title="Phiên và quyền dữ liệu" variant="secondary" onPress={() => router.push('/settings')} />
+      <AppButton title="Tài khoản, góp ý và dữ liệu" variant="secondary" onPress={() => router.push('/settings')} />
       <AppButton title="Đăng xuất" variant="secondary" disabled={busy} onPress={() => void signOut()} />
     </View>
   </Screen>;

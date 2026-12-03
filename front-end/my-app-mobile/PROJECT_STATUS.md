@@ -9,6 +9,11 @@
 | 4: nhật ký | Danh sách cursor, chi tiết, editor văn bản, bản nháp theo user, CRUD, yêu thích, tạo/gắn/bỏ nhãn | API smoke CRUD/ETag/tag; UI Playwright tạo, yêu thích và xóa; Android/web bundle | Chưa có rich text, ảnh; chưa thử mất mạng/xung đột trên native; chưa kiểm tra đồng bộ trực tiếp web ↔ mobile |
 | 5: mở rộng | Dashboard, lịch sử lọc theo ngày, insight/report và chi tiết report, self-care mục tiêu/thói quen, quyền đồng ý, quản lý phiên và xuất CSV/PDF | API smoke cho endpoint đọc và export CSV; UI Playwright mở các màn hình, tạo mục tiêu/thói quen và yêu cầu bản CSV | Yêu cầu xóa tài khoản, email link, kiểm chứng chia sẻ tệp native còn mở; insight/report chỉ hiển thị dữ liệu backend đã có |
 
+## Tài khoản: đổi mật khẩu, góp ý, bắt đầu lại — 2026-12-02
+
+- Màn Cài đặt (đổi tên "Tài khoản và dữ liệu") có thêm: đổi mật khẩu (`features/user/change-password-card.tsx`, spec UC-03), góp ý và báo lỗi (`features/feedback`, UC-21), "Bắt đầu lại" (`features/user/start-over-card.tsx`, `POST /me/data:reset`, UC-10). Kiểu `Profile` nhận thêm `canChangePassword`, `email` từ `GET /me`.
+- Bắt đầu lại xác nhận trong `Sheet` (ô đánh dấu, gõ `BẮT ĐẦU LẠI`, mật khẩu; tài khoản Google cần đăng nhập trong 10 phút). Thành công thì xóa bản nháp của đúng người dùng (`clearUserDrafts`) và bản xuất đã nhớ, về Tổng quan.
+- Kiểm tra: `tsc`, `expo lint`, `expo export --platform android`. **Chưa** gọi API thật (backend local không chạy) và chưa mở trên emulator. Không chạy bắt đầu lại hay đổi mật khẩu trên tài khoản test dùng chung.
 ## Đăng nhập Google — 2026-12-02
 
 - Nút "Tiếp tục với Google" ở màn đăng nhập (`src/features/auth/google-sign-in.ts`), dùng `@react-native-google-signin/google-signin`, gửi `idToken` tới `POST /auth/google` (spec UC-02). Thêm `expo-dev-client` và `app.config.js` (định danh app và URL scheme iOS lấy từ biến môi trường).

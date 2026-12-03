@@ -9,7 +9,7 @@ Người dùng gửi góp ý, báo lỗi hoặc đề xuất; nhân viên hỗ t
 - **Module backend:** `com.mylog.feedback`
 - **API gốc:** `/api/v1/feedback`, `/api/v1/admin/feedback`
 - **Web:** [`features/feedback`](../../front-end/my-app-web/features/feedback), [`features/admin/components/AdminFeedbackTable.tsx`](../../front-end/my-app-web/features/admin/components/AdminFeedbackTable.tsx)
-- **Mobile:** —
+- **Mobile:** [`src/features/feedback`](../../front-end/my-app-mobile/src/features/feedback) (UC-21)
 - **Migration:** `V14` (trong [`db/migration`](../../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** —
 
@@ -37,6 +37,7 @@ Thu thập ý kiến của người dùng để cải thiện sản phẩm, đ�
 
 - Mỗi lần nhân viên đọc một phản hồi (kể cả trong danh sách) ghi một audit `FEEDBACK_READ`; mỗi lần cập nhật ghi `FEEDBACK_UPDATED`.
 - Chỉ phân công được cho tài khoản `ACTIVE` có vai trò `SUPPORT_AGENT` hoặc `SYSTEM_ADMIN` còn hiệu lực.
+- Mỗi người dùng gửi tối đa **10 góp ý / giờ** (`checkWriteQuota` hành động `feedback`); quá thì `429`.
 - Phản hồi bị xóa tự động **180 ngày** sau khi tạo, bất kể trạng thái (`JpaFeedbackStore.java:34`, job chạy mỗi 24 giờ).
 
 ## 4. API contract
@@ -73,11 +74,11 @@ Thu thập ý kiến của người dùng để cải thiện sản phẩm, đ�
 |---|---|---|
 | Backend | đã kiểm chứng | `M7IntegrationTest.feedbackEncryptedAndAdminReadRequiresPermission` (qua HTTP) |
 | Web | xong | Tab "Phản hồi" trong cài đặt; bảng phản hồi trong trang admin. Chưa có Playwright |
-| Mobile | chưa làm | UC-21 chưa có trên mobile; UC-26 chỉ dành cho quản trị web |
+| Mobile | đang làm | UC-21 trong màn Cài đặt (chưa gọi API thật); UC-26 chỉ dành cho quản trị web |
 
 ## 8. Câu hỏi mở
 
 1. Catalog mô tả UC-21 là phản hồi **về một mục cụ thể** (phản chiếu AI, nội dung, gợi ý) và đánh giá hữu ích hay không. Code chỉ có phản hồi chung theo loại. Giữ phạm vi hiện tại hay mở rộng?
-2. Gửi phản hồi **không có quota**. Có cần giới hạn để chống spam không?
+2. ~~Gửi phản hồi không có quota.~~ Đã chốt 2026-12-02: tối đa 10 góp ý / người dùng / giờ, quá thì `429` (xem [UC-21](UC-21-send-feedback.md)).
 3. Người dùng có thể viết nội dung nguy cơ vào phản hồi. Có cần chạy safety screening không?
 4. Có chấp nhận việc nhân viên hỗ trợ đọc được nội dung phản hồi kèm `userId` không?

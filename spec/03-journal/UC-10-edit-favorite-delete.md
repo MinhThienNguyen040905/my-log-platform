@@ -2,7 +2,7 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 
-> **Trạng thái spec:** điền từ code ngày 2026-11-20, **chờ xác nhận**.
+> **Trạng thái spec:** điền từ code ngày 2026-11-20, **Đã Xác nhận**.
 
 - **Feature:** [Nhật ký](README.md)
 - **Catalog:** UC-10 trong [`USE_CASE_CATALOG.md`](../../backend/docs/USE_CASE_CATALOG.md) (bổ trợ, spec này được ưu tiên)
@@ -42,6 +42,13 @@ Người dùng đã đăng nhập, là chủ bài viết.
 2. Gắn/bỏ nhãn cho bài: `PUT` / `DELETE /journal-entries/{id}/tags/{tagId}`, hoặc gửi cả danh sách `tagIds` khi tạo/sửa bài.
 3. Xem nhãn: `GET /journal-tags`, `GET /journal-entries/{id}/tags`.
 
+**Bắt đầu lại** (`DataResetService.java`; phần này điền từ code ngày 2026-12-02, **đã xác nhận**)
+
+1. Người dùng mở "Bắt đầu hành trình mới" trong cài đặt, xem danh sách sẽ xóa và được giữ lại.
+2. Xác nhận bằng ô "Tôi hiểu thao tác này không thể hoàn tác", gõ `BẮT ĐẦU LẠI`, và nhập mật khẩu hiện tại nếu tài khoản có mật khẩu.
+3. Client gửi `POST /me/data:reset {password?, confirm: true}`. Backend xác thực lại, xóa thật dữ liệu nhật ký (bài, nhãn, ảnh, check-in, phân tích, góc nhìn, báo cáo, tự chăm sóc, bản xuất, góp ý, sự kiện safety) trong một transaction, rồi xóa file ảnh. Trả `204`.
+4. Client dọn bản nháp và bản xuất đã nhớ của người dùng trên máy, đưa về trang tổng quan.
+
 ## 4. Luồng phụ và ngoại lệ
 
 - `If-Match` lệch `rowVersion` (sửa ở nơi khác): `409` "Nhật ký đã được cập nhật ở nơi khác."
@@ -49,6 +56,7 @@ Người dùng đã đăng nhập, là chủ bài viết.
 - Ảnh bị bỏ khỏi nội dung khi sửa: chuyển `DELETED`.
 - Tên nhãn rỗng, dài quá 40 ký tự, màu sai định dạng: `400`.
 - Quá quota ghi: `429`.
+- Bắt đầu lại: thiếu `confirm: true` → `400`; sai mật khẩu → `403` `PASSWORD_INCORRECT`, sai 5 lần trong 15 phút → `429`; tài khoản Google không đăng nhập trong 10 phút gần nhất → `403` `RECENT_LOGIN_REQUIRED`.
 
 ## 5. Business rule
 
@@ -56,6 +64,7 @@ Người dùng đã đăng nhập, là chủ bài viết.
 - Gửi `tagIds` khi sửa = thay toàn bộ nhãn của bài; không gửi = giữ nguyên.
 - Tên nhãn chuẩn hóa NFKC, trim, ≤ 40 ký tự; so trùng không phân biệt hoa thường. Tạo nhãn trùng tên **không báo lỗi** mà trả về nhãn có sẵn (màu cũ giữ nguyên). Màu dạng `#RRGGBB` hoặc `#RRGGBBAA`.
 - Xóa là xóa mềm; dữ liệu bị xóa thật khi "bắt đầu lại" hoặc xóa tài khoản ([12-export-deletion](../12-export-deletion/README.md)).
+- Bắt đầu lại giữ tài khoản, email, cách đăng nhập, hồ sơ (tên, bút danh, linh vật, ngôn ngữ, múi giờ) và consent. Không ảnh hưởng dữ liệu người dùng khác.
 
 ## 6. API liên quan
 
@@ -68,11 +77,13 @@ Người dùng đã đăng nhập, là chủ bài viết.
 | GET | `/api/v1/journal-tags` | — | `200 [Tag]` | |
 | GET | `/api/v1/journal-entries/{id}/tags` | — | `200 [Tag]` | 404 |
 | PUT / DELETE | `/api/v1/journal-entries/{id}/tags/{tagId}` | — | `204` | 404 |
+| POST | `/api/v1/me/data:reset` | `password?`, `confirm: true` | `204` | 400, 403, 429 |
 
 ## 7. Giao diện web và mobile
 
 - **Web:** sửa trong editor; nhãn qua `AddTopicModal`; yêu thích và xóa trong danh sách/chi tiết.
 - **Mobile:** chi tiết bài `(app)/journal-entry/[id].tsx` có yêu thích, sửa, xóa trên thanh trên cùng. Thứ tự: ngày → tiêu đề → tâm trạng → **nhãn đã gắn** (chỉ hiển thị, lấy từ `tags` của bài) → nội dung (không khung giấy) → mục thu gọn "MyLog nhận ra trong bài này" ([05-ai-analysis](../05-ai-analysis.md)). **Không tạo hay gắn nhãn ở chi tiết bài**; gắn/gỡ nhãn chỉ trong editor ([UC-08](UC-08-write-save-entry.md)).
+- **Bắt đầu lại:** web `StartOverCard` (tab Dữ liệu của cài đặt); mobile `features/user/start-over-card.tsx` ở cuối màn Cài đặt, xác nhận trong pop-up `Sheet`.
 
 ## 8. Tiêu chí chấp nhận
 
@@ -80,6 +91,8 @@ Người dùng đã đăng nhập, là chủ bài viết.
 - [x] Trả nhãn của bài (`JournalTagControllerTest`).
 - [x] Mobile: CRUD, ETag, `409`, yêu thích, nhãn (script `e2e-api-smoke.mjs`, `e2e-expo-web.mjs`).
 - [ ] Test backend riêng cho xóa làm ảnh chuyển `DELETED`.
+- [x] Bắt đầu lại: xóa dữ liệu của mình, giữ tài khoản, không đụng người khác; sai mật khẩu bị giới hạn; tài khoản Google cần đăng nhập gần đây; bắt buộc `confirm` (`DataResetIntegrationTest`). Web: `tests/data-reset.spec.ts`.
+- [ ] Mobile: bắt đầu lại chạy trên thiết bị với backend (chưa chạy).
 
 ## 9. Trạng thái triển khai
 
@@ -87,7 +100,7 @@ Người dùng đã đăng nhập, là chủ bài viết.
 |---|---|---|
 | Backend | đã kiểm chứng | `JournalCheckinIntegrationTest`, `JournalTagControllerTest` |
 | Web | xong | |
-| Mobile | xong | Chưa thử xung đột sửa đồng thời trên thiết bị thật |
+| Mobile | xong | Chưa thử xung đột sửa đồng thời trên thiết bị thật. Bắt đầu lại: đang làm (2026-12-02, mới qua `tsc`, lint, bundle Android; chưa gọi API thật) |
 
 ## 10. Câu hỏi mở
 

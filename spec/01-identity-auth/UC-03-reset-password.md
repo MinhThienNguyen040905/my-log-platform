@@ -2,7 +2,7 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 
-> **Trạng thái spec:** điền từ code ngày 2026-11-20, **chờ xác nhận**.
+> **Trạng thái spec:** điền từ code ngày 2026-11-20, **Đã xác nhận**.
 
 - **Feature:** [Định danh và xác thực](README.md)
 - **Catalog:** UC-03 trong [`USE_CASE_CATALOG.md`](../../backend/docs/USE_CASE_CATALOG.md) (bổ trợ, spec này được ưu tiên)
@@ -61,7 +61,7 @@ File này gồm hai luồng: **quên mật khẩu** (chưa đăng nhập) và **
 ## 7. Giao diện web và mobile
 
 - **Web:** `app/auth/forgot-password`, `app/auth/reset-password` (link và mã); đổi mật khẩu trong cài đặt (`features/user/components/ChangePasswordForm.tsx`).
-- **Mobile:** `(auth)/forgot-password.tsx`, `(auth)/reset-password.tsx` (chỉ mã). Chưa có màn hình đổi mật khẩu.
+- **Mobile:** `(auth)/forgot-password.tsx`, `(auth)/reset-password.tsx` (chỉ mã). Đổi mật khẩu ở đầu màn Cài đặt (`features/user/change-password-card.tsx`): kiểm tra trước 12–72 byte, khớp, không chứa email như web; tài khoản chỉ Google (`canChangePassword: false`) chỉ thấy lời giải thích. Thành công thì tải lại danh sách phiên (các phiên khác đã bị thu hồi).
 
 ## 8. Tiêu chí chấp nhận
 
@@ -76,7 +76,7 @@ File này gồm hai luồng: **quên mật khẩu** (chưa đăng nhập) và **
 |---|---|---|
 | Backend | đã kiểm chứng | Các test ở mục 8 |
 | Web | đã kiểm chứng | Playwright mục 8 |
-| Mobile | đang làm | Reset bằng mã có script `scripts/e2e-password-reset.mjs`; chưa có đổi mật khẩu |
+| Mobile | đang làm | Reset bằng mã có script `scripts/e2e-password-reset.mjs`. Đổi mật khẩu (2026-12-02): mới qua `tsc`, lint, bundle Android; chưa gọi API thật |
 
 ## 10. Câu hỏi mở
 
