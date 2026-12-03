@@ -9,7 +9,7 @@ Nhận ra các kiểu suy nghĩ và thói quen lặp lại trong nhật ký 30 n
 - **Module backend:** `com.mylog.analysis` (trích tín hiệu từ từng bài), `com.mylog.insight` (tạo thẻ, phản hồi, kế hoạch)
 - **API gốc:** `/api/v1/patterns`
 - **Web:** [`features/insights`](../front-end/my-app-web/features/insights) (`ThinkingPatternsPanel.tsx`, `api/thinking-patterns.ts`)
-- **Mobile:** —
+- **Mobile:** [`src/features/insights`](../front-end/my-app-mobile/src/features/insights) (`thinking-patterns-section.tsx`, `thinking-patterns.ts`), mục "Điều mình nhận ra" trong tab Góc thấu hiểu
 - **Migration:** `V22` (trong [`db/migration`](../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** [`THINKING_PATTERN_RECOGNITION_PLAN.md`](../backend/docs/THINKING_PATTERN_RECOGNITION_PLAN.md), [`THINKING_PATTERN_LABELING_GUIDE.md`](../backend/docs/THINKING_PATTERN_LABELING_GUIDE.md)
 
@@ -89,7 +89,7 @@ Chưa có UC trong catalog. Đề xuất bổ sung UC mới khi tính năng đư
 |---|---|---|
 | Backend | đã kiểm chứng | `ThinkingPatternRulesTest`, `ThinkingPatternIntegrationTest`, `ThinkingPatternSchemaIntegrationTest`, `ThinkingPatternTextsTest`, `PatternExtractionIntegrationTest`, `PatternSignalValidatorTest`, `FakePatternExtractorTest`, `OpenAiPatternExtractorTest` |
 | Web | xong | `ThinkingPatternsPanel` có bật/tắt consent, thẻ, phản hồi, ẩn, kế hoạch; chưa có Playwright riêng |
-| Mobile | chưa làm | |
+| Mobile | xong | Mục "Điều mình nhận ra" như `ThinkingPatternsPanel` của web: bật/tắt consent `THINKING_PATTERNS`, làm mới, thẻ có câu trích, "Đúng vậy"/"Không hẳn" (kèm lý do), ẩn, các bước 3 tuần và bắt đầu kế hoạch (phần mục tiêu tải lại). 2026-12-03, Android emulator với backend local (extractor `fake`, tài khoản synthetic riêng có câu cài sẵn): thẻ, câu trích, "Đúng vậy", bắt đầu kế hoạch, tắt rồi bật lại consent. Chưa thử "Không hẳn" và "Ẩn kiểu này" trên UI; chưa chạy iOS |
 
 ## 8. Câu hỏi mở
 

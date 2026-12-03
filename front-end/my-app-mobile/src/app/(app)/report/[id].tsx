@@ -1,31 +1,73 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppText, PaperCard, Screen, ScreenHeader, StatusView } from '@/components/ui';
-import { useProtectedProfile } from '@/features/auth/use-protected-profile';
-import { getReport, type Report } from '@/features/overview/api';
+import { AppButton, AppText, Screen, ScreenHeader, StatusView } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { ApiError } from '@/lib/api/client';
+import { formatShortDay } from '@/lib/date';
+import { useProtectedProfile } from '@/features/auth/use-protected-profile';
+import { ReportContent } from '@/features/insights/report-content';
+import {
+  getRegenerationAllowance, getReport, regenerateReport, type RegenerationAllowance, type Report,
+} from '@/features/overview/api';
 
+const TITLE: Record<string, string> = { WEEKLY: 'Nhìn lại tuần', MONTHLY: 'Nhìn lại tháng' };
+const preparing = (report: Report | null) => !!report && ['PENDING', 'PROCESSING'].includes(report.status);
+
+/** Chi tiết bản nhìn lại (spec UC-15): tự tải lại khi đang chuẩn bị, tạo lại với dữ liệu mới tối đa một lần mỗi tuần. */
 export default function ReportDetailScreen() {
   useProtectedProfile();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [report, setReport] = useState<Report | null>(null);
+  const [allowance, setAllowance] = useState<RegenerationAllowance | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { if (!id) return; let active = true;
-    void getReport(id).then((value) => { if (active) setReport(value); })
-      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : 'Không thể tải báo cáo.'); });
-    return () => { active = false; };
+  const [regenerating, setRegenerating] = useState(false);
+  const [regenerateError, setRegenerateError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!id) return;
+    try {
+      const [value, allow] = await Promise.all([getReport(id), getRegenerationAllowance().catch(() => null)]);
+      setReport(value); setAllowance(allow); setError(null);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể tải bản nhìn lại.'); }
   }, [id]);
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  // Worker đang chuẩn bị: hỏi lại mỗi 5 giây cho tới khi xong.
+  const waiting = preparing(report);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(() => { void load(); }, 5000);
+    return () => clearInterval(timer);
+  }, [waiting, load]);
+
+  const regenerate = async () => {
+    if (!report) return;
+    setRegenerating(true); setRegenerateError(null);
+    try {
+      const created = await regenerateReport(report.id);
+      router.replace({ pathname: '/report/[id]', params: { id: created.id } });
+    } catch (cause) {
+      setRegenerateError(cause instanceof ApiError && cause.status === 409
+        ? 'Tuần này bạn đã dùng lượt tạo lại.' : 'Chưa tạo lại được, bạn thử lại sau ít phút nhé.');
+      setAllowance(await getRegenerationAllowance().catch(() => null));
+    } finally { setRegenerating(false); }
+  };
+
+  const used = allowance?.available === false;
   return <Screen><View style={styles.stack}>
-    <ScreenHeader back fallback="/insights" eyebrow="BÁO CÁO" title={report?.type ?? 'Báo cáo'} />
-    {!report ? <StatusView title={error || 'Đang tải báo cáo'} onRetry={() => id && getReport(id).then(setReport).catch(() => {})} /> : <>
-      <AppText>{report.from} – {report.to} · {report.status}</AppText>
-      <AppText variant="caption">Cỡ mẫu: {report.sampleSize}</AppText>
-      {report.narrative ? <PaperCard><AppText>{report.narrative}</AppText></PaperCard> : null}
-      {Object.entries(report.metrics || {}).map(([name, value]) => <PaperCard key={name}>
-        <AppText variant="heading">{name}</AppText><AppText>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</AppText>
-      </PaperCard>)}
-    </>}
+    <ScreenHeader back fallback="/insights" eyebrow="BẢN NHÌN LẠI" title={report ? TITLE[report.type] ?? report.type : 'Bản nhìn lại'}
+      subtitle={report ? `${formatShortDay(report.from)} – ${formatShortDay(report.to)}${report.version > 1 ? ` · phiên bản ${report.version}` : ''}` : undefined} />
+    {!report ? <StatusView title={error ? 'Không thể tải bản nhìn lại' : 'Đang tải bản nhìn lại'} message={error ?? undefined}
+      onRetry={error ? () => void load() : undefined} /> : null}
+    {waiting ? <StatusView title="Đang chuẩn bị" message="Bản nhìn lại đang được xử lý. Trang sẽ tự cập nhật." /> : null}
+    {report?.status === 'FAILED' ? <StatusView icon="alert-circle-outline" title="Bản nhìn lại chưa được tạo thành công." /> : null}
+    {report?.status === 'READY' ? <>
+      <AppButton title={regenerating ? 'Đang tạo lại…' : 'Tạo lại với dữ liệu mới'} variant="secondary"
+        disabled={regenerating || !allowance || used} onPress={() => void regenerate()} />
+      {used ? <AppText variant="caption">Tuần này bạn đã dùng lượt tạo lại. Bạn có thể tạo lại từ {formatShortDay(allowance.availableFrom)}.</AppText> : null}
+      {regenerateError && !used ? <AppText accessibilityRole="alert">{regenerateError}</AppText> : null}
+      <ReportContent report={report} />
+    </> : null}
   </View></Screen>;
 }
 const styles = StyleSheet.create({ stack: { gap: Spacing.three, paddingBottom: Spacing.four } });
