@@ -5,12 +5,25 @@ import { StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { AppText } from '@/components/ui';
 import { Fonts, Palette, Spacing } from '@/constants/theme';
 import type { TipTapMark, TipTapNode } from './content';
+import { freshImageUrl, imageAssetId } from './images';
 
-/** Ảnh trong bài: URL có chữ ký từ máy chủ (sống 1 giờ); tỉ lệ lấy theo ảnh thật sau khi tải. */
-function EntryImage({ src, alt }: { src: string; alt: string }) {
+/**
+ * Ảnh trong bài: URL có chữ ký từ máy chủ (sống 1 giờ); tỉ lệ lấy theo ảnh thật sau khi tải.
+ * Tải lỗi (thường do URL hết hạn khi màn mở lâu) thì xin URL mới một lần rồi thử lại.
+ * Nơi dùng đặt `key` theo URL ban đầu để bài nạp lại thì trạng thái thử lại cũng làm mới.
+ */
+function EntryImage({ src: initialSrc, alt, assetId }: { src: string; alt: string; assetId: string | null }) {
+  const [src, setSrc] = useState(initialSrc);
   const [ratio, setRatio] = useState(4 / 3);
+  const [retried, setRetried] = useState(false);
   const [failed, setFailed] = useState(false);
-  if (!src || failed) {
+  const retry = () => {
+    if (retried || !assetId) { setFailed(true); return; }
+    setRetried(true);
+    void freshImageUrl(assetId).then(setSrc).catch(() => setFailed(true));
+  };
+  // Máy chủ trả URL rỗng khi ảnh không còn: báo lỗi luôn, không xin URL mới.
+  if (failed || !src) {
     return <View style={styles.missing} accessible accessibilityLabel="Không tải được ảnh">
       <Ionicons name="image-outline" size={18} color={Palette.secondary} />
       <AppText variant="caption">Không tải được ảnh. Mở lại trang để thử lại.</AppText>
@@ -19,7 +32,7 @@ function EntryImage({ src, alt }: { src: string; alt: string }) {
   return <Image source={{ uri: src }} style={[styles.photo, { aspectRatio: ratio }]} contentFit="cover" transition={150}
     accessibilityLabel={alt || 'Ảnh trong bài'} cachePolicy="memory"
     onLoad={(event) => { const { width, height } = event.source; if (width && height) setRatio(width / height); }}
-    onError={() => setFailed(true)} />;
+    onError={retry} />;
 }
 
 const MARK_STYLES: Record<string, TextStyle> = {
@@ -65,7 +78,7 @@ function Block({ node, index, depth }: { node: TipTapNode; index: number; depth:
     case 'promptQuestion':
       return <Text style={[styles.paragraph, styles.prompt]}>{inline(node.content)}</Text>;
     case 'image':
-      return <EntryImage src={typeof node.attrs?.src === 'string' ? node.attrs.src : ''}
+      return <EntryImage key={typeof node.attrs?.src === 'string' ? node.attrs.src : index} src={typeof node.attrs?.src === 'string' ? node.attrs.src : ''} assetId={imageAssetId(node)}
         alt={typeof node.attrs?.alt === 'string' ? node.attrs.alt : ''} />;
     case 'paragraph':
       return <Text style={styles.paragraph}>{inline(node.content)}</Text>;

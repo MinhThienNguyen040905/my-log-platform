@@ -68,6 +68,12 @@ export async function refreshImageUrls(doc: TipTapNode): Promise<TipTapNode> {
   });
 }
 
+/** URL có chữ ký mới cho một ảnh (ví dụ khi URL cũ đã hết hạn). */
+export async function freshImageUrl(assetId: string): Promise<string> {
+  const { url } = await (await apiRequest(`/journal-assets/${encodeURIComponent(assetId)}/url`)).json() as { url: string };
+  return url;
+}
+
 /** Chọn ảnh từ thư viện hoặc chụp mới; `null` nếu người dùng hủy. */
 export async function pickImage(source: 'library' | 'camera'): Promise<string | null> {
   const permission = source === 'camera'
