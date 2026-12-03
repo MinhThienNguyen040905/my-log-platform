@@ -34,7 +34,7 @@ test.describe('insight mascot', () => {
     const card = page.getByTestId('mascot-card');
     await expect(card).toContainText('Mầm Xanh cùng bạn nhìn lại 7 ngày');
     await expect(card).toContainText('Chưa có bài nào chọn cảm xúc trong 7 ngày qua.');
-    await expect(card.getByRole('img', { name: 'Linh vật Mầm Xanh đang chờ bạn viết' })).toHaveAttribute('data-mood', 'idle');
+    await expect(card.getByRole('img', { name: 'Linh vật Mầm Xanh đang chờ bạn viết' })).toHaveAttribute('data-mood', 'normal');
   });
 
   test('mirrors the most picked mood and follows the mascot chosen in settings', async ({ page, request }) => {
@@ -54,7 +54,7 @@ test.describe('insight mascot', () => {
     await page.goto('/dashboard');
     const card = page.getByTestId('mascot-card');
     await expect(card).toContainText('7 ngày qua bạn thường thấy: buồn · 3/5 bài');
-    await expect(card.getByRole('img', { name: 'Linh vật Mèo Cam đang buồn' })).toHaveAttribute('data-mascot', 'cat');
+    await expect(card.getByRole('img', { name: 'Linh vật Mèo Cam đang buồn' })).toHaveAttribute('data-mood', 'sad');
 
     // The choice is stored server-side: a reload keeps it.
     await page.reload();
@@ -72,6 +72,7 @@ test.describe('insight mascot', () => {
     const card = page.getByTestId('mascot-card');
     await expect(card).toContainText('thử vài nhịp thở chậm');
     await expect(card.getByRole('link', { name: /công cụ thư giãn/ })).toHaveAttribute('href', '/journal-editor');
+    await expect(card.getByRole('img', { name: 'Linh vật Mầm Xanh đang rất tệ' })).toHaveAttribute('data-mood', 'vsad');
 
     calm = true;
     await page.reload();
@@ -98,13 +99,14 @@ test.describe('insight mascot', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Đóng' }).click();
     await expect(checkin).toHaveCount(0);
 
-    for (const [name, icon] of [['Mèo Cam', 'lucide-fish'], ['Ly Cà Phê', 'lucide-bean']]) {
+    for (const [name, icon] of [['Mèo Cam', 'lucide-fish'], ['Ly Cà Phê', 'lucide-bean'], ['Máy Game', 'lucide-battery-charging']]) {
       await page.goto('/setting');
       const saved = page.waitForResponse((r) => r.url().includes('/api/me') && r.request().method() === 'PATCH');
       await page.getByTestId('mascot-picker').getByRole('radio', { name: new RegExp(name) }).click();
       expect((await saved).status()).toBe(200);
       await page.goto('/dashboard');
       await expect(page.getByTestId('checkin-open').locator(`svg.${icon}`)).toHaveCount(1);
+      await expect(page.getByTestId('mascot-card').getByRole('img', { name: `Linh vật ${name} đang vui` })).toHaveAttribute('data-mood', 'happy');
     }
   });
 

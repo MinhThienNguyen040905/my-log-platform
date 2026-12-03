@@ -43,7 +43,7 @@ Người dùng đã đăng nhập.
 
 - `displayName`, `penName`: tối đa 120 ký tự sau khi trim.
 - `onboardingGoals`: tối đa 5, không trùng, thuộc `REFLECTION`, `SLEEP`, `MINDFULNESS`, `EXERCISE`, `SOCIAL`.
-- `mascot`: `sprout`, `cat`, `coffee` hoặc `off`; giá trị cũ không còn hỗ trợ được đọc thành `sprout`.
+- `mascot`: `sprout`, `cat`, `coffee`, `console` hoặc `off`; giá trị cũ không còn hỗ trợ được đọc thành `sprout`.
 - `timezone`: ZoneId hợp lệ. `locale`: dạng `vi` hoặc `vi-VN`.
 - Trường gửi `null` hoặc không gửi = giữ nguyên.
 
@@ -64,7 +64,8 @@ Người dùng đã đăng nhập.
 
 - [x] Đọc hồ sơ, hoàn tất onboarding với `If-Match` qua HTTP (`IdentityFlowIntegrationTest`).
 - [x] Mobile: cập nhật hồ sơ với `If-Match`, version sai trả `409` (script `e2e-api-smoke.mjs`).
-- [ ] Test backend riêng cho các ràng buộc `onboardingGoals` và `mascot`.
+- [x] Test backend cho giá trị `mascot` hợp lệ và không hợp lệ (`InsightPatternIntegrationTest.mascotChoiceIsStoredInTheProfile`).
+- [ ] Test backend riêng cho các ràng buộc `onboardingGoals`.
 
 ## 9. Trạng thái triển khai
 

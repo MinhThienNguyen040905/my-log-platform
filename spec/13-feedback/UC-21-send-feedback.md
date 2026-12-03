@@ -2,7 +2,7 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 
-> **Trạng thái spec:** điền từ code ngày 2026-12-02 (`FeedbackController`, `FeedbackService`, `UserFeedbackCard`), **Đã Xác nhận**.
+> **Trạng thái spec:** đã xác nhận ngày 2026-12-02 (điền từ `FeedbackController`, `FeedbackService`, `UserFeedbackCard`; gộp thêm chi tiết từ bản ngày 2026-11-25 của PR #40).
 
 - **Feature:** [Phản hồi](README.md)
 - **Catalog:** UC-21 trong [`USE_CASE_CATALOG.md`](../../backend/docs/USE_CASE_CATALOG.md) (bổ trợ, spec này được ưu tiên)
@@ -18,8 +18,8 @@ Người dùng đã đăng nhập.
 
 ## 3. Luồng chính
 
-1. Người dùng mở cài đặt, chọn loại góp ý (Đề xuất `IDEA` / Báo lỗi `BUG` / Khác `OTHER`) và nhập nội dung.
-2. Client gửi `POST /feedback {category, message}`. Backend kiểm tra, trim, mã hóa, lưu. Trả `202 {id}`.
+1. Người dùng mở cài đặt (web: tab "Phản hồi" của `SettingsView`; mobile: màn Cài đặt), chọn loại góp ý (Đề xuất `IDEA` / Báo lỗi `BUG` / Khác `OTHER`) và nhập nội dung.
+2. Client gửi `POST /feedback {category, message}`. Backend kiểm tra, cắt khoảng trắng hai đầu, mã hóa, lưu (`FeedbackService.java`). Trả `202 {id}`.
 3. Client tải lại `GET /feedback?limit=20` và hiển thị loại, ngày, trạng thái (Mới tiếp nhận / Đang xử lý / Đã giải quyết / Đã đóng), tối đa 3 dòng nội dung.
 
 ## 4. Luồng phụ và ngoại lệ
@@ -35,6 +35,8 @@ Người dùng đã đăng nhập.
 - Không hiển thị mã góp ý cho người dùng.
 - Chống spam: mỗi người dùng gửi tối đa 10 góp ý / 1 giờ (`checkWriteQuota` hành động `feedback`, quyết định 2026-12-02). Lần gửi bị từ chối vẫn được đếm.
 - Giao diện nhắc người dùng không dán nội dung nhật ký riêng tư.
+- Nội dung được mã hóa; chỉ chủ sở hữu và nhân viên có `feedback:read` đọc được.
+- Không gắn với bài nhật ký hay mục nội dung nào; không tự đưa nguyên văn nhật ký vào.
 - Góp ý tự xóa sau 180 ngày (`expires_at`), và bị xóa khi "bắt đầu lại" hoặc xóa tài khoản.
 
 ## 6. API liên quan
@@ -49,13 +51,15 @@ Người dùng đã đăng nhập.
 
 ## 7. Giao diện web và mobile
 
-- **Web:** `features/feedback/components/UserFeedbackCard.tsx` trong cài đặt.
+- **Web:** `features/feedback/components/UserFeedbackCard.tsx` trong tab "Phản hồi" của `SettingsView`; đếm ký tự `x/4000`; danh sách góp ý đã gửi kèm nhãn trạng thái.
 - **Mobile:** `features/feedback/feedback-card.tsx` trong màn Cài đặt (chọn loại bằng `SegmentedControl`, đếm ký tự /4000, danh sách góp ý đã gửi tải lại mỗi lần mở màn).
 
 ## 8. Tiêu chí chấp nhận
 
 - [x] Nội dung được mã hóa; người khác không đọc được; quản trị cần quyền `feedback:read` (`M7IntegrationTest.feedbackEncryptedAndAdminReadRequiresPermission`).
 - [ ] Gửi góp ý thứ 11 trong 1 giờ trả `429`, người khác không bị ảnh hưởng (`M7IntegrationTest.feedbackSubmissionsAreRateLimitedPerUser`).
+- [x] Góp ý hết hạn bị xóa bởi job dọn dẹp.
+- [ ] Test `400` cho loại sai và nội dung quá dài.
 - [x] Web: gửi góp ý từ cài đặt (`tests/selfcare-and-missing-features.spec.ts`, KT-04, API giả lập).
 - [ ] Mobile: gửi và xem góp ý với backend thật (chưa chạy).
 
@@ -69,4 +73,6 @@ Người dùng đã đăng nhập.
 
 ## 10. Câu hỏi mở
 
-- Không còn câu hỏi mở. (Đã chốt 2026-12-02: giới hạn 10 góp ý / giờ.)
+- Đã chốt 2026-12-02: giới hạn 10 góp ý / giờ.
+- Tên UC và catalog nói "phản hồi về nội dung hoặc gợi ý", nhưng code chỉ có phản hồi chung (xem [README](README.md)).
+- Chưa có safety screening cho nội dung góp ý (xem [README](README.md)).

@@ -10,4 +10,4 @@ public record UpdateProfileRequest(@Size(max = 120) String displayName,
                                    List<@Pattern(regexp = "[A-Z_]+") String> onboardingGoals,
                                    String timezone,
                                    String locale,
-                                   @Pattern(regexp = "sprout|cat|coffee|off") String mascot) {}
+                                   @Pattern(regexp = "sprout|cat|coffee|console|off") String mascot) {}

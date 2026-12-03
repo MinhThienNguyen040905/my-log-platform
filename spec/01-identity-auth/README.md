@@ -18,7 +18,7 @@
 Cho phép một người tạo tài khoản cá nhân, chứng minh sở hữu email và truy cập mylog an toàn trên nhiều thiết bị.
 
 - **Trong phạm vi:** đăng ký 2 bước (lượt chờ → xác minh), đăng nhập email/mật khẩu, đăng nhập Google, access/refresh token, đăng xuất, quên và đặt lại mật khẩu, đổi mật khẩu khi đã đăng nhập, xem và thu hồi phiên.
-- **Ngoài phạm vi:** MFA, đăng nhập bằng nhà cung cấp khác Google, đổi email. Xóa tài khoản thuộc [12-export-deletion](../12-export-deletion/README.md).
+- **Ngoài phạm vi:** MFA, đăng nhập bằng nhà cung cấp khác Google, đổi email. Xóa tài khoản và "bắt đầu lại" thuộc [12-export-deletion](../12-export-deletion/README.md); việc đăng nhập lại để hủy yêu cầu xóa mô tả ở [UC-23](../12-export-deletion/UC-23-delete-account.md).
 
 ## 2. Use case
 
@@ -70,7 +70,7 @@ Cho phép một người tạo tài khoản cá nhân, chứng minh sở hữu e
 | POST | `/auth/email-verifications:confirm` | `token` | `204` | 401 |
 | POST | `/auth/email-verifications:confirm-code` | `email`, `code` (8 số) | `204` | 401, 429 |
 | POST | `/auth/login` | `email`, `password`, `deviceName?` | `200` `{userId, accessToken, refreshToken, expiresInSeconds}` | 401, 429 |
-| POST | `/auth/google` | `code`, `timezone?`, `locale?`, `deviceName?` | `200` như login | 401, 404 khi Google tắt, 429 |
+| POST | `/auth/google` | đúng một trong `code` (web) / `idToken` (mobile); `timezone?`, `locale?`, `deviceName?` | `200` như login | 400 khi gửi cả hai hoặc thiếu cả hai, 401, 404 khi Google tắt, 429 |
 | POST | `/auth/refresh` | `refreshToken` | `200` như login | 401 |
 | POST | `/auth/logout` | bearer | `204` | 401 |
 | POST | `/auth/password-resets` | `email` | `202` `{message}` (luôn cùng thông điệp) | 429 |
@@ -109,7 +109,7 @@ Cho phép một người tạo tài khoản cá nhân, chứng minh sở hữu e
 |---|---|---|
 | Backend | đã kiểm chứng | `IdentityFlowIntegrationTest`, `GoogleAuthFlowTest`, `PasswordResetUnitTest`, `PasswordResetExpiryIntegrationTest`, `IdentityControllerPasswordResetTest`, `ChangePasswordIntegrationTest`, `IdentityJwtTest` |
 | Web | xong | Đủ luồng đăng ký, xác minh (link và mã), đăng nhập, Google, quên/đặt lại mật khẩu, đổi mật khẩu, phiên. Token lưu cookie `httpOnly` (`features/auth/api/session.ts`). Playwright: `password-reset.spec.ts`, `password-reset-rate-limit.spec.ts` |
-| Mobile | đang làm | Có đăng ký, xác minh bằng mã, đăng nhập, refresh, đăng xuất, quên/đặt lại bằng mã, phiên. Chưa có Google, xác minh bằng link, đổi mật khẩu. Chưa chạy trên thiết bị thật |
+| Mobile | đang làm | Có đăng ký, xác minh bằng mã, đăng nhập, refresh, đăng xuất, quên/đặt lại bằng mã, phiên. Google: Android đã đăng nhập được trên development build (emulator, 2026-12-02, kiểm tra tay); iOS chưa làm. Chưa có xác minh bằng link, đổi mật khẩu. Chưa chạy trên thiết bị thật |
 
 ## 8. Câu hỏi mở
 

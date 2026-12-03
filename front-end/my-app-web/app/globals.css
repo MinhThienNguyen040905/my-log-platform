@@ -351,8 +351,3 @@
   }
 }
 
-
-/* Static mascot fallback: a gentle bob, off for reduced motion. */
-@keyframes mascot-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-.mascot-bob { animation: mascot-bob 2.8s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .mascot-bob { animation: none; } }

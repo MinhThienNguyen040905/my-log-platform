@@ -4,10 +4,12 @@ import { StyleSheet, View } from 'react-native';
 import { AppButton, AppText, PaperCard, Screen, TextField } from '@/components/ui';
 import { useSession } from '@/providers/SessionProvider';
 import { rememberResetEmail } from '@/features/auth/password-reset';
+import { isGoogleSignInAvailable } from '@/features/auth/google-sign-in';
 import { Spacing } from '@/constants/theme';
 
 export default function LoginScreen() {
-  const { signIn } = useSession();
+  const { signIn, signInGoogle } = useSession();
+  const googleAvailable = isGoogleSignInAvailable();
   const { notice } = useLocalSearchParams<{ notice?: string }>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -20,6 +22,14 @@ export default function LoginScreen() {
       const profile = await signIn(email.trim(), password);
       router.replace(profile.onboardingCompletedAt ? '/journal' : '/onboarding');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể đăng nhập.'); }
+    finally { setBusy(false); }
+  };
+  const submitGoogle = async () => {
+    setBusy(true); setError(null);
+    try {
+      const profile = await signInGoogle();
+      if (profile) router.replace(profile.onboardingCompletedAt ? '/journal' : '/onboarding');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể đăng nhập bằng Google.'); }
     finally { setBusy(false); }
   };
   return <Screen>
@@ -38,6 +48,8 @@ export default function LoginScreen() {
         secureTextEntry autoComplete="password" placeholder="Nhập mật khẩu" />
       {error ? <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}
       <AppButton title="Đăng nhập" loading={busy} onPress={() => void submit()} />
+      {googleAvailable ? <AppButton title="Tiếp tục với Google" variant="secondary" disabled={busy}
+        accessibilityHint="Mở danh sách tài khoản Google trên thiết bị" onPress={() => void submitGoogle()} /> : null}
       <AppButton title="Quên mật khẩu?" variant="secondary" disabled={busy}
         onPress={() => { if (email.includes('@')) rememberResetEmail(email); router.push('/forgot-password'); }} />
       <AppButton title="Tạo tài khoản" variant="secondary" onPress={() => router.push('/register')} />

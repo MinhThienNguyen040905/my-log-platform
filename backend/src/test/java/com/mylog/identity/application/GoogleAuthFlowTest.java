@@ -128,7 +128,7 @@ class GoogleAuthFlowTest {
         );
 
         assertThatThrownBy(() -> service.loginWithGoogle(
-                new GoogleAuthRequest("code", "Asia/Ho_Chi_Minh", "vi", "Web"), "127.0.0.1"
+                new GoogleAuthRequest("code", null, "Asia/Ho_Chi_Minh", "vi", "Web"), "127.0.0.1"
         )).isInstanceOf(ResourceNotFoundException.class);
     }
 
@@ -174,7 +174,7 @@ class GoogleAuthFlowTest {
         );
 
         AuthResult result = service.loginWithGoogle(
-                new GoogleAuthRequest("code", "Asia/Ho_Chi_Minh", "vi", "Web"), "127.0.0.1"
+                new GoogleAuthRequest("code", null, "Asia/Ho_Chi_Minh", "vi", "Web"), "127.0.0.1"
         );
 
         assertThat(result.userId()).isEqualTo(fixedUserId);
@@ -221,7 +221,7 @@ class GoogleAuthFlowTest {
         );
 
         AuthResult result = service.loginWithGoogle(
-                new GoogleAuthRequest("code", "Asia/Ho_Chi_Minh", "vi", "Web"), "127.0.0.1"
+                new GoogleAuthRequest("code", null, "Asia/Ho_Chi_Minh", "vi", "Web"), "127.0.0.1"
         );
 
         assertThat(result.userId()).isEqualTo(fixedUserId);
@@ -255,6 +255,87 @@ class GoogleAuthFlowTest {
         );
 
         assertThatThrownBy(() -> service.login("googleuser@example.com", "any-password", "Web", "127.0.0.1"))
+                .isInstanceOf(IdentityService.InvalidCredentialsException.class);
+    }
+
+    private MylogProperties enabledProps() {
+        return new MylogProperties(
+                "all",
+                new MylogProperties.Web(List.of("http://localhost:3000")),
+                new MylogProperties.OpenApi(false),
+                new MylogProperties.Identity(true, new MylogProperties.Identity.OAuth(
+                        new MylogProperties.Identity.OAuth.Google(true, "cid", "sec")
+                ))
+        );
+    }
+
+    private IdentityService serviceWith(GoogleOAuthClient client, MylogProperties props) {
+        UserProfileUseCase fakeProfiles = new UserProfileUseCase() {
+            @Override public void validateRegistrationPreferences(String timezone, String locale) {}
+            @Override public void createDefault(UUID userId, String timezone, String locale, String termsVersion, String privacyVersion, Instant now) {}
+            @Override public ProfileView get(UUID userId) { return null; }
+            @Override public ProfileView update(UUID userId, String displayName, String penName, List<String> onboardingGoals, String timezone, String locale, String mascot, long expectedVersion) { return null; }
+            @Override public ProfileView completeOnboarding(UUID userId, long expectedVersion) { return null; }
+            @Override public void decideConsent(UUID userId, String type, String documentVersion, boolean granted) {}
+            @Override public List<ConsentView> consents(UUID userId) { return List.of(); }
+            @Override public boolean isConsentGranted(UUID userId, String type) { return false; }
+        };
+        GoogleAuthProvisioningService provisioningService = new GoogleAuthProvisioningService(
+                store, cipher, () -> fixedUserId, fakeProfiles, (u, s) -> "jwt-access-token"
+        );
+        return new IdentityService(
+                store, cipher, (u, s) -> "jwt", null, null, () -> fixedUserId, Clock.fixed(now, ZoneOffset.UTC),
+                new SecureRandom(), client, provisioningService, props, null, null
+        );
+    }
+
+    @Test
+    @DisplayName("Mobile: idToken được xác minh trực tiếp, không đổi code")
+    void shouldLoginWithIdTokenFromMobile() {
+        MylogProperties props = enabledProps();
+        String[] verified = {null};
+        GoogleOAuthClient mockClient = new GoogleOAuthClient(props) {
+            @Override public GoogleTokenPayload exchangeCode(String code) {
+                throw new AssertionError("code exchange must not run for an idToken request");
+            }
+            @Override public GoogleTokenPayload verifyIdToken(String idToken) {
+                verified[0] = idToken;
+                return new GoogleTokenPayload("google-sub-mobile", "mobile@example.com", true, "Mobile User");
+            }
+        };
+
+        AuthResult result = serviceWith(mockClient, props).loginWithGoogle(
+                new GoogleAuthRequest(null, "synthetic-id-token", "Asia/Ho_Chi_Minh", "vi", "MyLog Mobile"), "127.0.0.1"
+        );
+
+        assertThat(verified[0]).isEqualTo("synthetic-id-token");
+        assertThat(result.userId()).isEqualTo(fixedUserId);
+        assertThat(store.createdProviderUserId).isEqualTo("google-sub-mobile");
+    }
+
+    @Test
+    @DisplayName("Gửi cả code và idToken, hoặc thiếu cả hai: 400")
+    void shouldRequireExactlyOneGoogleCredential() {
+        MylogProperties props = enabledProps();
+        GoogleOAuthClient mockClient = new GoogleOAuthClient(props) {
+            @Override public GoogleTokenPayload exchangeCode(String code) { throw new AssertionError("not called"); }
+            @Override public GoogleTokenPayload verifyIdToken(String idToken) { throw new AssertionError("not called"); }
+        };
+        IdentityService service = serviceWith(mockClient, props);
+
+        assertThatThrownBy(() -> service.loginWithGoogle(
+                new GoogleAuthRequest("code", "synthetic-id-token", null, null, null), "127.0.0.1"
+        )).isInstanceOf(com.mylog.platform.web.InvalidRequestException.class);
+        assertThatThrownBy(() -> service.loginWithGoogle(
+                new GoogleAuthRequest(null, " ", null, null, null), "127.0.0.1"
+        )).isInstanceOf(com.mylog.platform.web.InvalidRequestException.class);
+    }
+
+    @Test
+    @DisplayName("idToken không phải JWT hợp lệ: 401, không gọi mạng")
+    void shouldRejectMalformedIdToken() {
+        GoogleOAuthClient client = new GoogleOAuthClient(enabledProps());
+        assertThatThrownBy(() -> client.verifyIdToken("not-a-jwt"))
                 .isInstanceOf(IdentityService.InvalidCredentialsException.class);
     }
 }
