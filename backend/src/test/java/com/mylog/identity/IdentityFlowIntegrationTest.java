@@ -155,7 +155,25 @@ class IdentityFlowIntegrationTest {
 
         mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + access))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.locale").value("vi"))
-                .andExpect(jsonPath("$.email").value(email));
+                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.isAdmin").value(false))
+                .andExpect(jsonPath("$.adminPermissions").isEmpty());
+        UUID registeredId = UUID.fromString(mapper.readTree(body).get("userId").asText());
+        jdbc.update("INSERT INTO user_roles(user_id,role_id,assigned_at) SELECT ?,id,CURRENT_TIMESTAMP FROM roles WHERE code='SUPPORT_AGENT'",
+                registeredId);
+        mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + access))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.isAdmin").value(true))
+                .andExpect(jsonPath("$.adminPermissions.length()").value(3))
+                .andExpect(jsonPath("$.adminPermissions[0]").value("feedback:manage"))
+                .andExpect(jsonPath("$.adminPermissions[1]").value("feedback:read"))
+                .andExpect(jsonPath("$.adminPermissions[2]").value("users:read-metadata"));
+        jdbc.update("DELETE FROM user_roles WHERE user_id=? AND role_id IN (SELECT id FROM roles WHERE code<>'USER')", registeredId);
+        jdbc.update("INSERT INTO user_roles(user_id,role_id,assigned_at) SELECT ?,id,CURRENT_TIMESTAMP FROM roles WHERE code='SAFETY_ADMIN'",
+                registeredId);
+        mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + access))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.isAdmin").value(false))
+                .andExpect(jsonPath("$.adminPermissions[0]").value("safety:manage"));
+        jdbc.update("DELETE FROM user_roles WHERE user_id=? AND role_id IN (SELECT id FROM roles WHERE code<>'USER')", registeredId);
         mvc.perform(patch("/api/v1/me").header("Authorization", "Bearer " + access)
                         .header("If-Match", "\"0\"").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"displayName\":\"Test User\",\"onboardingGoals\":[\"REFLECTION\"]}"))

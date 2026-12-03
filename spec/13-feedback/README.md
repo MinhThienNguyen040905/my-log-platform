@@ -1,24 +1,29 @@
 # 13 — Phản hồi
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
+>
+> **Trạng thái spec:** điền từ code ngày 2026-12-01, **chờ xác nhận**.
 
-> **Trạng thái spec:** điền từ code ngày 2026-11-25, **chờ xác nhận**.
-
-Người dùng gửi góp ý, báo lỗi hoặc đề xuất; nhân viên hỗ trợ xem, phân công và xử lý.
+Người dùng gửi phản hồi; quản trị xem và xử lý.
 
 - **Module backend:** `com.mylog.feedback`
-- **API gốc:** `/api/v1/feedback`, `/api/v1/admin/feedback`
-- **Web:** [`features/feedback`](../../front-end/my-app-web/features/feedback), [`features/admin/components/AdminFeedbackTable.tsx`](../../front-end/my-app-web/features/admin/components/AdminFeedbackTable.tsx)
-- **Mobile:** [`src/features/feedback`](../../front-end/my-app-mobile/src/features/feedback) (UC-21)
+- **API gốc:** `/api/v1/feedback` (người dùng), `/api/v1/admin/feedback` (quản trị)
+- **Web:** [`features/feedback`](../../front-end/my-app-web/features/feedback) (`UserFeedbackCard`, tab "Góp ý" trong Cài đặt); [`AdminFeedbackTable`](../../front-end/my-app-web/features/admin/components/AdminFeedbackTable.tsx) (tab "Góp Ý Người Dùng" ở `/admin`)
+- **Mobile:** [`src/features/feedback`](../../front-end/my-app-mobile/src/features/feedback) (UC-21, màn Cài đặt)
 - **Migration:** `V14` (trong [`db/migration`](../../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** —
 
 ## 1. Mục tiêu và phạm vi
 
-Thu thập ý kiến của người dùng để cải thiện sản phẩm, đồng thời bảo vệ nội dung phản hồi như dữ liệu nhạy cảm.
-
-- **Trong phạm vi:** gửi phản hồi theo loại (`BUG`, `IDEA`, `OTHER`), xem lại phản hồi của mình và trạng thái xử lý; nhân viên xem hàng đợi, đổi trạng thái, phân công người xử lý.
-- **Ngoài phạm vi (hiện tại):** phản hồi gắn với một mục cụ thể (một phản chiếu AI, một bài kiến thức, một gợi ý); đánh giá hữu ích / không hữu ích; trả lời người dùng. Phản hồi về kiểu suy nghĩ thuộc [06-thinking-patterns](../06-thinking-patterns.md).
+- **Mục tiêu:** người dùng báo lỗi hoặc đề xuất cải tiến sản phẩm; đội hỗ trợ có hàng đợi để phân loại và xử lý.
+- **Trong phạm vi:**
+  - Người dùng: gửi góp ý theo loại `BUG`/`IDEA`/`OTHER`, xem lại góp ý của mình và trạng thái.
+  - Quản trị: xem danh sách theo trạng thái, đổi trạng thái, giao người phụ trách.
+  - Ghi audit mỗi lần quản trị đọc hoặc sửa.
+- **Ngoài phạm vi:**
+  - Đánh giá từng gợi ý hoặc phân tích AI (like/dislike); catalog UC-21 có nhắc nhưng chưa làm (quyết định 2026-12-02: giữ phạm vi góp ý sản phẩm chung).
+  - Trả lời người dùng hoặc gửi thông báo.
+  - Đính kèm tệp.
 
 ## 2. Use case
 
@@ -27,58 +32,61 @@ Thu thập ý kiến của người dùng để cải thiện sản phẩm, đ�
 
 ## 3. Business rule và phân quyền
 
-- Người dùng chỉ xem được phản hồi của mình; phản hồi của người khác → `404`.
-- Quyền quản trị:
-
-  | Quyền | Vai trò có quyền (V14) | Cho phép |
-  |---|---|---|
-  | `feedback:read` | `SYSTEM_ADMIN`, `SUPPORT_AGENT` | Xem danh sách và chi tiết, kể cả nội dung |
-  | `feedback:manage` | `SYSTEM_ADMIN`, `SUPPORT_AGENT` | Đổi trạng thái, phân công |
-
-- Mỗi lần nhân viên đọc một phản hồi (kể cả trong danh sách) ghi một audit `FEEDBACK_READ`; mỗi lần cập nhật ghi `FEEDBACK_UPDATED`.
-- Chỉ phân công được cho tài khoản `ACTIVE` có vai trò `SUPPORT_AGENT` hoặc `SYSTEM_ADMIN` còn hiệu lực.
-- Mỗi người dùng gửi tối đa **10 góp ý / giờ** (`checkWriteQuota` hành động `feedback`); quá thì `429`.
-- Phản hồi bị xóa tự động **180 ngày** sau khi tạo, bất kể trạng thái (`JpaFeedbackStore.java:34`, job chạy mỗi 24 giờ).
+- Người dùng đã đăng nhập gửi và xem góp ý **của chính mình**. Xem góp ý của người khác trả `404`.
+- Quyền quản trị (seed ở `V14` cho vai trò `SYSTEM_ADMIN` và `SUPPORT_AGENT`):
+  - `feedback:read`: xem danh sách và chi tiết.
+  - `feedback:manage`: đổi trạng thái và người phụ trách.
+- Người phụ trách phải là tài khoản `ACTIVE` có vai trò `SUPPORT_AGENT` hoặc `SYSTEM_ADMIN` còn hiệu lực.
+- Mỗi người dùng gửi tối đa **10 góp ý / giờ** (`checkWriteQuota` hành động `feedback`, quyết định 2026-12-02); quá thì `429`.
+- Góp ý tự xóa sau 180 ngày kể từ lúc gửi.
+- Chi tiết ở từng UC.
 
 ## 4. API contract
 
-| Method | Path | Quyền | Request | Response | Lỗi chính |
-|---|---|---|---|---|---|
-| POST | `/feedback` | người dùng | `{category, message}` | `202 {id}` | 400 |
-| GET | `/feedback?limit=` | người dùng | `limit` mặc định 20, tối đa 50 | `200 [FeedbackResponse]` mới nhất trước | 401 |
-| GET | `/feedback/{id}` | người dùng | — | `200 FeedbackResponse` | 404 |
-| GET | `/admin/feedback?status=&limit=` | `feedback:read` | `status` tùy chọn, `limit` 1–50 (mặc định 50) | `200 [FeedbackResponse]` mới nhất trước | 400, 403 |
-| GET | `/admin/feedback/{id}` | `feedback:read` | — | `200 FeedbackResponse` | 403, 404 |
-| PATCH | `/admin/feedback/{id}` | `feedback:manage` | header `If-Match: <version>`, `{status, assignedTo?}` | `200 FeedbackResponse` | 400, 403, 404, 409 |
+| Method | Path | Request | Response | Lỗi |
+|---|---|---|---|---|
+| POST | `/api/v1/feedback` | `{category: "BUG"\|"IDEA"\|"OTHER", message}` | `202` `{id}` | 400 loại sai, nội dung rỗng hoặc > 4000 ký tự; 429 quá 10 lần/giờ |
+| GET | `/api/v1/feedback?limit=20` | — | `FeedbackResponse[]` mới nhất trước, tối đa 50 | — |
+| GET | `/api/v1/feedback/{id}` | — | `FeedbackResponse` | 404 không tồn tại hoặc của người khác |
+| GET | `/api/v1/admin/feedback?status&limit=50` | — | `FeedbackResponse[]` mới nhất trước | 400 status sai hoặc limit ngoài 1–50; 403 thiếu `feedback:read` |
+| GET | `/api/v1/admin/feedback/{id}` | — | `FeedbackResponse` | 403; 404 |
+| PATCH | `/api/v1/admin/feedback/{id}` | header `If-Match: <version>`; `{status, assignedTo?}` | `FeedbackResponse` | 400 status hoặc người phụ trách không hợp lệ; 403 thiếu `feedback:manage`; 409 version lệch |
 
-`FeedbackResponse` = `{id, userId, category, status, message, assignedTo, createdAt, updatedAt, resolvedAt, version}`. Đường dẫn tính từ `/api/v1`.
+`FeedbackResponse = {id, userId, category, status, message, assignedTo, createdAt, updatedAt, resolvedAt, version}`. Trạng thái: `OPEN` → `IN_PROGRESS` → `RESOLVED` / `CLOSED`. Backend không ràng buộc thứ tự chuyển.
 
 ## 5. Dữ liệu
 
-| Bảng | Vai trò | Migration |
-|---|---|---|
-| `feedback` | `category`, `status` (`OPEN`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`), nội dung mã hóa (`encrypted_message` + IV + wrapped key), `assigned_to`, `resolved_at`, `expires_at`, `row_version` | V14 |
-| `permissions`, `role_permissions` | Thêm `feedback:read`, `feedback:manage` | V14 |
-| `audit_logs` | `FEEDBACK_READ`, `FEEDBACK_UPDATED` | V2 |
+Bảng `feedback` (`V14`):
+
+- `user_id`: `ON DELETE CASCADE`.
+- `category`, `status`.
+- Nội dung mã hóa: `encrypted_message`, `message_iv`, `message_wrapped_key`, `message_key_version`.
+- `assigned_to`: `ON DELETE SET NULL`.
+- `created_at`, `updated_at`, `resolved_at` (đặt khi `RESOLVED`/`CLOSED`), `expires_at` (+180 ngày), `row_version`.
+- Index `(status, created_at DESC)` và `(expires_at)`.
+
+Quyền `feedback:read` / `feedback:manage` được seed trong `permissions` và `role_permissions`. Audit ghi vào `audit_logs` với `FEEDBACK_READ` / `FEEDBACK_UPDATED`.
 
 ## 6. Safety, quyền riêng tư và consent
 
-- Nội dung phản hồi được mã hóa khi lưu, nhưng nhân viên có `feedback:read` **đọc được bản rõ** kèm `userId`. Việc đọc được ghi audit.
-- Phản hồi có trong file export ([UC-22](../12-export-deletion/UC-22-export-data.md)), bị xóa khi "bắt đầu lại" và khi xóa tài khoản.
-- Không có sàng lọc safety cho nội dung phản hồi: người dùng có thể viết nội dung nguy cơ vào đây mà không nhận được hướng dẫn an toàn.
-- Không cần consent riêng.
+- Nội dung góp ý có thể chứa thông tin nhạy cảm:
+  - Mã hóa phong bì (`feedback.message`).
+  - Web nhắc "Đừng dán nội dung nhật ký riêng tư vào đây".
+- Quản trị đọc được nội dung đã giải mã. Mỗi lần đọc (kể cả từng dòng trong danh sách) đều ghi `FEEDBACK_READ` vào audit.
+- Góp ý nằm trong bản xuất dữ liệu (UC-22) và bị xóa cùng tài khoản (UC-23).
+- Không cần consent riêng. Nội dung góp ý không đi qua sàng lọc safety và không gửi tới AI.
 
 ## 7. Trạng thái triển khai
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đã kiểm chứng | `M7IntegrationTest.feedbackEncryptedAndAdminReadRequiresPermission` (qua HTTP) |
-| Web | xong | Tab "Phản hồi" trong cài đặt; bảng phản hồi trong trang admin. Chưa có Playwright |
+| Backend | đã kiểm chứng | `M7IntegrationTest.feedbackEncryptedAndAdminReadRequiresPermission` |
+| Web | đã kiểm chứng | Playwright (API mock) `selfcare-and-missing-features.spec.ts`: KT-04 gửi góp ý; KT-04/06/07 và test `SUPPORT_AGENT` cho tab góp ý trong admin |
 | Mobile | đang làm | UC-21 trong màn Cài đặt (chưa gọi API thật); UC-26 chỉ dành cho quản trị web |
 
 ## 8. Câu hỏi mở
 
-1. Catalog mô tả UC-21 là phản hồi **về một mục cụ thể** (phản chiếu AI, nội dung, gợi ý) và đánh giá hữu ích hay không. Code chỉ có phản hồi chung theo loại. Giữ phạm vi hiện tại hay mở rộng?
-2. ~~Gửi phản hồi không có quota.~~ Đã chốt 2026-12-02: tối đa 10 góp ý / người dùng / giờ, quá thì `429` (xem [UC-21](UC-21-send-feedback.md)).
-3. Người dùng có thể viết nội dung nguy cơ vào phản hồi. Có cần chạy safety screening không?
-4. Có chấp nhận việc nhân viên hỗ trợ đọc được nội dung phản hồi kèm `userId` không?
+- ~~Có cần chặn spam khi gửi góp ý không?~~ Đã chốt 2026-12-02: tối đa 10 góp ý / người dùng / giờ (xem [UC-21](UC-21-send-feedback.md)).
+- Người dùng có thể viết nội dung nguy cơ vào góp ý. Có cần chạy safety screening không?
+- Có chấp nhận việc nhân viên hỗ trợ đọc được nội dung góp ý kèm `userId` không?
+- Xem thêm câu hỏi ở từng UC.

@@ -8,6 +8,8 @@ export type Profile = {
   onboardingCompletedAt: string | null;
   version: number;
   isAdmin?: boolean;
+  /** Admin permissions the user holds; drives which parts of /admin are shown (spec 14-admin §3). */
+  adminPermissions?: string[];
   canChangePassword?: boolean;
   /** Insight-page mascot: sprout | cat | coffee | console | off. */
   mascot?: string;

@@ -29,7 +29,8 @@ const REASON_CODES = [
   { value: 'OUTDATED_CONTENT', label: 'Nội dung đã cũ (OUTDATED_CONTENT)' },
 ] as const;
 
-export function AdminKnowledgePanel() {
+/** `canWrite` holds `knowledge:write` (create, edit, submit); `canReview` holds `knowledge:review` (approve, reject, archive). */
+export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean; canReview: boolean }) {
   // Lookup existing item/version
   const [lookupItemId, setLookupItemId] = useState('');
   const [lookupVersion, setLookupVersion] = useState<number>(1);
@@ -131,6 +132,7 @@ export function AdminKnowledgePanel() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Cột trái: Tạo mục kiến thức mới */}
+      {canWrite && (
       <form
         onSubmit={(e) => void handleCreateItem(e)}
         aria-label="Tạo mục kiến thức mới"
@@ -262,6 +264,7 @@ export function AdminKnowledgePanel() {
           {busy ? 'Đang xử lý...' : 'Tạo bản nháp kiến thức'}
         </button>
       </form>
+      )}
 
       {/* Cột phải: Tra cứu & Quy trình duyệt phiên bản */}
       <div className="lg:col-span-6 flex flex-col gap-4">
@@ -366,6 +369,7 @@ export function AdminKnowledgePanel() {
             </label>
 
             {/* Nhóm nút chỉnh sửa Draft / tạo Version mới */}
+            {canWrite && (
             <div className="flex flex-wrap items-center gap-2">
               {current.status === 'DRAFT' && (
                 <>
@@ -422,9 +426,10 @@ export function AdminKnowledgePanel() {
                 + Tạo Version Mới
               </button>
             </div>
+            )}
 
             {/* Nhóm nút Duyệt / Từ chối / Lưu trữ */}
-            {(current.status === 'IN_REVIEW' || current.status === 'APPROVED') && (
+            {canReview && (current.status === 'IN_REVIEW' || current.status === 'APPROVED') && (
               <div className="border-t border-black/15 pt-3 flex flex-col gap-2.5">
                 <label className="flex flex-col gap-1 font-space font-bold text-black">
                   <span>Mã lý do (dùng khi Từ chối hoặc Lưu trữ)</span>

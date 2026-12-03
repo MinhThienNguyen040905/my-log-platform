@@ -4,6 +4,7 @@ import com.mylog.identity.application.IdentityService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import com.mylog.platform.security.CurrentUserProvider;
 import com.mylog.platform.web.InvalidRequestException;
+import com.mylog.user.application.AdminAccess;
 import com.mylog.user.application.UserProfileUseCase;
 import com.mylog.user.application.query.ProfileView;
 import com.mylog.user.api.request.ConsentDecisionRequest;
@@ -40,18 +41,18 @@ public class UserController {
     }
 
     @GetMapping
-    public ResponseEntity<ProfileResponse> me() { return etag(profiles.get(user()), isAdmin()); }
+    public ResponseEntity<ProfileResponse> me() { return etag(profiles.get(user())); }
 
     @PatchMapping
     public ResponseEntity<ProfileResponse> update(@Valid @RequestBody UpdateProfileRequest request,
                                                                   @RequestHeader("If-Match") String ifMatch) {
         return etag(profiles.update(user(), request.displayName(), request.penName(), request.onboardingGoals(), request.timezone(),
-                request.locale(), request.mascot(), version(ifMatch)), isAdmin());
+                request.locale(), request.mascot(), version(ifMatch)));
     }
 
     @PostMapping("/onboarding:complete")
     public ResponseEntity<ProfileResponse> complete(@RequestHeader("If-Match") String ifMatch) {
-        return etag(profiles.completeOnboarding(user(), version(ifMatch)), isAdmin());
+        return etag(profiles.completeOnboarding(user(), version(ifMatch)));
     }
 
     @GetMapping("/consents")
@@ -109,20 +110,17 @@ public class UserController {
         try { return UUID.fromString(jwt.getClaimAsString("sid")); }
         catch (RuntimeException ignored) { return null; }
     }
-    private boolean isAdmin() {
-        return current.findCurrent()
-                .map(u -> u.authorities().stream().anyMatch(a ->
-                        a.equals("ROLE_SYSTEM_ADMIN")
-                        || a.equals("ROLE_SAFETY_ADMIN")
-                        || a.equals("ROLE_SUPPORT_AGENT")
-                        || a.equals("admin:dashboard")))
-                .orElse(false);
+    private List<String> adminPermissions() {
+        return current.findCurrent().map(u -> AdminAccess.adminPermissions(u.authorities())).orElse(List.of());
     }
     private static long version(String ifMatch) {
         try { return Long.parseLong(ifMatch.replace("\"", "")); }
         catch (NumberFormatException e) { throw new InvalidRequestException(); }
     }
-    private ResponseEntity<ProfileResponse> etag(ProfileView p, boolean isAdmin) {
-        return ResponseEntity.ok().eTag("\"" + p.version() + "\"").body(ProfileResponse.from(p, isAdmin, identity.hasPassword(user()), identity.exportEmail(user())));
+    private ResponseEntity<ProfileResponse> etag(ProfileView p) {
+        List<String> permissions = adminPermissions();
+        return ResponseEntity.ok().eTag("\"" + p.version() + "\"").body(ProfileResponse.from(p,
+                AdminAccess.canOpenConsole(permissions), permissions, identity.hasPassword(user()),
+                identity.exportEmail(user())));
     }
 }

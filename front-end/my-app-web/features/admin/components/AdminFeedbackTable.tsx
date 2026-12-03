@@ -13,7 +13,8 @@ import { useToast } from '@/providers/ToastProvider';
 
 const STATUS_OPTIONS = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const;
 
-export function AdminFeedbackTable({ userId }: { userId: string }) {
+/** `canManage` (holds `feedback:manage`) shows the update form; without it the detail is read-only. */
+export function AdminFeedbackTable({ userId, canManage }: { userId: string; canManage: boolean }) {
   const client = useQueryClient();
   const { showToast } = useToast();
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -130,6 +131,12 @@ export function AdminFeedbackTable({ userId }: { userId: string }) {
                       Đang tải danh sách góp ý...
                     </td>
                   </tr>
+                ) : feedbackQuery.isError ? (
+                  <tr>
+                    <td colSpan={5} role="alert" className="py-8 text-center text-red-700 font-bold">
+                      {feedbackQuery.error instanceof Error ? feedbackQuery.error.message : 'Không tải được danh sách góp ý.'}
+                    </td>
+                  </tr>
                 ) : items.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-8 text-center text-gray-500 font-bold">
@@ -188,6 +195,12 @@ export function AdminFeedbackTable({ userId }: { userId: string }) {
                 {selected.message}
               </div>
 
+              {!canManage ? (
+                <p className="font-space text-gray-600">
+                  Trạng thái: <span className="font-bold text-black">{selected.status}</span>. Bạn chỉ có quyền xem góp ý.
+                </p>
+              ) : (
+                <>
               <label className="flex flex-col gap-1 font-space font-bold text-black">
                 <span>Trạng thái mới</span>
                 <select
@@ -223,6 +236,8 @@ export function AdminFeedbackTable({ userId }: { userId: string }) {
               >
                 {updating ? 'Đang lưu...' : 'Lưu cập nhật'}
               </button>
+                </>
+              )}
             </form>
           )}
         </div>

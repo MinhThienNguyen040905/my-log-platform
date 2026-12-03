@@ -13,14 +13,32 @@ import {
 import { AdminJobItem } from '../api/types';
 import { retryAdminJob } from '../api/admin-api';
 import { useToast } from '@/providers/ToastProvider';
+import { ApiError } from '@/lib/api/client';
+
+/** Job statuses as the backend stores them (ai_jobs, V8). */
+const JOB_STATUSES = ['PENDING', 'RETRY_WAIT', 'PROCESSING', 'SUCCEEDED', 'FAILED', 'DEAD'] as const;
+
+/** Only a journal analysis that ran out of attempts because the provider was down can be retried by an admin. */
+function isRetryable(job: AdminJobItem): boolean {
+  return job.status === 'DEAD' && job.errorCode === 'PROVIDER_UNAVAILABLE' && job.type === 'JOURNAL_ANALYSIS';
+}
+
+function idleLabel(status: string): string {
+  if (status === 'PROCESSING') return 'Đang thực thi';
+  if (status === 'PENDING' || status === 'RETRY_WAIT') return 'Đang chờ';
+  if (status === 'SUCCEEDED') return 'Hoàn tất';
+  return 'Không thể thử lại';
+}
 
 interface AdminJobTableProps {
   jobs: AdminJobItem[];
   loading: boolean;
   onRefresh: () => void;
+  /** Holds `jobs:retry`. */
+  canRetry: boolean;
 }
 
-export function AdminJobTable({ jobs, loading, onRefresh }: AdminJobTableProps) {
+export function AdminJobTable({ jobs, loading, onRefresh, canRetry }: AdminJobTableProps) {
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
   const [retryingJobId, setRetryingJobId] = useState<string | null>(null);
@@ -40,12 +58,14 @@ export function AdminJobTable({ jobs, loading, onRefresh }: AdminJobTableProps) 
       } else {
         throw new Error('Retry failed');
       }
-    } catch {
+    } catch (error) {
+      const conflict = error instanceof ApiError && error.status === 409;
       showToast({
         title: 'Thao tác retry thất bại',
-        message: 'Hệ thống không thể tái kích hoạt tác vụ vào lúc này.',
+        message: conflict ? 'Job này hiện không thể thử lại.' : 'Hệ thống không thể tái kích hoạt tác vụ vào lúc này.',
         type: 'error',
       });
+      if (conflict) onRefresh();
     } finally {
       setRetryingJobId(null);
     }
@@ -62,25 +82,26 @@ export function AdminJobTable({ jobs, loading, onRefresh }: AdminJobTableProps) 
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'COMPLETED':
+      case 'SUCCEEDED':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-primary-container text-black font-space text-[11px] font-extrabold border border-black shadow-neo-xs">
             <CheckCircle2 className="w-3 h-3 stroke-[2.5]" />
-            COMPLETED
+            SUCCEEDED
           </span>
         );
       case 'FAILED':
+      case 'DEAD':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-rose-200 text-rose-900 font-space text-[11px] font-extrabold border border-black shadow-neo-xs">
             <AlertCircle className="w-3 h-3 stroke-[2.5]" />
-            FAILED
+            {status}
           </span>
         );
-      case 'RUNNING':
+      case 'PROCESSING':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-amber-200 text-black font-space text-[11px] font-extrabold border border-black shadow-neo-xs">
             <Loader2 className="w-3 h-3 animate-spin stroke-[2.5]" />
-            RUNNING
+            PROCESSING
           </span>
         );
       default:
@@ -98,8 +119,8 @@ export function AdminJobTable({ jobs, loading, onRefresh }: AdminJobTableProps) 
       {/* Controls Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border-2 border-black shadow-neo-sm">
         {/* Status Filters */}
-        <div className="flex items-center gap-1.5 p-1 bg-paper-warm/50 rounded-xl border border-black">
-          {['ALL', 'FAILED', 'RUNNING', 'COMPLETED', 'PENDING'].map(st => (
+        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-paper-warm/50 rounded-xl border border-black">
+          {['ALL', ...JOB_STATUSES].map(st => (
             <button
               key={st}
               type="button"
@@ -172,7 +193,7 @@ export function AdminJobTable({ jobs, loading, onRefresh }: AdminJobTableProps) 
               ) : (
                 filteredJobs.map(job => {
                   const isRetrying = retryingJobId === job.id;
-                  const isFailed = job.status === 'FAILED';
+                  const showRetry = canRetry && isRetryable(job);
                   return (
                     <tr key={job.id} className="hover:bg-paper-warm/30 transition-colors">
                       {/* Job & User ID */}
@@ -225,7 +246,7 @@ export function AdminJobTable({ jobs, loading, onRefresh }: AdminJobTableProps) 
 
                       {/* Action */}
                       <td className="py-3.5 px-4 text-right">
-                        {isFailed ? (
+                        {showRetry ? (
                           <button
                             type="button"
                             onClick={() => handleRetry(job.id)}
@@ -242,7 +263,7 @@ export function AdminJobTable({ jobs, loading, onRefresh }: AdminJobTableProps) 
                           </button>
                         ) : (
                           <span className="text-gray-400 font-sans text-xs italic">
-                            {job.status === 'RUNNING' ? 'Đang thực thi' : 'Hoàn tất'}
+                            {idleLabel(job.status)}
                           </span>
                         )}
                       </td>
