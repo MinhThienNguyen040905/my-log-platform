@@ -6,6 +6,8 @@ import { AppText } from '@/components/ui';
 import { Palette, Spacing } from '@/constants/theme';
 import { tapFeedback } from '@/lib/haptics';
 import { useAmbientPlayer } from '@/features/calming/ambient-player';
+import { AMBIENT_TRACKS } from '@/features/calming/ambient-script';
+import { AmbientChip, suggestedTrack } from '@/features/calming/ambient-suggestion';
 import { useBreathingTimer } from '@/features/calming/breathing';
 import { CalmingSheet, VENT_PROMPT_TEXT, type CalmingTab } from '@/features/calming/calming-sheet';
 import type { RichEditorController } from '@/features/journal/rich-editor.types';
@@ -19,6 +21,8 @@ type Options = {
   controllerRef: RefObject<RichEditorController | null>;
   getDraft: () => { title: string; text: string };
   moodCode: string | null;
+  /** Tâm trạng người dùng vừa chọn trong lần mở editor này (không tính giá trị có sẵn của bài), để gợi ý âm thanh như web. */
+  pickedMood: string | null;
   onApplyTitle: (title: string) => void;
   timezone: string;
 };
@@ -31,7 +35,8 @@ function todayIn(timezone: string) {
  * Trợ lý tự vấn + công cụ dịu cho editor (spec UC-07 mục 7, 10-companion). Trả về nút cho thanh trên cùng
  * và các pop-up; âm thanh dịu và hội thoại chỉ sống khi editor còn mở.
  */
-export function useEditorAssist({ controllerRef, getDraft, moodCode, onApplyTitle, timezone }: Options) {
+export function useEditorAssist({ controllerRef, getDraft, moodCode, pickedMood, onApplyTitle, timezone }: Options) {
+  const [dismissedMood, setDismissedMood] = useState<string | null>(null);
   const [companionOpen, setCompanionOpen] = useState(false);
   const [calmingOpen, setCalmingOpen] = useState(false);
   const [calmingTab, setCalmingTab] = useState<CalmingTab>('BREATHING');
@@ -81,6 +86,13 @@ export function useEditorAssist({ controllerRef, getDraft, moodCode, onApplyTitl
   };
 
   const fab = <AssistFab onAsk={() => setCompanionOpen(true)} onTools={() => openTools(calmingTab)} />;
+  // Gợi ý âm thanh theo tâm trạng vừa chọn; đang phát thì hiện thanh để dừng nhanh mà không cần mở Công cụ dịu.
+  const suggestion = pickedMood && pickedMood !== dismissedMood ? suggestedTrack(pickedMood, player.playing) : null;
+  const nowPlaying = player.playing ? AMBIENT_TRACKS.find((track) => track.id === player.playing) ?? null : null;
+  const ambientChip = calmingOpen ? null
+    : nowPlaying ? <AmbientChip track={nowPlaying} playing onPress={player.stop} onDismiss={player.stop} />
+      : suggestion ? <AmbientChip track={suggestion} playing={false} onPress={() => player.play(suggestion.id)}
+        onDismiss={() => setDismissedMood(pickedMood)} /> : null;
   const overlays = <>
     {player.host}
     <CompanionSheet visible={companionOpen} companion={companion} moodCode={moodCode} onClose={() => setCompanionOpen(false)}
@@ -90,7 +102,7 @@ export function useEditorAssist({ controllerRef, getDraft, moodCode, onApplyTitl
       breathing={breathing} player={player} onVent={() => insert(VENT_PROMPT_TEXT, 'plain')} />
     <SafetySupportModal visible={safetyOpen} onClose={() => setSafetyOpen(false)} onGoHome={() => router.replace('/journal')} />
   </>;
-  return { fab, overlays };
+  return { fab, overlays, ambientChip };
 }
 
 /** Chiều cao thanh định dạng TipTap ở cuối editor native (web không có thanh này). */

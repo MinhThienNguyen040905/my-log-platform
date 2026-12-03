@@ -9,6 +9,19 @@
 | 4: nhật ký | Danh sách cursor, chi tiết, editor văn bản, bản nháp theo user, CRUD, yêu thích, tạo/gắn/bỏ nhãn | API smoke CRUD/ETag/tag; UI Playwright tạo, yêu thích và xóa; Android/web bundle | Chưa có rich text, ảnh; chưa thử mất mạng/xung đột trên native; chưa kiểm tra đồng bộ trực tiếp web ↔ mobile |
 | 5: mở rộng | Dashboard, lịch sử lọc theo ngày, insight/report và chi tiết report, self-care mục tiêu/thói quen, quyền đồng ý, quản lý phiên và xuất CSV/PDF | API smoke cho endpoint đọc và export CSV; UI Playwright mở các màn hình, tạo mục tiêu/thói quen và yêu cầu bản CSV | Yêu cầu xóa tài khoản, email link, kiểm chứng chia sẻ tệp native còn mở; insight/report chỉ hiển thị dữ liệu backend đã có |
 
+## Tổng quan như web, xuất báo cáo, gợi ý nghe — 2026-12-03
+
+- Tab Tổng quan (spec UC-15):
+  - Thẻ "Trung bình 30 ngày qua" cho tâm trạng, stress, năng lượng, giấc ngủ, có so với 30 ngày trước.
+  - Biểu đồ "Xu hướng" tâm trạng/stress (`react-native-svg`), có trung bình 7 ngày.
+  - Sắc thái tính theo % số bài đã phân tích; thẻ "Chủ đề nổi bật".
+  - Hộp "Cần sự trợ giúp khẩn cấp?" mở màn hỗ trợ an toàn có sẵn.
+- Chi tiết bản nhìn lại: "Tải CSV" (cùng cột với web) và "Lưu PDF" (`expo-print`). Tệp tạo trong cache, mở bảng chia sẻ, xóa sau khi chia sẻ.
+- Editor (spec UC-07): chip "Gợi ý nghe" theo tâm trạng vừa chọn, như `AmbientSuggestionChip` của web.
+- `AppButton`: nhãn giãn hết bề ngang nút. Trước đó Android cắt "Tải CSV" thành "Tải" sau khi quay lại từ bảng chia sẻ.
+- Thêm `expo-print` (cần development build mới).
+- Kiểm tra: `tsc`, `expo lint`; Android emulator với backend local. **Chưa** chạy trên iOS. Nội dung PDF chỉ được kiểm tra ở mức tệp hợp lệ (1 trang, font Roboto), chưa mở xem từng phần.
+
 ## Góc thấu hiểu đầy đủ như web — 2026-12-03
 
 - Tab Góc thấu hiểu viết lại theo trang Insight của web (`src/features/insights`):

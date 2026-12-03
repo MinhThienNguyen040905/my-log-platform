@@ -1,14 +1,19 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppText, PaperCard, Screen, ScreenHeader, SegmentedControl, Skeleton, StatusView, TAB_EDGES } from '@/components/ui';
-import { emotionInfo, moodInfo } from '@/constants/labels';
+import { AppButton, AppText, Chip, PaperCard, Screen, ScreenHeader, SegmentedControl, Skeleton, StatusView, TAB_EDGES } from '@/components/ui';
+import { emotionInfo, moodInfo, TOPICS } from '@/constants/labels';
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { MascotPanel } from '@/features/mascot/mascot-panel';
 import { CheckinCard } from '@/features/checkin/checkin-card';
 import { getDashboard, type Dashboard } from '@/features/overview/api';
-import { formatShortDay, parseLocalDate, toLocalDate } from '@/lib/date';
+import { MetricCard } from '@/features/overview/metric-card';
+import { denseDays, metricTrend, type MetricKey } from '@/features/overview/metric-trend';
+import { MoodStressChart, type TrendView } from '@/features/overview/mood-stress-chart';
+import { SafetySupportModal } from '@/features/safety/safety-support-modal';
+import { formatShortDay } from '@/lib/date';
 
 type Range = '7d' | '30d' | '90d';
 const RANGES: { value: Range; label: string }[] = [
@@ -22,28 +27,17 @@ function Stat({ value, label }: { value: number; label: string }) {
 }
 
 /** Thanh ngang có nhãn chữ và số; màu chỉ để phân biệt thêm. */
-function Bars({ items }: { items: { key: string; label: string; color: string; count: number }[] }) {
-  const max = Math.max(...items.map((item) => item.count), 1);
+function Bars({ items, unit = '' }: { items: { key: string; label: string; color: string; count: number }[]; unit?: string }) {
+  const max = unit === '%' ? 100 : Math.max(...items.map((item) => item.count), 1);
   return <View style={styles.bars}>{items.map((item) =>
-    <View key={item.key} style={styles.barRow} accessible accessibilityLabel={`${item.label}: ${item.count}`}>
+    <View key={item.key} style={styles.barRow} accessible accessibilityLabel={`${item.label}: ${item.count}${unit}`}>
       <AppText style={styles.barLabel} numberOfLines={1}>{item.label}</AppText>
       <View style={styles.barTrack}>
         <View style={[styles.barFill, { width: `${Math.max((item.count / max) * 100, 4)}%`, backgroundColor: item.color }]} />
       </View>
-      <AppText style={styles.barCount}>{item.count}</AppText>
+      <AppText style={[styles.barCount, unit ? styles.barPercent : null]}>{item.count}{unit}</AppText>
     </View>)}
   </View>;
-}
-
-/** Backend chỉ trả ngày có dữ liệu; dựng đủ từng ngày trong khoảng để trục thời gian đúng. */
-function denseDays(data: Dashboard): { date: string; journalCount: number }[] {
-  const counts = new Map(data.timeline.map((day) => [day.date, day.journalCount]));
-  const days: { date: string; journalCount: number }[] = [];
-  for (let date = parseLocalDate(data.from), end = parseLocalDate(data.to); date <= end; date.setDate(date.getDate() + 1)) {
-    const key = toLocalDate(date);
-    days.push({ date: key, journalCount: counts.get(key) ?? 0 });
-  }
-  return days;
 }
 
 /** Cột số trang theo ngày; với 90 ngày gộp theo tuần để cột không quá mảnh. */
@@ -76,19 +70,30 @@ export default function DashboardScreen() {
   const session = useProtectedProfile();
   const userId = session.profile?.userId;
   const [data, setData] = useState<Dashboard | null>(null);
+  /** 90 ngày, để so 30 ngày gần nhất với 30 ngày trước đó (như web). */
+  const [history, setHistory] = useState<Dashboard | null>(null);
   const [range, setRange] = useState<Range>('30d');
+  const [trendView, setTrendView] = useState<TrendView>('mood');
+  const [supportOpen, setSupportOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => { setError(null);
-    try { setData(await getDashboard(range)); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể tải tổng quan.'); }
+    try {
+      const [value, longer] = await Promise.all([getDashboard(range), range === '90d' ? null : getDashboard('90d')]);
+      setData(value); setHistory(longer ?? value);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể tải tổng quan.'); }
   }, [range]);
   useFocusEffect(useCallback(() => { if (userId) void load(); }, [userId, load]));
   const changeRange = (value: Range) => { setData(null); setRange(value); };
 
   const moods = (data?.topMoods ?? []).filter((item) => item.count > 0)
     .map((item) => { const info = moodInfo(item.code)!; return { key: item.code, label: info.label, color: info.color, count: item.count }; });
-  const tones = data?.topEmotions.filter((item) => item.count > 0)
-    .map((item) => { const info = emotionInfo(item.code); return { key: item.code, label: info.label, color: info.color, count: item.count }; }) ?? [];
+  // Như web: tỉ lệ % bài đã phân tích có sắc thái chính này (API chỉ đếm sắc thái chính, cộng lại bằng số bài).
+  const toneTotal = data?.topEmotions.reduce((sum, item) => sum + item.count, 0) ?? 0;
+  const tones = toneTotal ? data!.topEmotions.filter((item) => item.count > 0).map((item) => { const info = emotionInfo(item.code);
+    return { key: item.code, label: info.label, color: info.color, count: Math.round((item.count / toneTotal) * 100) }; }) : [];
+  const trend = (key: MetricKey) => history ? metricTrend(history.timeline, history.to, key)
+    : { current: null, previous: null, direction: null, good: null };
+  const score = (value: number) => (Math.round(value * 10) / 10).toString().replace('.', ',');
 
   return <Screen edges={TAB_EDGES}><View style={styles.stack}>
     <ScreenHeader eyebrow="TỔNG QUAN" title="Những ngày đã qua." />
@@ -106,22 +111,54 @@ export default function DashboardScreen() {
         <Stat value={data.currentJournalStreak} label="ngày liên tục" />
         <Stat value={data.longestJournalStreak} label="chuỗi dài nhất" />
       </View>
+      <View style={styles.section}>
+        <AppText variant="heading" accessibilityRole="header">Trung bình 30 ngày qua</AppText>
+        <View style={styles.metrics}>
+          <MetricCard label="Tâm trạng" icon="happy-outline" trend={trend('moodScore')} format={(v) => `${score(v)}/10`} />
+          <MetricCard label="Stress" icon="pulse-outline" trend={trend('stressScore')} format={(v) => `${score(v)}/10`} />
+          <MetricCard label="Năng lượng" icon="flash-outline" trend={trend('energyScore')} format={(v) => `${score(v)}/10`} />
+          <MetricCard label="Giấc ngủ" icon="moon-outline" trend={trend('sleepMinutes')} format={(v) => `${score(v / 60)} giờ`} />
+        </View>
+      </View>
+      <PaperCard style={styles.card}>
+        <AppText variant="heading" accessibilityRole="header">Xu hướng</AppText>
+        <SegmentedControl accessibilityLabel="Chuỗi hiển thị" value={trendView} onChange={setTrendView}
+          options={[{ value: 'mood', label: 'Tâm trạng' }, { value: 'stress', label: 'Stress' }, { value: 'both', label: 'Cả hai' }]} />
+        <MoodStressChart days={denseDays(data)} view={trendView} />
+      </PaperCard>
       {data.timeline.length ? <PaperCard style={styles.card}>
         <AppText variant="heading">Nhịp viết</AppText>
         <Timeline data={data} />
       </PaperCard> : null}
       <PaperCard style={styles.card}>
         <AppText variant="heading">Tâm trạng bạn chọn</AppText>
+        <AppText variant="caption">Cảm xúc bạn chọn khi viết mỗi bài (số bài).</AppText>
         {moods.length ? <Bars items={moods} />
           : <AppText variant="caption">Chọn tâm trạng khi viết, thông tin sẽ xuất hiện ở đây.</AppText>}
       </PaperCard>
       <PaperCard style={styles.card}>
         <AppText variant="heading">Sắc thái trong lời viết</AppText>
-        <AppText variant="caption">Sắc thái MyLog nhận ra trong bài đã phân tích; có thể khác tâm trạng bạn chọn.</AppText>
-        {tones.length ? <Bars items={tones} /> : <AppText variant="caption">Chưa có bài nào được phân tích sắc thái.</AppText>}
+        <AppText variant="caption">Sắc thái chính MyLog nhận ra trong lời viết của mỗi bài (% số bài đã phân tích), có thể khác cảm xúc bạn chọn.</AppText>
+        {tones.length ? <Bars items={tones} unit="%" /> : <AppText variant="caption">Chưa có bài nào được phân tích sắc thái.</AppText>}
+      </PaperCard>
+      <PaperCard style={styles.card}>
+        <AppText variant="heading">Chủ đề nổi bật</AppText>
+        {data.topTopics.length ? <View style={styles.chips}>{data.topTopics.map((item) =>
+          <Chip key={item.code} label={`${TOPICS[item.code] ?? item.code} · ${item.count}`}
+            accessibilityLabel={`${TOPICS[item.code] ?? item.code}: ${item.count} bài`} />)}</View>
+          : <AppText variant="caption">Chưa có chủ đề để hiển thị.</AppText>}
       </PaperCard>
     </> : null}
+    <View style={styles.support}>
+      <Ionicons name="heart-outline" size={22} color={Palette.danger} />
+      <View style={styles.flex}>
+        <AppText style={styles.bold}>Cần sự trợ giúp khẩn cấp?</AppText>
+        <AppText variant="caption">Xem các nguồn hỗ trợ đã được xác minh</AppText>
+      </View>
+      <AppButton title="Mở hỗ trợ" variant="secondary" style={styles.small} onPress={() => setSupportOpen(true)} />
+    </View>
     <AppText variant="caption">Các chỉ số mô tả dữ liệu đã ghi nhận; không dùng để chẩn đoán.</AppText>
+    <SafetySupportModal visible={supportOpen} onClose={() => setSupportOpen(false)} />
   </View></Screen>;
 }
 
@@ -139,6 +176,15 @@ const styles = StyleSheet.create({
   barTrack: { flex: 1, height: 14, borderRadius: 7, backgroundColor: Palette.surface, borderWidth: 1.5, borderColor: Palette.ink, overflow: 'hidden' },
   barFill: { height: '100%', borderRightWidth: 1.5, borderColor: Palette.ink },
   barCount: { width: 28, textAlign: 'right', fontWeight: '700', fontSize: 14 },
+  barPercent: { width: 44 },
+  section: { gap: Spacing.two },
+  metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  support: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.card,
+    borderWidth: 2, borderColor: '#F0A8A8', backgroundColor: '#FCEDEC' },
+  flex: { flex: 1 },
+  bold: { fontWeight: '800' },
+  small: { minHeight: 44, paddingHorizontal: Spacing.three - 4 },
   columns: { flexDirection: 'row', alignItems: 'flex-end', height: 96, gap: 2 },
   column: { flex: 1, height: '100%', justifyContent: 'flex-end' },
   columnFill: { backgroundColor: Palette.ink, borderTopLeftRadius: 3, borderTopRightRadius: 3, minHeight: 4 },
