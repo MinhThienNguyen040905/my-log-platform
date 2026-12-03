@@ -62,7 +62,7 @@ Theo `ExportSnapshot.java:44-77`: email tài khoản, hồ sơ, consent, phiên 
 ## 7. Giao diện web và mobile
 
 - **Web:** `features/export/components/AccountDataExport.tsx` trong tab "Dữ liệu" của cài đặt; tải file qua route `app/api/backend/export-download/route.ts`.
-- **Mobile:** `(app)/settings.tsx`, nút "CSV"/"PDF", làm mới trạng thái thủ công, nhập mật khẩu để tải; nhớ id export gần nhất theo user.
+- **Mobile:** `(app)/settings.tsx` (mở từ tab Tôi), API ở `src/features/user/export-api.ts`: nút "CSV"/"PDF", làm mới trạng thái thủ công, nhập mật khẩu để tải; nhớ id export gần nhất theo user.
 
 ## 8. Tiêu chí chấp nhận
 
@@ -82,7 +82,7 @@ Theo `ExportSnapshot.java:44-77`: email tài khoản, hồ sơ, consent, phiên 
 |---|---|---|
 | Backend | đã kiểm chứng | `M7IntegrationTest`; một phần chỉ test ở mức service |
 | Web | đang làm | Chưa xử lý tài khoản Google; chưa có Playwright |
-| Mobile | đang làm | Chưa xử lý tài khoản Google; chưa chạy trên thiết bị thật |
+| Mobile | đang làm | Tạo bản CSV có trong smoke API và Playwright trên Expo web. Chưa xử lý tài khoản Google; chưa kiểm chứng tải và chia sẻ tệp trên thiết bị thật |
 
 ## 10. Câu hỏi mở
 

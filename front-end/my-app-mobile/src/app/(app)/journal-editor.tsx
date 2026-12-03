@@ -16,7 +16,6 @@ import type { RichEditorController } from '@/features/journal/rich-editor.types'
 import { useEditorAssist } from '@/features/companion/editor-assist';
 import { MoodBattery } from '@/features/journal/mood-battery';
 import { TagPicker } from '@/features/journal/tag-picker';
-import { EmojiSheet } from '@/features/journal/emoji-sheet';
 import { needsSafetySupport } from '@/features/safety/api';
 
 function newKey() { return `mobile-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
@@ -40,7 +39,6 @@ export default function JournalEditorScreen() {
   const [tags, setTags] = useState<JournalTag[]>([]);
   /** Đổi khi nạp lại bài từ máy chủ để editor khởi tạo lại với nội dung mới. */
   const [editorKey, setEditorKey] = useState(0);
-  const [emojiOpen, setEmojiOpen] = useState(false);
   const skipSave = useRef(false);
   useEffect(() => { if (!userId) return; let active = true;
     void listTags().then((value) => { if (active) setTags(value); }).catch(() => {});
@@ -137,7 +135,7 @@ export default function JournalEditorScreen() {
       <AppButton title="Lưu nhật ký" loading={busy} disabled={conflict || !!blocker} onPress={() => void save()} style={styles.save} />
     </View>
     {assist.overlays}
-    <RichEditorArea key={editorKey} controllerRef={controllerRef} onOpenEmoji={() => setEmojiOpen(true)} initialContent={draft.doc ?? (draft.body ? textDocument(draft.body) : null)}
+    <RichEditorArea key={editorKey} controllerRef={controllerRef} initialContent={draft.doc ?? (draft.body ? textDocument(draft.body) : null)}
       placeholder="Hôm nay có điều gì bạn muốn nhớ?" editable={!blocker}
       onChange={(doc) => change({ doc, body: documentText(doc) })}
       header={<>
@@ -158,8 +156,6 @@ export default function JournalEditorScreen() {
       </>}
       footer={<AppText variant="caption" style={styles.count}>{draft.body.length.toLocaleString('vi-VN')} / 20.000 ký tự</AppText>} />
     {!blocker ? assist.fab : null}
-    <EmojiSheet visible={emojiOpen} onClose={() => setEmojiOpen(false)}
-      onPick={(emoji) => controllerRef.current?.insertText(emoji)} />
   </Screen>;
 }
 const styles = StyleSheet.create({

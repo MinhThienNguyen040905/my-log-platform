@@ -73,7 +73,7 @@ Thu thập ý kiến của người dùng để cải thiện sản phẩm, đ�
 |---|---|---|
 | Backend | đã kiểm chứng | `M7IntegrationTest.feedbackEncryptedAndAdminReadRequiresPermission` (qua HTTP) |
 | Web | xong | Tab "Phản hồi" trong cài đặt; bảng phản hồi trong trang admin. Chưa có Playwright |
-| Mobile | chưa làm | |
+| Mobile | chưa làm | UC-21 chưa có trên mobile; UC-26 chỉ dành cho quản trị web |
 
 ## 8. Câu hỏi mở
 

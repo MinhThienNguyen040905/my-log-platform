@@ -82,7 +82,7 @@ Giúp người dùng hiểu sự thay đổi của mình theo thời gian, dựa
 |---|---|---|
 | Backend | đã kiểm chứng | UC-15. Worker báo cáo và làm mới insight theo lịch mặc định **tắt** (`MYLOG_REPORTS_ENABLED`, `MYLOG_INSIGHTS_REFRESH_ENABLED`) |
 | Web | đã kiểm chứng | UC-15 |
-| Mobile | xong | UC-15: dashboard, insight, danh sách và chi tiết báo cáo |
+| Mobile | xong | UC-15: tab Tổng quan (số liệu, nhịp viết, cảm xúc, sắc thái, thẻ check-in, linh vật nói số liệu) và tab Góc thấu hiểu (báo cáo, góc nhìn, linh vật nói điều AI nhận ra, tự chăm sóc); chuỗi lửa ở tab Nhật ký. UC-19, UC-20 chưa làm |
 | UC-19, UC-20 | chưa làm | Chỉ có đề xuất |
 
 ## 8. Câu hỏi mở

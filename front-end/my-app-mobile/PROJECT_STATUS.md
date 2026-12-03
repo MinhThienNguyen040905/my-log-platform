@@ -9,6 +9,18 @@
 | 4: nhật ký | Danh sách cursor, chi tiết, editor văn bản, bản nháp theo user, CRUD, yêu thích, tạo/gắn/bỏ nhãn | API smoke CRUD/ETag/tag; UI Playwright tạo, yêu thích và xóa; Android/web bundle | Chưa có rich text, ảnh; chưa thử mất mạng/xung đột trên native; chưa kiểm tra đồng bộ trực tiếp web ↔ mobile |
 | 5: mở rộng | Dashboard, lịch sử lọc theo ngày, insight/report và chi tiết report, self-care mục tiêu/thói quen, quyền đồng ý, quản lý phiên và xuất CSV/PDF | API smoke cho endpoint đọc và export CSV; UI Playwright mở các màn hình, tạo mục tiêu/thói quen và yêu cầu bản CSV | Yêu cầu xóa tài khoản, email link, kiểm chứng chia sẻ tệp native còn mở; insight/report chỉ hiển thị dữ liệu backend đã có |
 
+## Đăng nhập Google — 2026-12-02
+
+- Nút "Tiếp tục với Google" ở màn đăng nhập (`src/features/auth/google-sign-in.ts`), dùng `@react-native-google-signin/google-signin`, gửi `idToken` tới `POST /auth/google` (spec UC-02). Thêm `expo-dev-client` và `app.config.js` (định danh app và URL scheme iOS lấy từ biến môi trường).
+- Cần development build; trong Expo Go và bản web nút tự ẩn, app không nạp module native nên không crash. Cách cấu hình: README, mục "Đăng nhập Google".
+- Kiểm tra: `tsc`, `expo lint`, `expo export --platform android`; backend `GoogleAuthFlowTest`. **Chưa** chạy trên development build vì chưa có OAuth client Android/iOS.
+
+## Chuỗi lửa và check-in — 2026-12-01
+
+- Huy hiệu chuỗi ngày viết (`src/features/overview/streak-badge.tsx`) ở tab Nhật ký; thẻ và pop-up check-in (`src/features/checkin`) ở tab Tổng quan, cùng danh mục hoạt động với web; thêm `@react-native-community/slider` (có trong Expo Go).
+- App mobile không còn bảng chọn emoji (bảng emoji chuyển sang `my-app-web`).
+- Kiểm tra: `tsc`, `expo lint`, `expo export --platform android`; Android emulator (huy hiệu, thẻ, pop-up, kiểm tra bắt buộc chọn cảm xúc). Chưa lưu check-in thật.
+
 ## Đợt sửa lỗi 2 (`spec/fix_ux_ui_mobile.md` mục 4) — 2026-12-01
 
 - Nút công cụ nổi (Hỏi AI / Công cụ dịu), thanh cảm xúc cao 22, nhãn chỉ hiện nhãn đã gắn + gợi ý không phân biệt dấu, bảng emoji, lọc ngày trong ô tìm kiếm, chi tiết bài không khung và không sửa nhãn, mục thu gọn "MyLog nhận ra trong bài này", linh vật hai tab khác nội dung, thứ tự tab Tổng quan · Nhật ký · Góc thấu hiểu · Tôi.

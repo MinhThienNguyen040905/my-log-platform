@@ -9,6 +9,7 @@ import { completeHabit, CreateHabitFromTemplateModal, type HabitTemplatePreset }
 import { SafetyModal } from './SafetyModal';
 import { AddTopicModal } from './AddTopicModal';
 import { InsertImageModal } from './InsertImageModal';
+import { EmojiPickerModal } from './EmojiPickerModal';
 import { CompanionPanel } from './companion/CompanionPanel';
 import { CalmingToolsPanel, type CalmingTab } from './calming-tools/CalmingToolsPanel';
 import { CalmingToolsStatusBar } from './calming-tools/CalmingToolsStatusBar';
@@ -71,6 +72,7 @@ function JournalEditorContent() {
   const [isCalmingPanelOpen, setIsCalmingPanelOpen] = React.useState(false);
   const [calmingTab, setCalmingTab] = React.useState<CalmingTab>('BREATHING');
   const [isImageModalOpen, setIsImageModalOpen] = React.useState(false);
+  const [isEmojiOpen, setIsEmojiOpen] = React.useState(false);
   const [habitTemplatePreset, setHabitTemplatePreset] = React.useState<HabitTemplatePreset | null>(null);
 
   // Phá vòng lặp phụ thuộc giữa hai hook: calmingTools cần biết khi nào báo cho companion (tool
@@ -454,6 +456,7 @@ function JournalEditorContent() {
               saveDisabled={!!editId && loadedEntryId !== editId}
               onSave={executeSave}
               onInsertImage={() => setIsImageModalOpen(true)}
+              onInsertEmoji={() => { setIsToolsOpen(false); setIsEmojiOpen(true); }}
               metricsButtonRef={metricsButtonRef}
               isMetricsOpen={showDetailedMetrics}
               onToggleMetrics={toggleMetricsPopover}
@@ -524,6 +527,13 @@ function JournalEditorContent() {
         onInsert={(url, assetId, caption) => {
           editorRef.current?.insertImage(url, assetId, caption);
         }}
+      />
+
+      {/* EMOJI PICKER — chèn tại con trỏ (insertContent tự focus lại trang viết) */}
+      <EmojiPickerModal
+        isOpen={isEmojiOpen}
+        onClose={() => setIsEmojiOpen(false)}
+        onPick={(emoji) => editorRef.current?.insertContent(emoji)}
       />
 
       {/* SAFETY CRISIS MODAL */}

@@ -60,7 +60,8 @@ test.describe('ambient music player', () => {
     // No separate music button on the rail; "Công cụ dịu" is lit while its panel is open.
     const rail = page.getByRole('complementary', { name: 'Công cụ trang viết' });
     await expect(rail.getByRole('button', { name: /nhạc nền/i })).toHaveCount(0);
-    await expect(rail.getByRole('button')).toHaveCount(5);
+    // Lưu, Chèn ảnh, Chèn emoji, Chỉ số, Trợ lý đồng hành, Công cụ dịu (spec UC-08 mục 7).
+    await expect(rail.getByRole('button')).toHaveCount(6);
     await expect(page.getByRole('button', { name: 'Công cụ dịu', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
     const pause = player(page).getByRole('button', { name: 'Tạm dừng' });
@@ -177,13 +178,13 @@ test.describe('ambient music player', () => {
     await expect(disc).toHaveCSS('animation-iteration-count', '1');
   });
 
-  test('AP-13: phone layout — no horizontal scroll, the drawer shows the five tools', async ({ page }) => {
+  test('AP-13: phone layout — no horizontal scroll, the drawer shows the six tools', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await openEditor(page).catch(() => { /* on phones the rail is a hidden drawer until opened */ });
     // On phones the tools live in a drawer opened by the floating wrench button.
     await page.getByRole('button', { name: 'Mở công cụ' }).click();
     const drawer = page.getByRole('complementary', { name: 'Công cụ trang viết' });
-    await expect(drawer.getByRole('button')).toHaveCount(6); // 5 tools + close
+    await expect(drawer.getByRole('button')).toHaveCount(7); // 6 tools + close
     await drawer.getByRole('button', { name: 'Công cụ dịu', exact: true }).click();
     await expect(drawer).toBeHidden(); // opening the panel closes the drawer
     await page.getByRole('tab', { name: 'Nhạc dịu' }).click();

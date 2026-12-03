@@ -9,7 +9,7 @@ Viết, lưu, tìm, sửa, xóa nhật ký; nhãn (tag); ảnh trong bài; gợi
 - **Module backend:** `com.mylog.journal`
 - **API gốc:** `/api/v1/journal-entries`, `/api/v1/journal-tags`, `/api/v1/journal-assets`, `/api/v1/journal-writing-suggestions`, `/api/v1/companion/title-suggestions`
 - **Web:** [`features/journal`](../../front-end/my-app-web/features/journal), [`features/calendar`](../../front-end/my-app-web/features/calendar), [`app/api/journal-entries`](../../front-end/my-app-web/app/api/journal-entries)
-- **Mobile:** [`src/features/journal`](../../front-end/my-app-mobile/src/features/journal)
+- **Mobile:** [`src/features/journal`](../../front-end/my-app-mobile/src/features/journal), màn hình `(app)/(tabs)/journal.tsx`, `(app)/journal-editor.tsx`, `(app)/journal-entry/[id].tsx`; trợ lý và công cụ dịu ở `src/features/companion`, `src/features/calming`
 - **Migration:** `V5`, `V20` (trong [`db/migration`](../../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** [`adr/0002-application-envelope-encryption.md`](../../backend/docs/adr/0002-application-envelope-encryption.md), [`adr/0006-cloudinary-image-storage.md`](../../backend/docs/adr/0006-cloudinary-image-storage.md)
 
@@ -95,7 +95,7 @@ Nhật ký là dữ liệu cốt lõi của mylog. Người dùng là chủ dữ
 |---|---|---|
 | Backend | đã kiểm chứng | `JournalCheckinIntegrationTest`, `JournalTagControllerTest`, `TipTapContentTest`, `ImageInspectionServiceTest`, `LocalFileAssetStorageTest`, `WritingSuggestionServiceTest` |
 | Web | xong | Editor TipTap, ảnh, nhãn, lịch, tìm kiếm, companion |
-| Mobile | đang làm | CRUD văn bản, yêu thích, nhãn, tìm kiếm, lịch sử; chưa có rich text và ảnh |
+| Mobile | đang làm | CRUD, yêu thích, nhãn (gắn trong editor), tìm kiếm, lịch trong tab Nhật ký, rich text TipTap (tentap), trợ lý và công cụ dịu (2026-12-01). Chưa có ảnh trong bài (UC-11); bài có ảnh hoặc `promptQuestion` chỉ xem trên mobile |
 
 ## 8. Câu hỏi mở
 
