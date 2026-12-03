@@ -1,0 +1,99 @@
+/* Ly cà phê bọt kem – Motion · 5 sắc thái (normal | happy | angry | sad | vsad)
+ * - Class dùng tiền tố cp-, biến CSS dùng tiền tố --cp-, nên không đụng style của project.
+ * - Chỉ animate transform/opacity (và biến @property); tự tắt khi prefers-reduced-motion.
+ * - Đổi sắc thái bằng thuộc tính data-mood trên <svg class="cup">.
+ */
+
+/* Motion tokens */
+.cup {
+  --cp-dur-micro: 150ms;
+  --cp-dur-state: 280ms;   /* đổi sắc thái */
+  --cp-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --cp-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --cp-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+  @property --cp-gx { syntax: '<length>'; inherits: true; initial-value: 0px; }
+  @property --cp-gy { syntax: '<length>'; inherits: true; initial-value: 0px; }
+  @property --cp-bob-a { syntax: '<length>'; inherits: true; initial-value: 0px; }
+  @property --cp-shk-a { syntax: '<angle>';  inherits: true; initial-value: 0deg; }
+  @property --cp-tip-a { syntax: '<angle>';  inherits: true; initial-value: 0deg; }
+  @property --cp-st-o  { syntax: '<number>'; inherits: true; initial-value: .6; }
+  @property --cp-st-r  { syntax: '<length>'; inherits: true; initial-value: -22px; }
+  .cup { display: block; width: 100%; height: auto; cursor: pointer; touch-action: manipulation;
+         --cp-bob-t: .7s; --cp-st-t: 3.6s; --cp-shk-t: .13s;
+         transition: --cp-bob-a var(--cp-dur-state) var(--cp-ease-in-out), --cp-shk-a var(--cp-dur-state) var(--cp-ease-in-out),
+                     --cp-tip-a var(--cp-dur-state) var(--cp-ease-in-out), --cp-st-o var(--cp-dur-state) var(--cp-ease-in-out), --cp-st-r var(--cp-dur-state) var(--cp-ease-in-out); }
+  .cp-pose, .cp-bob, .cp-shk, .cp-poke, .cp-foam-pose, .cp-foam, .cp-tip, .cp-tip-l, .cp-eye, .cp-steam, .cp-tear, .cp-vein, .cp-spark { transform-box: fill-box; }
+  .cp-pose, .cp-bob, .cp-shk, .cp-poke, .cp-foam-pose, .cp-foam, .cp-tip, .cp-tip-l { transform-origin: 50% 100%; }
+  .cp-eye, .cp-vein, .cp-spark, .cp-tear { transform-origin: 50% 50%; }
+
+  /* Lớp trạng thái (pose) và lớp phủ (opacity) */
+  .cp-pose, .cp-foam-pose, .cp-tip { transition: transform var(--cp-dur-state) var(--cp-ease-in-out); }
+  .cp-f, .cp-tint, .cp-vein, .cp-sparks, .cp-tears { opacity: 0; transition: opacity var(--cp-dur-state) var(--cp-ease-in-out); }
+  .cp-eye-gaze { transform: translate(var(--cp-gx), var(--cp-gy)); transition: transform var(--cp-dur-micro) var(--cp-ease-out); }
+
+  /* Vòng lặp nền (biên độ đổi theo sắc thái qua biến @property nên chuyển mượt) */
+  .cp-bob  { animation: cp-bob var(--cp-bob-t) var(--cp-ease-in-out) infinite; }
+  .cp-shk  { animation: cp-shk var(--cp-shk-t) linear infinite; }
+  .cp-foam { animation: cp-breath 4.2s var(--cp-ease-in-out) infinite; }
+  .cp-tip-l { animation: cp-tipsway 2.4s var(--cp-ease-in-out) infinite; }
+  .cp-eye  { animation: cp-blink 5.2s var(--cp-ease-in-out) infinite; }
+  .cp-steam { opacity: 0; animation: cp-steam var(--cp-st-t) var(--cp-ease-out) infinite; }
+  .cp-s2 { animation-delay: -1.2s; } .cp-s3 { animation-delay: -2.4s; }
+  @keyframes cp-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(var(--cp-bob-a)); } }
+  @keyframes cp-shk { 0%,100% { transform: rotate(calc(var(--cp-shk-a) * -1)); } 50% { transform: rotate(var(--cp-shk-a)); } }
+  @keyframes cp-breath { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.03); } }
+  @keyframes cp-tipsway { 0%,100% { transform: rotate(calc(var(--cp-tip-a) * -1)); } 50% { transform: rotate(var(--cp-tip-a)); } }
+  @keyframes cp-blink { 0%,92%,100% { transform: scaleY(1); } 95.5% { transform: scaleY(.1); } }
+  @keyframes cp-steam { 0% { opacity: 0; transform: translateY(10px) scaleY(.9); } 30% { opacity: var(--cp-st-o); } 100% { opacity: 0; transform: translateY(var(--cp-st-r)) scaleY(1.08); } }
+  @keyframes cp-twinkle { 0%,100% { opacity: .25; transform: scale(.6); } 50% { opacity: 1; transform: scale(1); } }
+  @keyframes cp-vein { 0%,100% { transform: scale(1); } 50% { transform: scale(1.22); } }
+  @keyframes cp-tear { 0% { opacity: 0; transform: translateY(0) scale(.7); } 20% { opacity: 1; transform: translateY(4px) scale(1); } 100% { opacity: 0; transform: translateY(44px) scale(1); } }
+
+  /* BÌNH THƯỜNG */
+  .cup[data-mood="normal"] .cp-f-normal { opacity: 1; }
+
+  /* VUI – bọt phồng hơn, ly nhún nhảy, chóp kem vẫy, mắt tròn xoe, lấp lánh */
+  .cup[data-mood="happy"] { --cp-bob-a: -7px; --cp-tip-a: 7deg; --cp-st-o: .75; --cp-st-r: -28px; --cp-st-t: 2.6s; }
+  .cup[data-mood="happy"] .cp-f-happy { opacity: 1; }
+  .cup[data-mood="happy"] .cp-foam-pose { transform: scale(1.04, 1.07); }
+  .cup[data-mood="happy"] .cp-sparks { opacity: 1; }
+  .cup[data-mood="happy"] .cp-spark { animation: cp-twinkle 1.4s var(--cp-ease-in-out) infinite; }
+  .cp-sp2 { animation-delay: -.5s !important; } .cp-sp3 { animation-delay: -.9s !important; }
+
+  /* GIẬN – ly đỏ lên, hơi nước phì mạnh, mắt xếch, gân giận nảy */
+  .cup[data-mood="angry"] { --cp-st-o: .9; --cp-st-r: -36px; --cp-st-t: 1.7s; --cp-tip-a: 0deg; }
+  .cup[data-mood="angry"] .cp-f-angry { opacity: 1; }
+  .cup[data-mood="angry"] .cp-foam-pose { transform: scale(1.01, 1.02); }
+  .cup[data-mood="angry"] .cp-tip { transform: scaleY(1.07); }
+  .cup[data-mood="angry"] .cp-vein { opacity: 1; animation: cp-vein .6s var(--cp-ease-in-out) infinite; }
+
+  /* BUỒN – chóp kem xẹp nghiêng, ly nghiêng nhẹ, hơi nước mỏng và chậm */
+  .cup[data-mood="sad"] { --cp-tip-a: .6deg; --cp-st-o: .28; --cp-st-r: -14px; --cp-st-t: 5s; }
+  .cup[data-mood="sad"] .cp-f-sad { opacity: 1; }
+  .cup[data-mood="sad"] .cp-tint-sad { opacity: 1; }
+  .cup[data-mood="sad"] .cp-pose { transform: rotate(-2.5deg); }
+  .cup[data-mood="sad"] .cp-foam-pose { transform: scale(1, .96); }
+  .cup[data-mood="sad"] .cp-tip { transform: rotate(16deg) scaleY(.85); }
+
+  /* RẤT BUỒN – bọt xẹp hẳn, chóp gục xuống, ly lún nghiêng, hết hơi nóng, nước mắt rơi */
+  .cup[data-mood="vsad"] { --cp-tip-a: 0deg; --cp-st-o: 0; --cp-st-t: 6s; }
+  .cup[data-mood="vsad"] .cp-f-vsad { opacity: 1; }
+  .cup[data-mood="vsad"] .cp-tint-vs { opacity: 1; }
+  .cup[data-mood="vsad"] .cp-pose { transform: translateY(4px) rotate(-3.5deg); }
+  .cup[data-mood="vsad"] .cp-foam-pose { transform: scale(1.03, .86); }
+  .cup[data-mood="vsad"] .cp-tip { transform: rotate(22deg) scaleY(.62); }
+  .cup[data-mood="vsad"] .cp-tears { opacity: 1; }
+  .cup[data-mood="vsad"] .cp-tear { animation: cp-tear 1.5s var(--cp-ease-out) infinite; }
+  .cp-t2 { animation-delay: -.75s !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cup { --cp-dur-state: 0ms; }
+    .cp-bob, .cp-shk, .cp-foam, .cp-tip-l, .cp-eye, .cp-steam, .cp-spark, .cp-vein, .cp-tear { animation: none !important; }
+    .cp-steam { opacity: .35; }
+    .cup[data-mood="vsad"] .cp-steam { opacity: 0; }
+    .cup[data-mood="happy"] .cp-spark { opacity: 1; }
+    .cup[data-mood="vsad"] .cp-tear { opacity: 1; }
+    .cp-eye-gaze { transition: none; }
+  }

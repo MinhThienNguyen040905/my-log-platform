@@ -1,0 +1,117 @@
+/* Máy chơi game – Motion · 5 sắc thái (normal | happy | angry | sad | vsad)
+ * - Class dùng tiền tố gm-, biến CSS dùng tiền tố --gm-, nên không đụng style của project.
+ * - Chỉ animate transform/opacity (và biến @property); tự tắt khi prefers-reduced-motion.
+ * - Đổi sắc thái bằng thuộc tính data-mood trên <svg class="game">.
+ * - Chữ trên màn hình (+1UP, ERROR!, LOW BATT, GAME OVER) dùng font monospace của hệ thống.
+ */
+
+/* Motion tokens */
+.game {
+  --gm-dur-micro: 150ms;
+  --gm-dur-state: 280ms;   /* đổi sắc thái */
+  --gm-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --gm-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --gm-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+  @property --gm-gx { syntax: '<length>'; inherits: true; initial-value: 0px; }
+  @property --gm-gy { syntax: '<length>'; inherits: true; initial-value: 0px; }
+  @property --gm-bob-a { syntax: '<length>'; inherits: true; initial-value: 0px; }
+  .game { display: block; width: 100%; height: auto; cursor: pointer; touch-action: manipulation; --gm-bob-t: .62s;
+          transition: --gm-bob-a var(--gm-dur-state) var(--gm-ease-in-out); }
+  .gm-float, .gm-bob, .gm-pose, .gm-poke, .gm-eye, .gm-btn, .gm-spark, .gm-led, .gm-puff, .gm-vein, .gm-tear, .gm-blink, .gm-glitch { transform-box: fill-box; }
+  .gm-float, .gm-bob, .gm-pose { transform-origin: 50% 100%; }
+  .gm-poke  { transform-origin: 50% 80%; }
+  .gm-eye, .gm-btn, .gm-spark, .gm-led, .gm-puff, .gm-vein, .gm-tear, .gm-blink { transform-origin: 50% 50%; }
+  .gm-eye-gaze { transform: translate(var(--gm-gx), var(--gm-gy)); transition: transform var(--gm-dur-micro) var(--gm-ease-out); }
+
+  /* Lớp trạng thái: pose (transform) và lớp phủ (opacity) */
+  .gm-pose { transition: transform var(--gm-dur-state) var(--gm-ease-in-out); }
+  .gm-f, .gm-dim, .gm-sparks, .gm-batt-s, .gm-batt-v, .gm-vein, .gm-puffs, .gm-tears, .gm-led-r, .gm-led-a { opacity: 0; transition: opacity var(--gm-dur-state) var(--gm-ease-in-out); }
+  .gm-sparks { opacity: 1; }
+  .gm-led { transition: opacity var(--gm-dur-state) var(--gm-ease-in-out); }
+
+  /* Vòng lặp nền */
+  .gm-float { animation: gm-float 4.2s var(--gm-ease-in-out) infinite; }
+  .gm-bob   { animation: gm-bob var(--gm-bob-t) var(--gm-ease-in-out) infinite; }
+  .gm-eye   { animation: gm-blink 5.2s var(--gm-ease-in-out) infinite; }
+  .gm-btn   { animation: gm-press 6s var(--gm-ease-in-out) infinite; }
+  .gm-led   { animation: gm-led 2.4s var(--gm-ease-in-out) infinite; }
+  .gm-spark { animation: gm-twinkle 2.8s var(--gm-ease-in-out) infinite; }
+  .gm-b2 { animation-delay: -1.5s !important; } .gm-b3 { animation-delay: -3s !important; } .gm-b4 { animation-delay: -4.5s !important; }
+  .gm-sp2 { animation-delay: -1.4s !important; } .gm-sp3 { animation-delay: -.7s !important; }
+  @keyframes gm-float { 0%,100% { transform: translateY(0) rotate(-.7deg); } 50% { transform: translateY(-5px) rotate(.7deg); } }
+  @keyframes gm-bob   { 0%,100% { transform: translateY(0); } 50% { transform: translateY(var(--gm-bob-a)); } }
+  @keyframes gm-blink { 0%,93% { transform: scaleY(1); } 93.1%,96% { transform: scaleY(.1); } 96.1%,100% { transform: scaleY(1); } }
+  @keyframes gm-press { 0%,86%,100% { transform: scale(1); } 91% { transform: scale(.82); } 95% { transform: scale(1.05); } }
+  @keyframes gm-led   { 0%,100% { opacity: .5; } 50% { opacity: 1; } }
+  @keyframes gm-twinkle { 0%,100% { opacity: .3; transform: scale(.7); } 50% { opacity: 1; transform: scale(1); } }
+  @keyframes gm-vein  { 0%,100% { transform: scale(1); } 50% { transform: scale(1.22); } }
+  @keyframes gm-puff  { 0% { opacity: 0; transform: translateY(8px) scale(.6); } 30% { opacity: .85; } 100% { opacity: 0; transform: translateY(-24px) scale(1.4); } }
+  @keyframes gm-tear  { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(40px); } }
+  @keyframes gm-blinkbatt { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+
+  .gm-t { opacity: 0; transition: opacity var(--gm-dur-state) var(--gm-ease-in-out); }
+  .gm-t text, .gm-up { font: 700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; letter-spacing: .6px; fill: #1F2A40; }
+  .gm-t-happy text { fill: #19A87F; }
+  .gm-glitch-wrap { opacity: 0; transition: opacity var(--gm-dur-state) var(--gm-ease-in-out); }
+  .gm-tb { animation: gm-tblink 1s steps(1, end) infinite; }
+  .gm-tb-slow { animation-duration: 1.8s; }
+  @keyframes gm-tblink { 0%,59% { opacity: 1; } 60%,100% { opacity: 0; } }
+  @keyframes gm-up { 0% { opacity: 0; transform: translateY(8px); } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+  @keyframes gm-glitch { 0% { transform: translateY(0); } 15% { transform: translateY(-36px); } 30% { transform: translateY(28px); } 45% { transform: translateY(-14px); } 60% { transform: translateY(38px); } 75% { transform: translateY(-30px); } 90% { transform: translateY(10px); } 100% { transform: translateY(0); } }
+  .gm-up { animation: gm-up 2s var(--gm-ease-out) infinite; transform-box: fill-box; }
+
+  /* BÌNH THƯỜNG */
+  .game[data-mood="normal"] .gm-f-normal { opacity: 1; }
+  .game[data-mood="normal"] .gm-led-m { opacity: 1; }
+
+  /* VUI – máy nhảy tưng tưng, mắt tròn xoe, nút bấm liên tục, tia sáng nhấp nháy nhanh */
+  .game[data-mood="happy"] { --gm-bob-a: -9px; }
+  .game[data-mood="happy"] .gm-f-happy, .game[data-mood="happy"] .gm-t-happy { opacity: 1; }
+  .game[data-mood="happy"] .gm-btn { animation-duration: 1.3s; }
+  .game[data-mood="happy"] .gm-led { animation-duration: .7s; }
+  .game[data-mood="happy"] .gm-spark { animation-duration: 1.1s; }
+
+  /* GIẬN – máy đứng yên, mắt xếch, miệng mếu, LED đỏ, gân giận, khói phì, nút bấm dồn dập */
+  .game[data-mood="angry"] .gm-f-angry, .game[data-mood="angry"] .gm-t-angry, .game[data-mood="angry"] .gm-glitch-wrap { opacity: 1; }
+  .game[data-mood="angry"] .gm-glitch { animation: gm-glitch 1.4s steps(1, end) infinite; }
+  .game[data-mood="angry"] .gm-led-m { opacity: 0; }
+  .game[data-mood="angry"] .gm-led-r { opacity: 1; animation: gm-led .5s var(--gm-ease-in-out) infinite; }
+  .game[data-mood="angry"] .gm-vein { opacity: 1; animation: gm-vein .6s var(--gm-ease-in-out) infinite; }
+  .game[data-mood="angry"] .gm-puffs { opacity: 1; }
+  .game[data-mood="angry"] .gm-puff { animation: gm-puff 1.6s var(--gm-ease-out) infinite; }
+  .gm-pf2 { animation-delay: -.55s !important; } .gm-pf3 { animation-delay: -1.1s !important; }
+  .game[data-mood="angry"] .gm-btn { animation-duration: .45s; }
+  .game[data-mood="angry"] .gm-float { animation-play-state: paused; }
+  .game[data-mood="angry"] .gm-sparks, .game[data-mood="sad"] .gm-sparks, .game[data-mood="vsad"] .gm-sparks { opacity: 0; }
+
+  /* BUỒN – máy nghiêng, mắt sụp, màn hình mờ, pin yếu, LED vàng chập chờn */
+  .game[data-mood="sad"] .gm-f-sad, .game[data-mood="sad"] .gm-t-sad { opacity: 1; }
+  .game[data-mood="sad"] .gm-pose { transform: rotate(-3deg) translateY(2px); }
+  .game[data-mood="sad"] .gm-dim { opacity: .1; }
+  .game[data-mood="sad"] .gm-batt-s { opacity: 1; }
+  .game[data-mood="sad"] .gm-led-m { opacity: 0; }
+  .game[data-mood="sad"] .gm-led-a { opacity: 1; animation: gm-led 1.8s var(--gm-ease-in-out) infinite; }
+  .game[data-mood="sad"] .gm-btn { animation: none; }
+  .game[data-mood="sad"] .gm-float { animation-duration: 7s; }
+
+  /* RẤT BUỒN – máy gục nghiêng, hết pin nhấp nháy, mắt nhắm tịt, nước mắt rơi, LED tắt */
+  .game[data-mood="vsad"] .gm-f-vsad, .game[data-mood="vsad"] .gm-t-vsad { opacity: 1; }
+  .game[data-mood="vsad"] .gm-pose { transform: rotate(-6deg) translateY(6px); }
+  .game[data-mood="vsad"] .gm-dim { opacity: .22; }
+  .game[data-mood="vsad"] .gm-batt-v { opacity: 1; animation: gm-blinkbatt 1.2s var(--gm-ease-in-out) infinite; }
+  .game[data-mood="vsad"] .gm-led-m { opacity: 0; }
+  .game[data-mood="vsad"] .gm-btn { animation: none; }
+  .game[data-mood="vsad"] .gm-float { animation: none; }
+  .game[data-mood="vsad"] .gm-tears { opacity: 1; }
+  .game[data-mood="vsad"] .gm-tear { animation: gm-tear 1.5s steps(7, end) infinite; }
+  .gm-t2 { animation-delay: -.75s !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .game { --gm-dur-state: 0ms; }
+    .gm-float, .gm-bob, .gm-eye, .gm-btn, .gm-led, .gm-spark, .gm-vein, .gm-puff, .gm-tear, .gm-batt-v, .gm-led-r, .gm-led-a, .gm-glitch, .gm-up, .gm-tb { animation: none !important; }
+    .game[data-mood="angry"] .gm-puff { opacity: .5; }
+    .game[data-mood="vsad"] .gm-tear { opacity: 1; }
+    .gm-eye-gaze { transition: none; }
+  }

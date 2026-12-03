@@ -1,8 +1,8 @@
 /**
  * Insight-page mascot: which companion the user picked (stored in the profile) and which expression to show.
- * The art and its CSS animation live in components/MascotArt.tsx and MoodMascot.module.css.
+ * The art and its CSS animation live in components/mascots/.
  */
-export const MASCOT_IDS = ['sprout', 'cat', 'coffee'] as const;
+export const MASCOT_IDS = ['sprout', 'cat', 'coffee', 'console'] as const;
 export type MascotId = (typeof MASCOT_IDS)[number];
 /** Profile value: one of the mascots, or "off" to hide it on the Insight page. */
 export type MascotChoice = MascotId | 'off';
@@ -12,20 +12,21 @@ export const DEFAULT_MASCOT: MascotId = 'sprout';
 export const MASCOT_MOODS = ['happy', 'neutral', 'angry', 'sad', 'very-bad'] as const;
 export type MascotMood = (typeof MASCOT_MOODS)[number] | 'idle';
 
-/** Drawn expressions; each has its own animation cycle shared by all three mascots. */
-export type MascotExpression = 'happy' | 'sad' | 'angry' | 'tired' | 'normal';
+/** The `mood` prop every mascot component takes. */
+export type MascotExpression = 'normal' | 'happy' | 'angry' | 'sad' | 'vsad';
 
 export const MASCOTS: Record<MascotId, { id: MascotId; emoji: string }> = {
   sprout: { id: 'sprout', emoji: '🌱' },
   cat: { id: 'cat', emoji: '🐱' },
   coffee: { id: 'coffee', emoji: '☕' },
+  console: { id: 'console', emoji: '🎮' },
 };
 
 const MOOD_EXPRESSION: Record<MascotMood, MascotExpression> = {
-  happy: 'happy', neutral: 'normal', angry: 'angry', sad: 'sad', 'very-bad': 'tired', idle: 'normal',
+  happy: 'happy', neutral: 'normal', angry: 'angry', sad: 'sad', 'very-bad': 'vsad', idle: 'normal',
 };
 
-/** In a calm (high-risk) week the mascot never shows the harsh angry face. */
+/** In a calm (high-risk) week the mascot never shows the angry face. */
 export function toMascotExpression(mood: MascotMood, calm: boolean): MascotExpression {
   const expression = MOOD_EXPRESSION[mood];
   return calm && expression === 'angry' ? 'normal' : expression;
