@@ -9,7 +9,7 @@ export type Profile = {
   version: number;
   isAdmin?: boolean;
   canChangePassword?: boolean;
-  /** Insight-page mascot: sprout | cat | coffee | off. */
+  /** Insight-page mascot: sprout | cat | coffee | console | off. */
   mascot?: string;
   /** The account's own email; missing from older backends. */
   email?: string | null;

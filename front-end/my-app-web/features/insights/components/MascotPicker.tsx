@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { Check, EyeOff, Shuffle, Sparkles } from 'lucide-react';
 import { useAccount } from '@/features/user';
 import { useToast } from '@/providers/ToastProvider';
-import { MoodMascot } from './MoodMascot';
-import { DEFAULT_MASCOT, MASCOT_IDS, MASCOT_MOODS, MASCOTS, toMascotChoice, type MascotChoice, type MascotMood } from '../utils/mascots';
+import { MASCOT_COMPONENTS } from './mascots';
+import { DEFAULT_MASCOT, MASCOT_IDS, MASCOT_MOODS, MASCOTS, toMascotChoice, toMascotExpression, type MascotChoice, type MascotMood } from '../utils/mascots';
 
 /** Settings section: pick the Insight-page mascot (saved to the profile right away) and preview its expressions. */
 export function MascotPicker() {
@@ -18,6 +18,7 @@ export function MascotPicker() {
   const [previewMood, setPreviewMood] = useState<MascotMood>('happy');
   const current = pending ?? saved;
   const previewMascot = current === 'off' ? DEFAULT_MASCOT : current;
+  const Preview = MASCOT_COMPONENTS[previewMascot];
 
   const choose = async (choice: MascotChoice) => {
     if (choice === saved || pending) return;
@@ -47,7 +48,11 @@ export function MascotPicker() {
       <p className="font-sans text-xs text-gray-600">{t('mascot.settingsHint')}</p>
       <div className="flex items-center gap-4 flex-wrap">
         <div className={`flex flex-col items-center gap-1.5 ${current === 'off' ? 'opacity-40' : ''}`}>
-          <MoodMascot mascot={previewMascot} mood={previewMood} size={88} />
+          <Preview
+            mood={toMascotExpression(previewMood, false)}
+            size={88}
+            label={t('mascot.ariaLabel', { name: t(`mascot.names.${previewMascot}`), mood: t(`mascot.moods.${previewMood}`) })}
+          />
           <button
             type="button"
             onClick={nextMood}

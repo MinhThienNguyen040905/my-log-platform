@@ -1,6 +1,5 @@
 export { InsightView } from './components/InsightView';
 export { MascotPicker } from './components/MascotPicker';
-export { MoodMascot } from './components/MoodMascot';
 export { MascotPanel, MASCOT_CARE_ICON } from './components/MascotPanel';
 export { toMascotChoice } from './utils/mascots';
 export { INSIGHT_HISTORY_RANGE, INSIGHT_MIN_JOURNAL_DAYS } from './utils/insight-unlock';

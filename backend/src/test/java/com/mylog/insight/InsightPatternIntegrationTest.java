@@ -207,6 +207,11 @@ class InsightPatternIntegrationTest {
                 .andExpect(status().isBadRequest());
         mvc.perform(patch("/api/v1/me").with(jwt().jwt(j -> j.subject(owner.toString())))
                         .header("If-Match", "\"" + (version + 2) + "\"").contentType("application/json")
+                        .content("{\"mascot\":\"console\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.mascot").value("console"));
+        assertEquals("console", users.get(owner).mascot());
+        mvc.perform(patch("/api/v1/me").with(jwt().jwt(j -> j.subject(owner.toString())))
+                        .header("If-Match", "\"" + (version + 3) + "\"").contentType("application/json")
                         .content("{\"mascot\":\"off\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.mascot").value("off"));
     }

@@ -3,14 +3,14 @@
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Bean, Droplets, Fish, type LucideIcon } from 'lucide-react';
+import { BatteryCharging, Bean, Droplets, Fish, type LucideIcon } from 'lucide-react';
 import { useAccount } from '@/features/user';
 import { getMascotMood } from '../api/insights';
-import { toMascotChoice, toMascotMood, type MascotId } from '../utils/mascots';
-import { MoodMascot } from './MoodMascot';
+import { toMascotChoice, toMascotExpression, toMascotMood, type MascotId } from '../utils/mascots';
+import { MASCOT_COMPONENTS } from './mascots';
 
-/** What each mascot is given when the user checks in: water, food, coffee beans. */
-export const MASCOT_CARE_ICON: Record<MascotId, LucideIcon> = { sprout: Droplets, cat: Fish, coffee: Bean };
+/** What each mascot is given when the user checks in: water, food, coffee beans, a charge. */
+export const MASCOT_CARE_ICON: Record<MascotId, LucideIcon> = { sprout: Droplets, cat: Fish, coffee: Bean, console: BatteryCharging };
 
 /**
  * The chosen mascot wearing the mood the user picked most in the last 7 days, with a short message.
@@ -25,12 +25,19 @@ export function MascotPanel({ className = '' }: { className?: string }) {
 
   const data = query.data;
   const mood = toMascotMood(data?.mood);
+  const shown = query.isSuccess ? mood : 'idle';
   const calm = data?.calm === true;
   const name = t(`mascot.names.${choice}`);
+  const Mascot = MASCOT_COMPONENTS[choice];
 
   return (
     <section aria-labelledby="mascot-card-title" className={`flex flex-col items-center text-center gap-2 ${className}`} data-testid="mascot-card">
-      <MoodMascot mascot={choice} mood={query.isSuccess ? mood : 'idle'} calm={calm} size={136} />
+      <Mascot
+        mood={toMascotExpression(shown, calm)}
+        interactive={!calm}
+        size={136}
+        label={t('mascot.ariaLabel', { name, mood: t(`mascot.moods.${shown}`) })}
+      />
       <h2 id="mascot-card-title" className="font-space text-sm font-extrabold text-black">{t('mascot.cardTitle', { name })}</h2>
       {query.isPending && <p className="text-xs text-gray-600">{t('common.loading')}</p>}
       {query.isError && (
