@@ -42,7 +42,7 @@
 ## Giai đoạn C: TipTap (tentap) — 2026-12-01
 
 - Editor native dùng `@10play/tentap-editor` 1.1 (`src/features/journal/rich-editor.tsx`), thanh định dạng riêng; Expo web dùng ô văn bản thuần (`rich-editor.web.tsx`). Nội dung qua `prepareContent` (`content.ts`, khớp backend và web) trước khi gửi.
-- Bài có `promptQuestion` chỉ xem trên mobile (sửa trên web) để không mất nội dung. Ảnh trong bài (UC-11, 2026-12-03): chọn/chụp, thu nhỏ, tải lên trong editor native và hiển thị ở chi tiết bài; đã thử tay trên Android emulator với backend thật, chưa thử máy ảnh và iOS. Chi tiết bài hiển thị rich text bằng component native (`rich-document.tsx`).
+- Bài có `promptQuestion` chỉ xem trên mobile (sửa trên web) để không mất nội dung. Ảnh trong bài (UC-11, 2026-12-03): chọn/chụp, thu nhỏ, tải lên trong editor native và hiển thị ở chi tiết bài; đã thử tay trên Android emulator với backend thật (thư viện, máy ảnh, mất mạng, sửa qua lại với web); ảnh lỗi tải thì xin URL mới một lần. Chưa thử iOS. Chi tiết bài hiển thị rich text bằng component native (`rich-document.tsx`).
 - Kiểm tra: `tsc`, `expo lint`, `expo export --platform android`; Android emulator (AVD `Medium_Phone`, Android 17) với Expo Go SDK 57: soạn và định dạng, kéo thanh pin, mở bài cũ, chi tiết bài; JSON tentap qua `prepareContent` 57/57 lần (log dev tạm, đã gỡ). Playwright chỉ đọc trên Expo web không lỗi. **Chưa** bấm Lưu từ editor mới (tránh ghi vào database dùng chung), chưa thử iOS.
 
 ## Giai đoạn B: linh vật — 2026-12-01
