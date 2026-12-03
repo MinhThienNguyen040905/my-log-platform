@@ -22,6 +22,10 @@ export async function completeOnboarding(profile: Profile): Promise<Profile> {
 export async function getConsents(): Promise<Consent[]> {
   return (await apiRequest('/me/consents')).json() as Promise<Consent[]>;
 }
+/** Bật một consent (ví dụ `THINKING_PATTERNS`); chưa từng có bản ghi thì dùng phiên bản tài liệu `v1` như web. */
+export async function grantConsent(type: string, documentVersion = 'v1') {
+  await apiRequest(`/me/consents/${encodeURIComponent(type)}`, { method: 'PUT', ...jsonBody({ documentVersion, granted: true }) });
+}
 export async function revokeConsent(consent: Consent) {
   await apiRequest(`/me/consents/${encodeURIComponent(consent.type)}`, { method: 'PUT',
     ...jsonBody({ documentVersion: consent.documentVersion, granted: false }) });

@@ -90,7 +90,13 @@ Xem bảng API ở [README](README.md#4-api-contract).
 - **Mobile:** hai tab riêng như nav web. Chỉ hiển thị dữ liệu backend đã có; không bịa số liệu khi thiếu dữ liệu.
   - **Chuỗi lửa:** như huy hiệu "🔥 N ngày liên tục" trên thanh điều hướng web, mobile hiện huy hiệu lửa `currentJournalStreak` (từ `GET /dashboard`) dưới lời chào ở tab Nhật ký; chuỗi bằng 0 thì hiện lời mời viết hôm nay. Ô "ngày liên tục" ở Tổng quan giữ nguyên.
   - Tab **Tổng quan** (`(app)/(tabs)/dashboard.tsx`): thẻ check-in hôm nay ([04-checkin](../04-checkin.md)), linh vật (như dashboard web, ẩn khi hồ sơ chọn `off`), chọn 7/30/90 ngày, ô số liệu (số trang, chuỗi hiện tại, chuỗi dài nhất), thanh tâm trạng và sắc thái có nhãn tiếng Việt, biểu đồ cột số trang theo ngày.
-  - Tab **Góc thấu hiểu** (`(app)/(tabs)/insights.tsx`): linh vật, báo cáo (mở chi tiết ở `(app)/report/[id].tsx`), góc nhìn, thẻ theo dõi thói quen và mục tiêu tự chăm sóc ([UC-16](../09-selfcare/UC-16-goals-habits.md)).
+  - Tab **Góc thấu hiểu** (`(app)/(tabs)/insights.tsx`, thành phần ở `src/features/insights/`), theo thứ tự như trang Insight của web:
+    - Linh vật.
+    - **Bản nhìn lại:** chọn Tuần/Tháng; mỗi kỳ chỉ hiện phiên bản mới nhất; bản mới nhất nổi bật, kèm "Các kỳ trước" (4 tuần hoặc 1 tháng). Như web, khi có ít nhất 3 ngày viết trong 90 ngày mà chưa có bản của kỳ vừa kết thúc thì tự `POST /reports` một lần mỗi lần mở tab; trong lúc `PENDING`/`PROCESSING` tab tự tải lại mỗi 4 giây.
+    - **Chi tiết** (`(app)/report/[id].tsx`): lời tóm tắt (ghi chú khi `AI_ASSISTED`), 4 chỉ số kèm mũi tên so với kỳ trước, số ngày viết và chuỗi dài nhất, ngày dễ chịu và nặng nề nhất (mở bài viết hôm đó), sắc thái và chủ đề so với kỳ trước, lời nhắc không chẩn đoán. Nút "Tạo lại với dữ liệu mới" theo `GET /reports/regeneration`: đã dùng lượt thì tắt nút và báo ngày mở lại; `409` báo "Tuần này bạn đã dùng lượt tạo lại."; thành công thì chuyển sang phiên bản mới, tự tải lại mỗi 5 giây tới khi sẵn sàng.
+    - **Nhịp của bạn trong 30 ngày:** góc nhìn từ bộ phát hiện mẫu hình (lọc như web), nút "Làm mới" (`POST /insights:refresh`), nhãn "AI diễn đạt lại", "Xem căn cứ" (cột theo ngày vẽ bằng `react-native-svg`, hoặc câu tỉ lệ với chủ đề/sắc thái) và "Ẩn nhận định này".
+    - **Điều mình nhận ra:** kiểu suy nghĩ ([06-thinking-patterns](../06-thinking-patterns.md)).
+    - Thẻ theo dõi thói quen và mục tiêu tự chăm sóc ([UC-16](../09-selfcare/UC-16-goals-habits.md)); tải lại khi bắt đầu kế hoạch 3 tuần từ một kiểu suy nghĩ.
   - **Lời nhắn của linh vật khác nhau theo tab:** Tổng quan nói về **số liệu của người dùng** (số bài và cảm xúc chọn nhiều nhất trong 7 ngày từ `/insights/mascot`, chuỗi ngày viết từ dashboard); Góc thấu hiểu nói về **điều AI nhận ra** (sắc thái nổi bật trong lời viết 30 ngày từ `topEmotions` của dashboard, chỉ từ bài đã phân tích). Chưa có bài được phân tích thì nói rõ là chưa có, không bịa. Tuần `calm`: Tổng quan dùng lời nhắn nhẹ nhàng (kèm lối vào trang viết); Góc thấu hiểu giữ câu trung tính về sắc thái (ghi rõ không phải chẩn đoán); cả hai không hiện mặt giận.
   - **Linh vật:** dùng đúng SVG + CSS của component web (`features/insights/components/mascots`), sinh vào `src/features/mascot/generated.ts` bằng `scripts/generate-mascots.mjs` và hiển thị trong WebView (bản Expo web chèn thẳng markup); chạy lại script khi web đổi hình. Biểu cảm theo `GET /insights/mascot` với cùng quy tắc web: tâm trạng → biểu cảm (`very-bad` → `vsad`, không có tâm trạng → `normal`), tuần `calm` không hiện mặt giận và dùng lời nhắn nhẹ nhàng. Đổi biểu cảm bằng `data-mood` để CSS tự chuyển cảnh; tắt mọi chuyển động khi bật giảm chuyển động. Mobile không có hiệu ứng mắt nhìn theo con trỏ của web. Danh sách linh vật theo giá trị `mascot` mà backend chấp nhận ([UC-04](../02-profile-consent/UC-04-onboarding-profile.md)).
 
@@ -109,7 +115,7 @@ Xem bảng API ở [README](README.md#4-api-contract).
 |---|---|---|
 | Backend | đã kiểm chứng | Các test ở mục 8 |
 | Web | đã kiểm chứng | Playwright ở mục 8 |
-| Mobile | xong | Tab Tổng quan và Góc thấu hiểu, báo cáo, góc nhìn, linh vật (Playwright chỉ đọc trên Expo web; 4 linh vật × 5 biểu cảm từ đúng tài liệu HTML của WebView). Chưa xem WebView trên thiết bị thật |
+| Mobile | xong | Tab Tổng quan và Góc thấu hiểu, báo cáo, góc nhìn, linh vật (Playwright chỉ đọc trên Expo web; 4 linh vật × 5 biểu cảm từ đúng tài liệu HTML của WebView). 2026-12-03, Android emulator với backend local: danh sách tuần (gộp phiên bản), chi tiết báo cáo, tạo lại (polling tới khi sẵn sàng), góc nhìn làm mới/căn cứ SVG/căn cứ tỉ lệ/ẩn. Chưa kiểm chứng trên iOS; nhánh `409` của nút tạo lại chưa thử trên UI vì local tắt giới hạn tuần |
 
 ## 10. Câu hỏi mở
 

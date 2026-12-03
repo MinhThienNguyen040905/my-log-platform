@@ -9,6 +9,16 @@
 | 4: nhật ký | Danh sách cursor, chi tiết, editor văn bản, bản nháp theo user, CRUD, yêu thích, tạo/gắn/bỏ nhãn | API smoke CRUD/ETag/tag; UI Playwright tạo, yêu thích và xóa; Android/web bundle | Chưa có rich text, ảnh; chưa thử mất mạng/xung đột trên native; chưa kiểm tra đồng bộ trực tiếp web ↔ mobile |
 | 5: mở rộng | Dashboard, lịch sử lọc theo ngày, insight/report và chi tiết report, self-care mục tiêu/thói quen, quyền đồng ý, quản lý phiên và xuất CSV/PDF | API smoke cho endpoint đọc và export CSV; UI Playwright mở các màn hình, tạo mục tiêu/thói quen và yêu cầu bản CSV | Yêu cầu xóa tài khoản, email link, kiểm chứng chia sẻ tệp native còn mở; insight/report chỉ hiển thị dữ liệu backend đã có |
 
+## Góc thấu hiểu đầy đủ như web — 2026-12-03
+
+- Tab Góc thấu hiểu viết lại theo trang Insight của web (`src/features/insights`):
+  - Bản nhìn lại Tuần/Tháng: tự tạo bản của kỳ vừa kết thúc và tự tải lại khi đang chuẩn bị.
+  - Chi tiết báo cáo: so với kỳ trước, ngày nổi bật, sắc thái và chủ đề, nút tạo lại theo lượt mỗi tuần.
+  - "Nhịp của bạn trong 30 ngày": căn cứ vẽ bằng `react-native-svg`, có làm mới và ẩn.
+  - "Điều mình nhận ra" (kiểu suy nghĩ, spec 06): consent riêng, phản hồi, ẩn, kế hoạch 3 tuần.
+- Thêm `react-native-svg` (cần development build mới).
+- Kiểm tra: `tsc`, `expo lint`; Android emulator với backend local (extractor `fake`). Chi tiết ở spec UC-15 và 06. **Chưa** chạy trên iOS.
+
 ## Tài khoản: đổi mật khẩu, góp ý, bắt đầu lại — 2026-12-02
 
 - Màn Cài đặt (đổi tên "Tài khoản và dữ liệu") có thêm: đổi mật khẩu (`features/user/change-password-card.tsx`, spec UC-03), góp ý và báo lỗi (`features/feedback`, UC-21), "Bắt đầu lại" (`features/user/start-over-card.tsx`, `POST /me/data:reset`, UC-10). Kiểu `Profile` nhận thêm `canChangePassword`, `email` từ `GET /me`.

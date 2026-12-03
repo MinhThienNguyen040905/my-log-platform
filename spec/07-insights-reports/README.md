@@ -9,7 +9,7 @@ Dashboard, xu hướng cảm xúc, nhận định (insight) có bằng chứng, 
 - **Module backend:** `com.mylog.insight`, `com.mylog.reporting`
 - **API gốc:** `/api/v1/dashboard`, `/api/v1/insights`, `/api/v1/reports`
 - **Web:** [`features/dashboard`](../../front-end/my-app-web/features/dashboard), [`features/insights`](../../front-end/my-app-web/features/insights), [`features/reporting`](../../front-end/my-app-web/features/reporting)
-- **Mobile:** [`src/features/overview`](../../front-end/my-app-mobile/src/features/overview), màn hình `(app)/(tabs)/dashboard.tsx`, `(app)/(tabs)/insights.tsx`, `(app)/report/[id].tsx`
+- **Mobile:** [`src/features/overview`](../../front-end/my-app-mobile/src/features/overview), [`src/features/insights`](../../front-end/my-app-mobile/src/features/insights), màn hình `(app)/(tabs)/dashboard.tsx`, `(app)/(tabs)/insights.tsx`, `(app)/report/[id].tsx`
 - **Migration:** `V9` (trong [`db/migration`](../../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** [`AI_ANALYSIS_GUIDE.md`](../../backend/docs/AI_ANALYSIS_GUIDE.md), [`SELF_COMPASSION_FEATURE_PROPOSALS.md`](../../backend/docs/SELF_COMPASSION_FEATURE_PROPOSALS.md)
 
@@ -82,7 +82,7 @@ Giúp người dùng hiểu sự thay đổi của mình theo thời gian, dựa
 |---|---|---|
 | Backend | đã kiểm chứng | UC-15. Worker báo cáo và làm mới insight theo lịch mặc định **tắt** (`MYLOG_REPORTS_ENABLED`, `MYLOG_INSIGHTS_REFRESH_ENABLED`) |
 | Web | đã kiểm chứng | UC-15 |
-| Mobile | xong | UC-15: tab Tổng quan (số liệu, nhịp viết, cảm xúc, sắc thái, thẻ check-in, linh vật nói số liệu) và tab Góc thấu hiểu (báo cáo, góc nhìn, linh vật nói điều AI nhận ra, tự chăm sóc); chuỗi lửa ở tab Nhật ký. UC-19, UC-20 chưa làm |
+| Mobile | xong | UC-15: tab Tổng quan (số liệu, nhịp viết, cảm xúc, sắc thái, thẻ check-in, linh vật nói số liệu) và tab Góc thấu hiểu (bản nhìn lại tuần/tháng tự tạo, chi tiết có so sánh và tạo lại, nhịp 30 ngày có căn cứ SVG, kiểu suy nghĩ, linh vật nói điều AI nhận ra, tự chăm sóc); chuỗi lửa ở tab Nhật ký. UC-19, UC-20 chưa làm |
 | UC-19, UC-20 | chưa làm | Chỉ có đề xuất |
 
 ## 8. Câu hỏi mở
