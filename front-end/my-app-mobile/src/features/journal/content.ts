@@ -2,13 +2,15 @@
  * Nội dung bài viết dạng TipTap JSON (`contentJson`). Quy tắc khớp backend `TipTapContent` và hàm
  * `prepareContent` của web (`my-app-web/features/journal/api/client.ts`); đổi một bên thì đổi cả ba.
  */
+import { imageAssetId, textAttrs } from './images';
+
 export type TipTapMark = { type: string; attrs?: Record<string, unknown> };
 export type TipTapNode = { type?: string; text?: string; attrs?: Record<string, unknown>; marks?: TipTapMark[]; content?: TipTapNode[] };
 
 const CONTAINERS = new Set(['doc', 'paragraph', 'heading', 'blockquote', 'promptQuestion', 'bulletList', 'orderedList', 'listItem']);
 const MARKS = new Set(['bold', 'italic', 'underline', 'strike', 'code', 'highlight']);
 /** Node mà editor mobile (tentap) không giữ được: sửa bài có các node này sẽ làm mất chúng. */
-const NOT_EDITABLE_ON_MOBILE = new Set(['image', 'promptQuestion']);
+const NOT_EDITABLE_ON_MOBILE = new Set(['promptQuestion']);
 
 export class UnsupportedContentError extends Error {}
 
@@ -21,6 +23,12 @@ export function prepareContent(node: TipTapNode): TipTapNode {
     return { type: 'text', text: node.text, ...(node.marks?.length ? { marks: node.marks.map((mark) => ({ type: mark.type })) } : {}) };
   }
   if (node.type === 'hardBreak') return { type: 'hardBreak' };
+  if (node.type === 'image') {
+    // Giống web: chỉ gửi mã ảnh; máy chủ tự tạo URL có chữ ký khi đọc bài.
+    const assetId = imageAssetId(node);
+    if (!assetId) throw new UnsupportedContentError('Ảnh chưa tải lên xong hoặc thiếu mã ảnh. Hãy xóa ảnh đó rồi chèn lại.');
+    return { type: 'image', attrs: { 'data-asset-id': assetId, ...textAttrs(node), src: '' } };
+  }
   if (!node.type || !CONTAINERS.has(node.type)) throw new UnsupportedContentError('Bài viết có khối nội dung chưa được hỗ trợ.');
   if (node.type === 'orderedList' && node.attrs?.start && node.attrs.start !== 1) {
     throw new UnsupportedContentError('Danh sách đánh số bắt đầu khác 1 chưa được hỗ trợ.');
@@ -37,10 +45,9 @@ function some(node: TipTapNode | undefined, test: (node: TipTapNode) => boolean)
   return test(node) || (node.content ?? []).some((child) => some(child, test));
 }
 
-/** Lý do không cho sửa bài trên mobile (ảnh, câu gợi mở của companion), hoặc `null` nếu sửa được. */
+/** Lý do không cho sửa bài trên mobile (câu gợi mở của companion), hoặc `null` nếu sửa được. */
 export function mobileEditBlocker(doc: unknown): string | null {
   const node = doc as TipTapNode | undefined;
-  if (some(node, (item) => item.type === 'image')) return 'Bài này có ảnh. Mobile chưa sửa được bài có ảnh; hãy sửa trên web để không mất ảnh.';
   if (some(node, (item) => !!item.type && NOT_EDITABLE_ON_MOBILE.has(item.type))) {
     return 'Bài này có câu gợi mở của trợ lý. Hãy sửa trên web để không mất nội dung đó.';
   }

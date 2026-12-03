@@ -1,11 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   BlockquoteBridge, BoldBridge, BulletListBridge, CodeBridge, CoreBridge, HardBreakBridge, HeadingBridge, HighlightBridge,
-  HistoryBridge, ItalicBridge, ListItemBridge, OrderedListBridge, PlaceholderBridge, RichText, StrikeBridge, UnderlineBridge,
+  HistoryBridge, ImageBridge, ItalicBridge, ListItemBridge, OrderedListBridge, PlaceholderBridge, RichText, StrikeBridge, UnderlineBridge,
   useBridgeState, useEditorBridge, type EditorBridge,
 } from '@10play/tentap-editor';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { Palette, Spacing } from '@/constants/theme';
 import { tapFeedback } from '@/lib/haptics';
 import type { TipTapNode } from './content';
@@ -22,6 +22,7 @@ const EDITOR_CSS = `
   ul, ol { padding-left: 24px; } p { margin: 0 0 10px; }
   mark { background: ${Palette.accent}; } code { font-family: monospace; background: ${Palette.muted}; padding: 0 3px; border-radius: 4px; }
   .is-editor-empty:first-child::before { color: ${Palette.secondary}; }
+  img { display: block; box-sizing: border-box; max-width: 100%; height: auto; margin: 8px 0 12px; border: 2px solid ${Palette.ink}; border-radius: 12px; }
 `;
 
 /**
@@ -32,7 +33,7 @@ function bridges(placeholder: string) {
   return [
     CoreBridge.configureCSS(EDITOR_CSS), BoldBridge, ItalicBridge, UnderlineBridge, StrikeBridge, CodeBridge, HighlightBridge,
     HeadingBridge, BulletListBridge, OrderedListBridge, ListItemBridge, BlockquoteBridge, HardBreakBridge, HistoryBridge,
-    PlaceholderBridge.configureExtension({ placeholder }),
+    ImageBridge, PlaceholderBridge.configureExtension({ placeholder }),
   ];
 }
 
@@ -53,10 +54,15 @@ const TOOLS: Tool[] = [
   { icon: 'arrow-redo', label: 'Làm lại', run: (e) => e.redo(), enabled: (s) => s.canRedo },
 ];
 
-function Toolbar({ editor }: { editor: EditorBridge }) {
+function Toolbar({ editor, onPickImage, imageBusy }: { editor: EditorBridge; onPickImage?: () => void; imageBusy?: boolean }) {
   const state = useBridgeState(editor);
   return <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false}
     contentContainerStyle={styles.tools} accessibilityRole="toolbar" accessibilityLabel="Định dạng chữ">
+    {onPickImage ? <Pressable accessibilityRole="button" accessibilityLabel={imageBusy ? 'Đang tải ảnh' : 'Chèn ảnh'}
+      accessibilityState={{ disabled: imageBusy, busy: imageBusy }} disabled={imageBusy}
+      onPress={() => { tapFeedback(); onPickImage(); }} style={[styles.tool, imageBusy && styles.toolDisabled]}>
+      {imageBusy ? <ActivityIndicator color={Palette.ink} /> : <Ionicons name="image-outline" size={20} color={Palette.ink} />}
+    </Pressable> : null}
     {TOOLS.map((tool) => {
       const active = tool.active?.(state) ?? false;
       const enabled = tool.enabled?.(state) ?? true;
@@ -76,7 +82,8 @@ function Toolbar({ editor }: { editor: EditorBridge }) {
  * Vùng viết TipTap trên native (tentap, TipTap trong WebView): ghi/đọc đúng `contentJson` như web.
  * WebView tự cao theo nội dung nên cuộn cùng các ô phía trên; thanh định dạng nằm dưới, ngay trên bàn phím.
  */
-export function RichEditorArea({ initialContent, placeholder, editable, onChange, header, footer, controllerRef }: RichEditorAreaProps) {
+export function RichEditorArea({ initialContent, placeholder, editable, onChange, header, footer, controllerRef, onPickImage,
+  imageBusy }: RichEditorAreaProps) {
   const latest = useRef(onChange);
   useEffect(() => { latest.current = onChange; }, [onChange]);
   const [extensions] = useState(() => bridges(placeholder));
@@ -97,6 +104,7 @@ export function RichEditorArea({ initialContent, placeholder, editable, onChange
           { type: 'paragraph' },
         ]);
       },
+      insertImage: (src) => editor.setImage(src),
     };
     return () => { controllerRef.current = null; };
   }, [controllerRef, editor]);
@@ -108,7 +116,7 @@ export function RichEditorArea({ initialContent, placeholder, editable, onChange
       </View>
       {footer}
     </ScrollView>
-    {editable ? <View style={styles.toolbar}><Toolbar editor={editor} /></View> : null}
+    {editable ? <View style={styles.toolbar}><Toolbar editor={editor} onPickImage={onPickImage} imageBusy={imageBusy} /></View> : null}
   </KeyboardAvoidingView>;
 }
 
