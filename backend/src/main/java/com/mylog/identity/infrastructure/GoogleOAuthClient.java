@@ -89,10 +89,27 @@ public class GoogleOAuthClient {
         if (tokenResponse == null || tokenResponse.idToken() == null) {
             throw new IdentityService.InvalidCredentialsException();
         }
+        return verifiedPayload(tokenResponse.idToken(), googleConfig.clientId());
+    }
 
+    /**
+     * Verifies an ID token sent directly by a native client (mobile Google Sign-In configured with the web
+     * client ID, so its audience is that client ID). No client secret is needed: the signature is checked
+     * against Google's JWKS.
+     */
+    public GoogleTokenPayload verifyIdToken(String idToken) {
+        var googleConfig = properties.identity().oauth().google();
+        if (!googleConfig.enabled() || googleConfig.clientId() == null || googleConfig.clientId().isBlank()) {
+            throw new IdentityService.InvalidCredentialsException();
+        }
+        return verifiedPayload(idToken, googleConfig.clientId());
+    }
+
+    /** Signature (JWKS) and expiry via the decoder, then issuer, audience and a verified email. */
+    private GoogleTokenPayload verifiedPayload(String idToken, String clientId) {
         Jwt jwt;
         try {
-            jwt = jwtDecoder.decode(tokenResponse.idToken());
+            jwt = jwtDecoder.decode(idToken);
         } catch (JwtException e) {
             throw new IdentityService.InvalidCredentialsException();
         }
@@ -103,7 +120,7 @@ public class GoogleOAuthClient {
         }
 
         List<String> audience = jwt.getAudience();
-        if (audience == null || !audience.contains(googleConfig.clientId())) {
+        if (audience == null || !audience.contains(clientId)) {
             throw new IdentityService.InvalidCredentialsException();
         }
 

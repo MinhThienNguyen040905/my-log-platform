@@ -37,10 +37,10 @@ public class UserProfileService implements UserProfileUseCase {
         this.store = store; this.cipher = cipher; this.ids = ids; this.clock = clock; this.mapper = mapper;
     }
 
-    /** {@code mascot}: the Insight-page companion (sprout|cat|coffee|off); null or a retired value (palette, book) in older payloads. */
+    /** {@code mascot}: the Insight-page companion (sprout|cat|coffee|console|off); null or a retired value (palette, book) in older payloads. */
     private record ProfilePayload(String displayName, String penName, List<String> onboardingGoals, String mascot) {}
 
-    static final java.util.Set<String> MASCOTS = java.util.Set.of("sprout", "cat", "coffee", "off");
+    static final java.util.Set<String> MASCOTS = java.util.Set.of("sprout", "cat", "coffee", "console", "off");
 
     @Override
     public void validateRegistrationPreferences(String timezone, String locale) {

@@ -47,6 +47,11 @@ Các liên hệ mà ai cũng đoán được bị bỏ qua (`ExpectedPatterns`),
 
 **Linh vật:** `GET /insights/mascot` trả tâm trạng được chọn nhiều nhất trong **7 ngày** để linh vật trang Insight thể hiện. Người dùng chọn hoặc tắt linh vật trong hồ sơ (`mascot`).
 
+- Bốn linh vật: Mầm Xanh (`sprout`), Mèo Cam (`cat`), Ly Cà Phê (`coffee`), Máy Game (`console`). Mỗi linh vật là SVG chuyển động bằng CSS, có 5 sắc thái.
+- Tâm trạng → sắc thái: `happy` → vui, `neutral` → bình thường, `angry` → giận, `sad` → buồn, `very-bad` → rất buồn; chưa có tâm trạng trong 7 ngày → bình thường.
+- Tuần có rủi ro cao (`calm`): không hiện sắc thái giận (thay bằng bình thường) và tắt tương tác với con trỏ.
+- `prefers-reduced-motion`: tắt mọi chuyển động lặp.
+
 **Báo cáo** (`ReportService.java`)
 
 1. Người dùng mở trang báo cáo → `GET /reports`.

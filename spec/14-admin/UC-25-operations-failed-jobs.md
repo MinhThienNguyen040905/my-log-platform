@@ -104,4 +104,5 @@ Quản trị viên vận hành. Seed `V12` cấp cho `SYSTEM_ADMIN`:
 ## 10. Câu hỏi mở
 
 - Danh sách job trả `userId`. Có cần ẩn hoặc làm giả danh không?
+- Dashboard chỉ có số tổng. Có cần số theo ngày/tuần, hoặc chỉ số sức khỏe hệ thống (độ dài hàng đợi, tỷ lệ lỗi) không?
 - Khi nào làm công cụ vận hành cho job xóa tài khoản? Nếu job xóa bị kẹt (ví dụ lỗi Cloudinary), hiện không có màn hình nào báo cho quản trị.

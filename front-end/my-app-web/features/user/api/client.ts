@@ -11,7 +11,7 @@ export type Profile = {
   /** Admin permissions the user holds; drives which parts of /admin are shown (spec 14-admin §3). */
   adminPermissions?: string[];
   canChangePassword?: boolean;
-  /** Insight-page mascot: sprout | cat | coffee | off. */
+  /** Insight-page mascot: sprout | cat | coffee | console | off. */
   mascot?: string;
   /** The account's own email; missing from older backends. */
   email?: string | null;

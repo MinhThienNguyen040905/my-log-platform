@@ -1,0 +1,141 @@
+/* Cây mầm – Motion · 5 sắc thái (normal | happy | angry | sad | vsad)
+ * - Class dùng tiền tố sp-, biến CSS dùng tiền tố --sp-, nên không đụng style của project.
+ * - Chỉ animate transform/opacity (và biến @property); tự tắt khi prefers-reduced-motion.
+ * - Đổi sắc thái bằng thuộc tính data-mood trên <svg class="sprout">.
+ */
+
+/* Motion tokens */
+.sprout {
+  --sp-dur-micro: 150ms;
+  --sp-dur-state: 280ms;   /* đổi sắc thái */
+  --sp-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --sp-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --sp-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+  /* Vòng lặp & sắc thái */
+  @property --sp-sway-a   { syntax: '<angle>';  inherits: true; initial-value: -3deg; }
+  @property --sp-sway-b   { syntax: '<angle>';  inherits: true; initial-value: 3deg; }
+  @property --sp-top-a    { syntax: '<angle>';  inherits: true; initial-value: -1.2deg; }
+  @property --sp-top-b    { syntax: '<angle>';  inherits: true; initial-value: 1.2deg; }
+  @property --sp-breath-s { syntax: '<number>'; inherits: true; initial-value: 1.012; }
+
+  .sprout {
+    --sp-loop-sway: 4.4s; --sp-loop-top: 6s;
+    display: block; width: 100%; height: auto; cursor: pointer; touch-action: manipulation;
+    transition: --sp-sway-a var(--sp-dur-state) var(--sp-ease-in-out), --sp-sway-b var(--sp-dur-state) var(--sp-ease-in-out),
+                --sp-top-a var(--sp-dur-state) var(--sp-ease-in-out), --sp-top-b var(--sp-dur-state) var(--sp-ease-in-out),
+                --sp-breath-s var(--sp-dur-state) var(--sp-ease-in-out);
+  }
+
+  /* Vòng lặp nền: thân đung đưa + nở nhẹ, lá đung đưa lệch pha */
+  .sp-poke   { transform-origin: 200px 372px; }
+  .sp-top    { transform-origin: 200px 372px; animation: sp-top var(--sp-loop-top) var(--sp-ease-in-out) infinite; }
+  .sp-leaf-l { transform-origin: 205px 252px; animation: sp-sway-l var(--sp-loop-sway) var(--sp-ease-in-out) infinite; }
+  .sp-leaf-r { transform-origin: 205px 252px; animation: sp-sway-r var(--sp-loop-sway) var(--sp-ease-in-out) calc(var(--sp-loop-sway) * -.88) infinite; }
+  @keyframes sp-top    { 0%,100% { transform: rotate(var(--sp-top-a)) scaleY(1); } 50% { transform: rotate(var(--sp-top-b)) scaleY(var(--sp-breath-s)); } }
+  @keyframes sp-sway-l { 0%,100% { transform: rotate(var(--sp-sway-a)); } 50% { transform: rotate(var(--sp-sway-b)); } }
+  @keyframes sp-sway-r { 0%,100% { transform: rotate(calc(var(--sp-sway-a) * -1)); } 50% { transform: rotate(calc(var(--sp-sway-b) * -1)); } }
+
+  /* Lớp trạng thái: pose (transform) + lớp phủ màu (opacity) */
+  .sp-top-pose, .sp-leaf-pose-l, .sp-leaf-pose-r, .sp-leaf-shape, .sp-fresh, .sp-wilt, .sp-dry, .sp-dry-line, .sp-rib, .sp-rage, .sp-spot, .sp-gloss, .sp-bits, .sp-sparks, .sp-soil-dry, .sp-soil-crack, .sp-fire, .sp-embers, .sp-glow {
+    transition: transform var(--sp-dur-state) var(--sp-ease-in-out), opacity var(--sp-dur-state) var(--sp-ease-in-out);
+  }
+  .sp-rib { opacity: .32; }
+  .sp-top-pose { transform-origin: 200px 372px; }
+  .sp-leaf-pose-l, .sp-leaf-pose-r, .sp-leaf-shape { transform-origin: 205px 252px; }
+  .sp-fresh, .sp-wilt, .sp-dry, .sp-dry-line, .sp-rage, .sp-spot, .sp-sparks, .sp-bits, .sp-soil-dry, .sp-soil-crack, .sp-fire, .sp-embers, .sp-glow { opacity: 0; }
+  .sp-bits  { transform: translateY(-14px); }
+  .sp-spark { opacity: 0; transform: scale(.3); transform-box: fill-box; transform-origin: center; }
+
+  /* VUI – tươi tốt: lá xanh bóng dựng lên và vẫy nhẹ, thân vươn thẳng, lấp lánh */
+  .sprout[data-mood="happy"] {
+    --sp-sway-a: -7deg; --sp-sway-b: 7deg; --sp-top-a: -2deg; --sp-top-b: 2deg; --sp-breath-s: 1.025;
+    --sp-loop-sway: .9s; --sp-loop-top: 1.8s;
+  }
+  .sprout[data-mood="happy"] .sp-fresh { opacity: .55; }
+  .sprout[data-mood="happy"] .sp-sparks { opacity: 1; }
+  .sprout[data-mood="happy"] .sp-spark { animation: sp-twinkle 1.8s var(--sp-ease-in-out) infinite; }
+  .sprout[data-mood="happy"] .sp-s2 { animation-delay: .6s; }
+  .sprout[data-mood="happy"] .sp-s3 { animation-delay: 1.2s; }
+  .sprout[data-mood="happy"] .sp-leaf-pose-l { transform: rotate(18deg); }
+  .sprout[data-mood="happy"] .sp-leaf-pose-r { transform: rotate(-10deg); }
+  .sprout[data-mood="happy"] .sp-top-pose { transform: scale(1.04); }
+  @keyframes sp-twinkle { 0%,100% { opacity: 0; transform: scale(.3); } 40%,60% { opacity: 1; transform: scale(1); } }
+
+  /* GIẬN – bốc cháy: lửa bập bùng trên lá, đầu lá cháy xém đen, tàn lửa bay lên, hơi nóng hắt sáng */
+  .sp-fire { transform: scale(.25); transform-box: fill-box; transform-origin: 50% 100%; }
+  .sp-flame { transform-box: fill-box; transform-origin: 50% 100%; }
+  .sp-fb { opacity: 0; }
+  .sp-ember, .sp-edge { opacity: 0; transition: opacity var(--sp-dur-state) var(--sp-ease-in-out); }
+  .sprout[data-mood="angry"] {
+    --sp-sway-a: -2deg; --sp-sway-b: 2deg; --sp-top-a: -.6deg; --sp-top-b: .6deg; --sp-breath-s: 1;
+    --sp-loop-sway: .45s; --sp-loop-top: .4s;
+  }
+  .sprout[data-mood="angry"] .sp-rage { opacity: 1; }
+  .sprout[data-mood="angry"] .sp-gloss { opacity: .3; }
+  .sprout[data-mood="angry"] .sp-glow { opacity: 1; }
+  .sprout[data-mood="angry"] .sp-fire { opacity: 1; transform: scale(1); }
+  .sprout[data-mood="angry"] .sp-embers { opacity: 1; }
+  .sprout[data-mood="angry"] .sp-leaf-pose-l { transform: rotate(-14deg); }
+  .sprout[data-mood="angry"] .sp-leaf-pose-r { transform: rotate(22deg); }
+  .sprout[data-mood="angry"] .sp-leaf-shape  { transform: scale(1, .92); }
+  .sprout[data-mood="angry"] .sp-flame { animation: sp-flicker var(--d, .7s) var(--sp-ease-in-out) var(--dl, 0s) infinite; }
+  
+  .sprout[data-mood="angry"] .sp-ember { animation: sp-ember 1.6s var(--sp-ease-out) infinite; }
+  .sprout[data-mood="angry"] .sp-e2 { animation-delay: .35s; }
+  .sprout[data-mood="angry"] .sp-e3 { animation-delay: .7s; }
+  .sprout[data-mood="angry"] .sp-e4 { animation-delay: 1s; }
+  .sprout[data-mood="angry"] .sp-e5 { animation-delay: 1.3s; }
+  @keyframes sp-xfade { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+  @keyframes sp-xfade-b { 0%,100% { opacity: 0; } 50% { opacity: 1; } }
+  .sprout[data-mood="angry"] .sp-fa { animation: sp-xfade .76s var(--sp-ease-in-out) infinite; }
+  .sprout[data-mood="angry"] .sp-fb { animation: sp-xfade-b .76s var(--sp-ease-in-out) infinite; }
+  @keyframes sp-flicker { 0%,100% { transform: scale(1, 1) translateX(0); } 30% { transform: scale(.92, 1.14) translateX(1px); } 65% { transform: scale(1.06, .9) translateX(-1px); } }
+  .sp-smoke { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+  .sprout[data-mood="angry"] .sp-smoke { animation: sp-smoke 1.8s var(--sp-ease-out) var(--dl,0s) infinite; }
+  @keyframes sp-smoke { 0% { opacity: 0; transform: translate(0,0) scale(.6); } 25% { opacity: .2; } 100% { opacity: 0; transform: translate(4px,-30px) scale(2.2); } }
+  @keyframes sp-ember { 0% { opacity: 0; transform: translate(0, 0) scale(1); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, 0px), -46px) scale(.4); } }
+
+  /* BUỒN – cây héo: lá ngả vàng, đốm nâu, quắt lại và rũ xuống, thân cúi */
+  .sprout[data-mood="sad"] {
+    --sp-sway-a: -1.2deg; --sp-sway-b: 1.2deg; --sp-top-a: .5deg; --sp-top-b: 1.8deg; --sp-breath-s: 1.008;
+    --sp-loop-sway: 5s; --sp-loop-top: 6s;
+  }
+  .sprout[data-mood="sad"] .sp-wilt  { opacity: .88; }
+  .sprout[data-mood="sad"] .sp-spot  { opacity: .9; }
+  .sprout[data-mood="sad"] .sp-gloss { opacity: 0; }
+  .sprout[data-mood="sad"] .sp-rib { opacity: .4; }
+  .sprout[data-mood="sad"] .sp-leaf-pose-l { transform: rotate(-52deg); }
+  .sprout[data-mood="sad"] .sp-leaf-pose-r { transform: rotate(78deg); }
+  .sprout[data-mood="sad"] .sp-leaf-shape  { transform: scale(1, .78); }
+  .sprout[data-mood="sad"] .sp-top-pose    { transform: rotate(8deg); }
+
+  /* RẤT BUỒN – cây khô: nâu quắt, lá rủ sát thân, thân gập, lá rụng xuống đất; gần như bất động */
+  .sprout[data-mood="vsad"] {
+    --sp-sway-a: -.4deg; --sp-sway-b: .4deg; --sp-top-a: .6deg; --sp-top-b: 1.2deg; --sp-breath-s: 1;
+    --sp-loop-sway: 8s; --sp-loop-top: 9s;
+  }
+  .sprout[data-mood="vsad"] .sp-wilt { opacity: 1; }
+  .sprout[data-mood="vsad"] .sp-dry  { opacity: 1; }
+  .sprout[data-mood="vsad"] .sp-dry-line { opacity: 1; }
+  .sprout[data-mood="vsad"] .sp-rib { opacity: 0; }
+  .sprout[data-mood="vsad"] .sp-soil-dry   { opacity: .95; }
+  .sprout[data-mood="vsad"] .sp-soil-crack { opacity: .9; }
+  .sprout[data-mood="vsad"] .sp-gloss { opacity: 0; }
+  .sprout[data-mood="vsad"] .sp-bits { opacity: 1; transform: translateY(0); }
+  .sprout[data-mood="vsad"] .sp-leaf-pose-l { transform: rotate(-70deg); }
+  .sprout[data-mood="vsad"] .sp-leaf-pose-r { transform: rotate(98deg); }
+  .sprout[data-mood="vsad"] .sp-leaf-shape  { transform: scale(.86, .5); }
+  .sprout[data-mood="vsad"] .sp-top-pose    { transform: rotate(26deg) scaleY(.94); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sprout { --sp-dur-state: 0ms; }
+    .sp-top, .sp-leaf-l, .sp-leaf-r, .sp-spark, .sp-flame, .sp-fa, .sp-fb, .sp-smoke, .sp-ember { animation: none !important; }
+    .sprout[data-mood="happy"] .sp-spark { opacity: 1; transform: scale(1); }
+  }

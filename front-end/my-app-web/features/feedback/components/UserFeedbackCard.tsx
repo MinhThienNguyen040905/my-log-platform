@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MessageSquarePlus, Send } from 'lucide-react';
+import { ApiError } from '@/lib/api/client';
 import { listMyFeedback, submitFeedback } from '../api/feedback';
 
 const CATEGORIES = [
@@ -79,7 +80,9 @@ export function UserFeedbackCard({ userId }: { userId: string }) {
         </label>
         {(formError || send.isError) && (
           <p role="alert" className="text-sm font-bold text-red-700">
-            {formError || (send.error instanceof Error ? send.error.message : 'Chưa thể gửi góp ý lúc này. Vui lòng thử lại.')}
+            {formError || (send.error instanceof ApiError && send.error.status === 429
+              ? 'Bạn đã gửi 10 góp ý trong 1 giờ qua. Vui lòng thử lại sau.'
+              : send.error instanceof Error ? send.error.message : 'Chưa thể gửi góp ý lúc này. Vui lòng thử lại.')}
           </p>
         )}
         {send.isSuccess && !message && (

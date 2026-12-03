@@ -9,7 +9,7 @@ Người dùng gửi phản hồi; quản trị xem và xử lý.
 - **Module backend:** `com.mylog.feedback`
 - **API gốc:** `/api/v1/feedback` (người dùng), `/api/v1/admin/feedback` (quản trị)
 - **Web:** [`features/feedback`](../../front-end/my-app-web/features/feedback) (`UserFeedbackCard`, tab "Góp ý" trong Cài đặt); [`AdminFeedbackTable`](../../front-end/my-app-web/features/admin/components/AdminFeedbackTable.tsx) (tab "Góp Ý Người Dùng" ở `/admin`)
-- **Mobile:** —
+- **Mobile:** [`src/features/feedback`](../../front-end/my-app-mobile/src/features/feedback) (UC-21, màn Cài đặt)
 - **Migration:** `V14` (trong [`db/migration`](../../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** —
 
@@ -37,6 +37,7 @@ Người dùng gửi phản hồi; quản trị xem và xử lý.
   - `feedback:read`: xem danh sách và chi tiết.
   - `feedback:manage`: đổi trạng thái và người phụ trách.
 - Người phụ trách phải là tài khoản `ACTIVE` có vai trò `SUPPORT_AGENT` hoặc `SYSTEM_ADMIN` còn hiệu lực.
+- Mỗi người dùng gửi tối đa **10 góp ý / giờ** (`checkWriteQuota` hành động `feedback`, quyết định 2026-12-02); quá thì `429`.
 - Góp ý tự xóa sau 180 ngày kể từ lúc gửi.
 - Chi tiết ở từng UC.
 
@@ -44,7 +45,7 @@ Người dùng gửi phản hồi; quản trị xem và xử lý.
 
 | Method | Path | Request | Response | Lỗi |
 |---|---|---|---|---|
-| POST | `/api/v1/feedback` | `{category: "BUG"\|"IDEA"\|"OTHER", message}` | `202` `{id}` | 400 loại sai, nội dung rỗng hoặc > 4000 ký tự |
+| POST | `/api/v1/feedback` | `{category: "BUG"\|"IDEA"\|"OTHER", message}` | `202` `{id}` | 400 loại sai, nội dung rỗng hoặc > 4000 ký tự; 429 quá 10 lần/giờ |
 | GET | `/api/v1/feedback?limit=20` | — | `FeedbackResponse[]` mới nhất trước, tối đa 50 | — |
 | GET | `/api/v1/feedback/{id}` | — | `FeedbackResponse` | 404 không tồn tại hoặc của người khác |
 | GET | `/api/v1/admin/feedback?status&limit=50` | — | `FeedbackResponse[]` mới nhất trước | 400 status sai hoặc limit ngoài 1–50; 403 thiếu `feedback:read` |
@@ -81,9 +82,11 @@ Quyền `feedback:read` / `feedback:manage` được seed trong `permissions` v�
 |---|---|---|
 | Backend | đã kiểm chứng | `M7IntegrationTest.feedbackEncryptedAndAdminReadRequiresPermission` |
 | Web | đã kiểm chứng | Playwright (API mock) `selfcare-and-missing-features.spec.ts`: KT-04 gửi góp ý; KT-04/06/07 và test `SUPPORT_AGENT` cho tab góp ý trong admin |
-| Mobile | chưa làm | UC-21 chưa có trên mobile; UC-26 chỉ dành cho quản trị web |
+| Mobile | đang làm | UC-21 trong màn Cài đặt (chưa gọi API thật); UC-26 chỉ dành cho quản trị web |
 
 ## 8. Câu hỏi mở
 
-- Có cần chặn spam khi gửi góp ý không? Hiện không có quota như export.
+- ~~Có cần chặn spam khi gửi góp ý không?~~ Đã chốt 2026-12-02: tối đa 10 góp ý / người dùng / giờ (xem [UC-21](UC-21-send-feedback.md)).
+- Người dùng có thể viết nội dung nguy cơ vào góp ý. Có cần chạy safety screening không?
+- Có chấp nhận việc nhân viên hỗ trợ đọc được nội dung góp ý kèm `userId` không?
 - Xem thêm câu hỏi ở từng UC.

@@ -2,7 +2,7 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 
-> **Trạng thái spec:** điền từ code ngày 2026-11-20, **chờ xác nhận**.
+> **Trạng thái spec:** điền từ code ngày 2026-11-20, **Đã xác nhận**.
 
 - **Feature:** [Định danh và xác thực](README.md)
 - **Catalog:** UC-01 trong [`USE_CASE_CATALOG.md`](../../backend/docs/USE_CASE_CATALOG.md) (bổ trợ, spec này được ưu tiên)

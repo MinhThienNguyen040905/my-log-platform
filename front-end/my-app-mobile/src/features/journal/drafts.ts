@@ -64,6 +64,13 @@ export async function removeDraft(userId: string, entryId: string) {
   await storage.remove(id);
   await storage.write(indexKey, JSON.stringify((await keys()).filter((key) => key !== id)));
 }
+/** Xóa mọi bản nháp của một người dùng trên máy (sau "Bắt đầu lại"); bản nháp của tài khoản khác giữ nguyên. */
+export async function clearUserDrafts(userId: string) {
+  const own = `${prefix}${userId}.`;
+  for (const key of await keys()) {
+    if (key.startsWith(own)) await removeDraft(userId, key.slice(own.length));
+  }
+}
 export async function clearDrafts() {
   await Promise.all([...pending.values()].map((value) => value.catch(() => {})));
   for (const key of await keys()) {

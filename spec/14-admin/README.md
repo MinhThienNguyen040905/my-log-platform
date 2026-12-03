@@ -121,4 +121,5 @@ Trang `/admin` không phải "có hoặc không": mỗi phần chỉ hiện khi 
 ## 8. Câu hỏi mở
 
 - Gán/thu hồi vai trò hiện chỉ qua DB. Có cần API và audit cho việc này không?
+- MFA cho quản trị là điều kiện phát hành (M8). Chưa có thiết kế.
 - Khi nào làm các phần "chưa làm" ở trên? UC-28 chặn việc phân tích AI ở môi trường thật (chưa có policy safety được duyệt), nên nên ưu tiên trước.

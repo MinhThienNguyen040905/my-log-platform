@@ -6,6 +6,9 @@ import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { listSessions, revokeOtherSessions, revokeSession, type AccountSession } from '@/features/overview/api';
 import { downloadExport, forgetExport, getExport, lastExportId, rememberExport, requestExport, type DataExport } from '@/features/user/export-api';
 import { getConsents, revokeConsent, type Consent } from '@/features/user/api';
+import { ChangePasswordCard } from '@/features/user/change-password-card';
+import { StartOverCard } from '@/features/user/start-over-card';
+import { FeedbackCard } from '@/features/feedback/feedback-card';
 import { Spacing } from '@/constants/theme';
 
 export default function SettingsScreen() {
@@ -41,8 +44,10 @@ export default function SettingsScreen() {
     Alert.alert(title, message, [{ text: 'Hủy', style: 'cancel' }, { text: 'Tiếp tục', onPress: action }]);
   };
   return <Screen><View style={styles.stack}>
-    <ScreenHeader back fallback="/profile" eyebrow="TÀI KHOẢN" title="Phiên và quyền dữ liệu." />
+    <ScreenHeader back fallback="/profile" eyebrow="TÀI KHOẢN" title="Tài khoản và dữ liệu." />
     {error ? <StatusView title="Không thể tải cài đặt" message={error} onRetry={() => void load()} /> : null}
+    <ChangePasswordCard canChangePassword={session.profile?.canChangePassword !== false} email={session.profile?.email}
+      onChanged={() => void load()} />
     <PaperCard style={styles.stack}><AppText variant="heading">Quyền đồng ý</AppText>
       {consents.map((item) => <View key={item.type} style={styles.stack}>
         <AppText>{item.type}: {item.granted ? 'Đã đồng ý' : 'Chưa cấp'}</AppText>
@@ -84,6 +89,8 @@ export default function SettingsScreen() {
         </> : null}
       </View>}
     </PaperCard>
+    <FeedbackCard />
+    {userId ? <StartOverCard userId={userId} hasPassword={session.profile?.canChangePassword !== false} /> : null}
   </View></Screen>;
 }
 const styles = StyleSheet.create({ stack: { gap: Spacing.three, paddingBottom: Spacing.four } });
