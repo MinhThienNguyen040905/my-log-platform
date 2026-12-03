@@ -12,6 +12,8 @@ import { createEntry, documentText, getEntry, listTags, setEntryTag, textDocumen
 import { isPlainDocument, mobileEditBlocker, prepareContent, type TipTapNode } from '@/features/journal/content';
 import { readDraft, removeDraft, writeDraft, type JournalDraft } from '@/features/journal/drafts';
 import { RichEditorArea } from '@/features/journal/rich-editor';
+import type { RichEditorController } from '@/features/journal/rich-editor.types';
+import { useEditorAssist } from '@/features/companion/editor-assist';
 import { MoodBattery } from '@/features/journal/mood-battery';
 import { TagPicker } from '@/features/journal/tag-picker';
 import { needsSafetySupport } from '@/features/safety/api';
@@ -63,6 +65,14 @@ export default function JournalEditorScreen() {
     return () => clearTimeout(timer);
   }, [draft, draftId, ready, userId]);
   const change = (values: Partial<JournalDraft>) => setDraft((current) => ({ ...current, ...values }));
+  // Trợ lý và công cụ dịu đọc bản nháp mới nhất khi gửi lượt; chèn câu vào bài qua controller của vùng viết.
+  const controllerRef = useRef<RichEditorController | null>(null);
+  const draftRef = useRef(draft);
+  useEffect(() => { draftRef.current = draft; }, [draft]);
+  const assist = useEditorAssist({ controllerRef, moodCode: draft.moodCode || null,
+    timezone: session.profile?.timezone || 'Asia/Ho_Chi_Minh',
+    getDraft: () => ({ title: draftRef.current.title, text: draftRef.current.body }),
+    onApplyTitle: (title) => setDraft((current) => ({ ...current, title: title.slice(0, 160) })) });
   const save = async () => {
     if (!userId || !ready || busy) return;
     if (draft.title.trim().length > 160) { setError('Tiêu đề tối đa 160 ký tự.'); return; }
@@ -122,9 +132,11 @@ export default function JournalEditorScreen() {
         <AppText variant="caption" numberOfLines={1} accessibilityLiveRegion="polite">
           {savedAt ? `Đã lưu nháp trên máy · ${formatTime(savedAt)}` : 'Bản nháp tự lưu trên máy này'}</AppText>
       </View>
+      {!blocker ? assist.buttons : null}
       <AppButton title="Lưu nhật ký" loading={busy} disabled={conflict || !!blocker} onPress={() => void save()} style={styles.save} />
     </View>
-    <RichEditorArea key={editorKey} initialContent={draft.doc ?? (draft.body ? textDocument(draft.body) : null)}
+    {assist.overlays}
+    <RichEditorArea key={editorKey} controllerRef={controllerRef} initialContent={draft.doc ?? (draft.body ? textDocument(draft.body) : null)}
       placeholder="Hôm nay có điều gì bạn muốn nhớ?" editable={!blocker}
       onChange={(doc) => change({ doc, body: documentText(doc) })}
       header={<>

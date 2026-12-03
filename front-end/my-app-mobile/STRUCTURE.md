@@ -20,6 +20,8 @@ my-app-mobile/
 │   │   ├── overview/              Dashboard, insight and report API
 │   │   ├── selfcare/              Goals and habits: API, pop-ups, weekly tracker
 │   │   ├── mascot/                Mascot panel/picker; `generated.ts` comes from scripts/generate-mascots.mjs
+│   │   ├── companion/             Writing companion (chat sheet, state machine, editor wiring)
+│   │   ├── calming/               Breathing, ambient sound (`ambient-script.ts` from scripts/generate-ambient.mjs), vent prompt
 │   │   └── user/                  Profile, consents, settings
 │   ├── components/ui/             Shared native UI (Screen, ScreenHeader, Chip, SegmentedControl, IconButton, Skeleton…)
 │   ├── providers/                 App-wide session, query, language, theme

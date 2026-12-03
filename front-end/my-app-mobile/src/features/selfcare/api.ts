@@ -42,6 +42,10 @@ export async function deleteHabit(habitId: string) {
 export async function completeHabit(habit: Habit, date: string) {
   await apiRequest(`${habitPath(habit.id)}/completions/${date}`, { method: 'PUT', ...jsonBody({ value: habit.targetValue || 1 }) });
 }
+/** Ghi nhận theo mã thói quen (gợi ý "ghi nhận hôm nay" của trợ lý chỉ có `habitId`). */
+export async function completeHabitById(habitId: string, date: string, value: number) {
+  await apiRequest(`${habitPath(habitId)}/completions/${date}`, { method: 'PUT', ...jsonBody({ value }) });
+}
 export async function undoHabit(habitId: string, date: string) {
   await apiRequest(`${habitPath(habitId)}/completions/${date}`, { method: 'DELETE' });
 }

@@ -76,7 +76,7 @@ function Toolbar({ editor }: { editor: EditorBridge }) {
  * Vùng viết TipTap trên native (tentap, TipTap trong WebView): ghi/đọc đúng `contentJson` như web.
  * WebView tự cao theo nội dung nên cuộn cùng các ô phía trên; thanh định dạng nằm dưới, ngay trên bàn phím.
  */
-export function RichEditorArea({ initialContent, placeholder, editable, onChange, header, footer }: RichEditorAreaProps) {
+export function RichEditorArea({ initialContent, placeholder, editable, onChange, header, footer, controllerRef }: RichEditorAreaProps) {
   const latest = useRef(onChange);
   useEffect(() => { latest.current = onChange; }, [onChange]);
   const [extensions] = useState(() => bridges(placeholder));
@@ -88,6 +88,18 @@ export function RichEditorArea({ initialContent, placeholder, editable, onChange
     editable,
     onChange: () => { void editor.getJSON().then((doc) => latest.current(doc as TipTapNode)).catch(() => {}); },
   });
+  useEffect(() => {
+    if (!controllerRef) return;
+    controllerRef.current = {
+      insertParagraph: (text, kind) => {
+        editor.insertContent([
+          { type: 'paragraph', content: [{ type: 'text', text, ...(kind === 'prompt' ? { marks: [{ type: 'italic' }] } : {}) }] },
+          { type: 'paragraph' },
+        ]);
+      },
+    };
+    return () => { controllerRef.current = null; };
+  }, [controllerRef, editor]);
   return <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       {header}
