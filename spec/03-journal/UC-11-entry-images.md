@@ -58,7 +58,11 @@ Người dùng đang viết hoặc sửa nhật ký.
 ## 7. Giao diện web và mobile
 
 - **Web:** `InsertImageModal`, extension `journal-image` cho TipTap; route proxy `app/api/journal-assets/*`.
-- **Mobile:** chưa có.
+- **Mobile (native):** nút ảnh đầu thanh định dạng của editor (`journal-editor.tsx`, `features/journal/images.ts`). Người dùng chọn từ thư viện hoặc chụp mới. Ảnh được thu nhỏ còn cạnh dài tối đa 2048 px và chuyển JPEG chất lượng 0,8 (bỏ metadata như vị trí chụp) trước khi gửi `POST /journal-assets/upload`. File được gửi dưới dạng `File` của `expo-file-system`, vì `fetch` của Expo SDK 57 không nhận dạng `{uri, name, type}` cũ của React Native. Trong khi tải, nút ảnh và nút Lưu bị khóa. Client chặn từ ảnh thứ 21; lỗi `400` hiện `detail` của backend.
+  - Editor tentap chỉ giữ `src` của ảnh, nên mobile gắn mã ảnh vào `src` dạng `<url>#mylog-asset=<id>`. Khi lưu, `prepareContent` đọc lại mã và gửi `{type:'image', attrs:{'data-asset-id', alt, title, src:''}}` giống web; `alt`/`title` có sẵn (tối đa 255 ký tự) được giữ.
+  - Bản nháp trên máy giữ `src` kèm mã. Khi mở lại bản nháp, client xin URL mới bằng `POST /journal-assets/urls`; nếu lỗi, ảnh không hiện nhưng vẫn được giữ khi lưu.
+  - Chi tiết bài hiển thị ảnh bằng `expo-image` theo URL có chữ ký (`rich-document.tsx`); không tải được thì hiện ô báo lỗi.
+  - Bản Expo web vẫn dùng ô văn bản thuần: không có nút ảnh, và bài có ảnh chỉ xem được.
 
 ## 8. Tiêu chí chấp nhận
 
@@ -67,6 +71,8 @@ Người dùng đang viết hoặc sửa nhật ký.
 - [x] Web: chèn ảnh (`journal-image-insert.spec.ts`).
 - [ ] Test tích hợp HTTP cho upload và gắn ảnh vào bài (owner, ảnh đã gắn bài khác, ảnh hết hạn).
 - [ ] Test cho job dọn ảnh mồ côi.
+- [x] Mobile Android: chọn ảnh từ thư viện, tải lên, lưu bài, xem chi tiết, sửa bài có ảnh rồi lưu lại vẫn giữ ảnh (`data-asset-id` còn trong `contentJson`). Kiểm tra tay trên Android emulator (development build) với backend local và Cloudinary ngày 2026-12-03.
+- [ ] Mobile: chụp ảnh bằng máy ảnh, mở lại bản nháp có ảnh sau 1 giờ, và chạy trên iOS.
 
 ## 9. Trạng thái triển khai
 
@@ -74,7 +80,7 @@ Người dùng đang viết hoặc sửa nhật ký.
 |---|---|---|
 | Backend | xong | Chỉ có unit test, thiếu test tích hợp HTTP |
 | Web | đã kiểm chứng | Playwright |
-| Mobile | chưa làm | |
+| Mobile | xong | 2026-12-03: chèn, lưu, xem, sửa ảnh đã thử tay trên Android emulator với backend thật; chưa thử máy ảnh, iOS |
 
 ## 10. Câu hỏi mở
 

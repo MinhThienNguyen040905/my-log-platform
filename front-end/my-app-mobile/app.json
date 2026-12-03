@@ -35,7 +35,15 @@
         }
       ],
       "expo-secure-store",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "MyLog cần đọc ảnh bạn chọn để chèn vào trang nhật ký.",
+          "cameraPermission": "MyLog cần máy ảnh để bạn chụp ảnh chèn vào trang nhật ký.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -95,7 +95,7 @@ Nhật ký là dữ liệu cốt lõi của mylog. Người dùng là chủ dữ
 |---|---|---|
 | Backend | đã kiểm chứng | `JournalCheckinIntegrationTest`, `JournalTagControllerTest`, `TipTapContentTest`, `ImageInspectionServiceTest`, `LocalFileAssetStorageTest`, `WritingSuggestionServiceTest` |
 | Web | xong | Editor TipTap, ảnh, nhãn, lịch, tìm kiếm, companion |
-| Mobile | đang làm | CRUD, yêu thích, nhãn (gắn trong editor), tìm kiếm, lịch trong tab Nhật ký, rich text TipTap (tentap), trợ lý và công cụ dịu (2026-12-01). Chưa có ảnh trong bài (UC-11); bài có ảnh hoặc `promptQuestion` chỉ xem trên mobile |
+| Mobile | đang làm | CRUD, yêu thích, nhãn (gắn trong editor), tìm kiếm, lịch trong tab Nhật ký, rich text TipTap (tentap), trợ lý và công cụ dịu (2026-12-01). Ảnh trong bài (UC-11) đã thử tay trên Android emulator ngày 2026-12-03; bài có `promptQuestion` chỉ xem trên mobile |
 
 ## 8. Câu hỏi mở
 

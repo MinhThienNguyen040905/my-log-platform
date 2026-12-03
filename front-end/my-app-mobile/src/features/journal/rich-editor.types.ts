@@ -8,6 +8,8 @@ export type RichEditorController = {
    * mobile chưa có node `promptQuestion` của web nên dùng đoạn văn in nghiêng.
    */
   insertParagraph: (text: string, kind: 'prompt' | 'plain') => void;
+  /** Chèn ảnh đã tải lên tại con trỏ (`src` mang mã ảnh, xem `images.ts`). Bản web văn bản thuần không có. */
+  insertImage?: (src: string) => void;
 };
 
 export type RichEditorAreaProps = {
@@ -20,4 +22,8 @@ export type RichEditorAreaProps = {
   header: ReactNode;
   footer?: ReactNode;
   controllerRef?: RefObject<RichEditorController | null>;
+  /** Có thì thanh định dạng hiện nút chèn ảnh; màn editor lo chọn, tải lên rồi gọi `insertImage`. */
+  onPickImage?: () => void;
+  /** Đang tải ảnh: nút chèn ảnh bị khóa. */
+  imageBusy?: boolean;
 };

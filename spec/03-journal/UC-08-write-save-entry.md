@@ -68,10 +68,10 @@ Người dùng đã đăng nhập.
   - **Rich text:** TipTap qua `@10play/tentap-editor` 1.1 (TipTap v3 trong WebView, chạy được trong Expo Go SDK 57), đọc/ghi đúng `contentJson` như web.
     - Chỉ bật các khối/kiểu chữ backend nhận (`TipTapContent`). Thanh định dạng dưới vùng viết: đậm, nghiêng, gạch chân, gạch ngang, đề mục (H2), danh sách chấm, danh sách số, trích dẫn, hoàn tác, làm lại. `code` và `highlight` không có nút nhưng được giữ khi sửa bài viết từ web.
     - Trước khi gửi, nội dung qua `prepareContent` giống web (bỏ thuộc tính thừa như `orderedList.attrs`; khối/kiểu chữ không hỗ trợ thì báo lỗi rõ, không gửi).
-    - **Bài có ảnh hoặc câu gợi mở của companion (`promptQuestion`) chỉ xem được, không sửa trên mobile** (nút Lưu tắt, có thông báo) vì editor mobile chưa giữ được các node này; sửa trên web. Ảnh trong bài theo [UC-11](UC-11-entry-images.md), làm sau.
+    - **Bài có câu gợi mở của companion (`promptQuestion`) chỉ xem được, không sửa trên mobile** (nút Lưu tắt, có thông báo) vì editor mobile chưa giữ được node này; sửa trên web. Ảnh trong bài chèn và sửa được trên native theo [UC-11](UC-11-entry-images.md); bản Expo web vẫn chỉ xem bài có ảnh.
     - Bản nháp lưu cả `contentJson` để không mất định dạng.
     - Bản Expo web (chỉ để phát triển/kiểm thử) dùng ô văn bản thuần; bài có định dạng mở ở chế độ chỉ đọc trên bản này.
-  - Chi tiết bài (`(app)/journal-entry/[id].tsx`) hiển thị `contentJson` bằng component native, nằm thẳng trên nền (không khung giấy): đề mục, đậm/nghiêng/gạch chân/gạch ngang/code/highlight, danh sách, trích dẫn; ảnh hiện ô "xem trên web". Xem [UC-10 mục 7](UC-10-edit-favorite-delete.md).
+  - Chi tiết bài (`(app)/journal-entry/[id].tsx`) hiển thị `contentJson` bằng component native, nằm thẳng trên nền (không khung giấy): đề mục, đậm/nghiêng/gạch chân/gạch ngang/code/highlight, danh sách, trích dẫn, ảnh (`expo-image`). Xem [UC-10 mục 7](UC-10-edit-favorite-delete.md).
   - Công cụ bình tĩnh và trợ lý tự vấn: xem [UC-07 mục 7](UC-07-writing-suggestions.md#7-giao-diện-web-và-mobile).
 
 ## 8. Tiêu chí chấp nhận
@@ -87,7 +87,7 @@ Người dùng đã đăng nhập.
 |---|---|---|
 | Backend | đã kiểm chứng | `JournalCheckinIntegrationTest`, `TipTapContentTest` |
 | Web | đã kiểm chứng | Playwright mục 8 |
-| Mobile | đang làm | Thanh pin, nhãn trong editor, vùng viết không khung, TipTap (tentap) và hiển thị rich text đã có; kiểm tra tay trên Android emulator (Expo Go SDK 57): gõ, đậm, đề mục, hai loại danh sách, trích dẫn, kéo thanh pin, mở bài cũ; 57 lần `prepareContent` trên JSON tentap không bị từ chối. Chưa thử iOS, chưa lưu thật từ editor mới; ảnh chưa làm |
+| Mobile | đang làm | Thanh pin, nhãn trong editor, vùng viết không khung, TipTap (tentap) và hiển thị rich text đã có; kiểm tra tay trên Android emulator (Expo Go SDK 57): gõ, đậm, đề mục, hai loại danh sách, trích dẫn, kéo thanh pin, mở bài cũ; 57 lần `prepareContent` trên JSON tentap không bị từ chối. Chưa thử iOS, chưa lưu thật từ editor mới; ảnh đã thử tay trên Android emulator (2026-12-03) |
 
 ## 10. Câu hỏi mở
 

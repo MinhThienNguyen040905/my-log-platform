@@ -11,6 +11,8 @@ import { createEntry, documentText, getEntry, listTags, setEntryTag, textDocumen
   type JournalEntry, type JournalTag } from '@/features/journal/api';
 import { isPlainDocument, mobileEditBlocker, prepareContent, type TipTapNode } from '@/features/journal/content';
 import { readDraft, removeDraft, writeDraft, type JournalDraft } from '@/features/journal/drafts';
+import { countImages, editorImageSrc, ImagePickError, MAX_IMAGES_PER_ENTRY, pickImage, refreshImageUrls, toEditorDocument,
+  uploadImage } from '@/features/journal/images';
 import { RichEditorArea } from '@/features/journal/rich-editor';
 import type { RichEditorController } from '@/features/journal/rich-editor.types';
 import { useEditorAssist } from '@/features/companion/editor-assist';
@@ -21,7 +23,8 @@ import { needsSafetySupport } from '@/features/safety/api';
 function newKey() { return `mobile-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
 function fromEntry(entry: JournalEntry): JournalDraft {
   return { title: entry.title ?? '', body: documentText(entry.contentJson), moodCode: entry.moodCode ?? '', key: newKey(),
-    version: entry.rowVersion, tagIds: (entry.tags ?? []).map((tag) => tag.id), doc: entry.contentJson as TipTapNode };
+    version: entry.rowVersion, tagIds: (entry.tags ?? []).map((tag) => tag.id),
+    doc: entry.contentJson ? toEditorDocument(entry.contentJson as TipTapNode) : undefined };
 }
 
 export default function JournalEditorScreen() {
@@ -33,6 +36,7 @@ export default function JournalEditorScreen() {
   const [draft, setDraft] = useState<JournalDraft>({ title: '', body: '', moodCode: '', key: newKey() });
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
@@ -49,8 +53,11 @@ export default function JournalEditorScreen() {
         if (!active) return;
         setEntry(remote);
         if (local) {
+          // URL ảnh trong bản nháp sống 1 giờ; xin URL mới để ảnh hiện lại (lỗi thì vẫn mở, ảnh vẫn được giữ khi lưu).
+          const doc = local.doc ? await refreshImageUrls(local.doc).catch(() => local.doc) : undefined;
+          if (!active) return;
           // Bản nháp cũ chưa có nhãn thì lấy nhãn đang gắn trên máy chủ.
-          setDraft({ ...local, tagIds: local.tagIds ?? (remote?.tags ?? []).map((tag) => tag.id) });
+          setDraft({ ...local, doc, tagIds: local.tagIds ?? (remote?.tags ?? []).map((tag) => tag.id) });
           if (remote && local.version !== remote.rowVersion) setConflict(true);
         } else if (remote) setDraft(fromEntry(remote));
       } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : 'Không thể mở trang.'); }
@@ -73,11 +80,33 @@ export default function JournalEditorScreen() {
     timezone: session.profile?.timezone || 'Asia/Ho_Chi_Minh',
     getDraft: () => ({ title: draftRef.current.title, text: draftRef.current.body }),
     onApplyTitle: (title) => setDraft((current) => ({ ...current, title: title.slice(0, 160) })) });
+  const insertImage = async (source: 'library' | 'camera') => {
+    setError(null);
+    try {
+      const uri = await pickImage(source);
+      if (!uri) return;
+      setUploading(true);
+      const image = await uploadImage(uri);
+      controllerRef.current?.insertImage?.(editorImageSrc(image.id, image.url));
+    } catch (cause) {
+      setError(cause instanceof ApiError || cause instanceof ImagePickError ? cause.message : 'Không thể thêm ảnh. Vui lòng thử lại.');
+    } finally { setUploading(false); }
+  };
+  const chooseImage = () => {
+    if (uploading) return;
+    if (countImages(draft.doc) >= MAX_IMAGES_PER_ENTRY) { setError(`Mỗi trang có tối đa ${MAX_IMAGES_PER_ENTRY} ảnh.`); return; }
+    Alert.alert('Thêm ảnh', 'Ảnh được thu nhỏ và bỏ thông tin vị trí chụp trước khi tải lên.', [
+      { text: 'Chọn từ thư viện', onPress: () => void insertImage('library') },
+      { text: 'Chụp ảnh', onPress: () => void insertImage('camera') },
+      { text: 'Hủy', style: 'cancel' },
+    ]);
+  };
   const save = async () => {
-    if (!userId || !ready || busy) return;
+    if (!userId || !ready || busy || uploading) return;
     if (draft.title.trim().length > 160) { setError('Tiêu đề tối đa 160 ký tự.'); return; }
     if (!draft.body.trim()) { setError('Hãy viết nội dung trước khi lưu.'); return; }
     if (draft.body.length > 20000) { setError('Nội dung tối đa 20.000 ký tự.'); return; }
+    if (countImages(draft.doc) > MAX_IMAGES_PER_ENTRY) { setError(`Mỗi trang có tối đa ${MAX_IMAGES_PER_ENTRY} ảnh.`); return; }
     setBusy(true); setError(null);
     try {
       // Làm sạch giống web trước khi gửi; nội dung backend không nhận thì báo lỗi rõ thay vì 400.
@@ -119,7 +148,7 @@ export default function JournalEditorScreen() {
       [{ text: 'Giữ bản nháp', style: 'cancel' }, { text: 'Tải phiên bản mới', onPress: () => void reloadRemote() }]);
   };
   if (!ready) return <Screen><StatusView title="Đang mở trang viết" message={error ?? undefined} /></Screen>;
-  // Không cho sửa khi editor sẽ làm mất nội dung: ảnh/câu gợi mở (mọi nền tảng), định dạng (ô văn bản thuần trên web).
+  // Không cho sửa khi editor sẽ làm mất nội dung: câu gợi mở (mọi nền tảng), ảnh/định dạng (ô văn bản thuần trên web).
   const blocker = mobileEditBlocker(entry?.contentJson) ?? (Platform.OS === 'web' && entry && !isPlainDocument(entry.contentJson)
     ? 'Bài này có định dạng chữ. Bản web của ứng dụng chỉ sửa được văn bản thuần; hãy sửa trên điện thoại hoặc trang web MyLog.' : null);
   const day =entry ? formatDay(entry.localDate) : formatDay(toLocalDate(new Date()));
@@ -132,11 +161,12 @@ export default function JournalEditorScreen() {
         <AppText variant="caption" numberOfLines={1} accessibilityLiveRegion="polite">
           {savedAt ? `Đã lưu nháp trên máy · ${formatTime(savedAt)}` : 'Bản nháp tự lưu trên máy này'}</AppText>
       </View>
-      <AppButton title="Lưu nhật ký" loading={busy} disabled={conflict || !!blocker} onPress={() => void save()} style={styles.save} />
+      <AppButton title="Lưu nhật ký" loading={busy} disabled={conflict || !!blocker || uploading} onPress={() => void save()} style={styles.save} />
     </View>
     {assist.overlays}
     <RichEditorArea key={editorKey} controllerRef={controllerRef} initialContent={draft.doc ?? (draft.body ? textDocument(draft.body) : null)}
       placeholder="Hôm nay có điều gì bạn muốn nhớ?" editable={!blocker}
+      onPickImage={Platform.OS === 'web' ? undefined : chooseImage} imageBusy={uploading}
       onChange={(doc) => change({ doc, body: documentText(doc) })}
       header={<>
         {blocker ? <View style={styles.banner} accessibilityRole="alert"><AppText>{blocker}</AppText></View> : null}

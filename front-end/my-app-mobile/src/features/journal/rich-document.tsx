@@ -1,9 +1,26 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ReactNode } from 'react';
+import { Image } from 'expo-image';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { AppText } from '@/components/ui';
 import { Fonts, Palette, Spacing } from '@/constants/theme';
 import type { TipTapMark, TipTapNode } from './content';
+
+/** Ảnh trong bài: URL có chữ ký từ máy chủ (sống 1 giờ); tỉ lệ lấy theo ảnh thật sau khi tải. */
+function EntryImage({ src, alt }: { src: string; alt: string }) {
+  const [ratio, setRatio] = useState(4 / 3);
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return <View style={styles.missing} accessible accessibilityLabel="Không tải được ảnh">
+      <Ionicons name="image-outline" size={18} color={Palette.secondary} />
+      <AppText variant="caption">Không tải được ảnh. Mở lại trang để thử lại.</AppText>
+    </View>;
+  }
+  return <Image source={{ uri: src }} style={[styles.photo, { aspectRatio: ratio }]} contentFit="cover" transition={150}
+    accessibilityLabel={alt || 'Ảnh trong bài'} cachePolicy="memory"
+    onLoad={(event) => { const { width, height } = event.source; if (width && height) setRatio(width / height); }}
+    onError={() => setFailed(true)} />;
+}
 
 const MARK_STYLES: Record<string, TextStyle> = {
   bold: { fontWeight: '700' },
@@ -48,10 +65,8 @@ function Block({ node, index, depth }: { node: TipTapNode; index: number; depth:
     case 'promptQuestion':
       return <Text style={[styles.paragraph, styles.prompt]}>{inline(node.content)}</Text>;
     case 'image':
-      return <View style={styles.image} accessible accessibilityLabel="Ảnh trong bài, xem trên web">
-        <Ionicons name="image-outline" size={18} color={Palette.secondary} />
-        <AppText variant="caption">Ảnh trong bài · xem trên web</AppText>
-      </View>;
+      return <EntryImage src={typeof node.attrs?.src === 'string' ? node.attrs.src : ''}
+        alt={typeof node.attrs?.alt === 'string' ? node.attrs.alt : ''} />;
     case 'paragraph':
       return <Text style={styles.paragraph}>{inline(node.content)}</Text>;
     default:
@@ -78,6 +93,7 @@ const styles = StyleSheet.create({
   bullet: { fontSize: 18, lineHeight: 30, color: Palette.ink, minWidth: 20 },
   itemBody: { flex: 1 },
   prompt: { fontStyle: 'italic', color: Palette.secondary },
-  image: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.two, borderRadius: 10,
+  photo: { width: '100%', borderRadius: 14, borderWidth: 2, borderColor: Palette.ink, backgroundColor: Palette.muted },
+  missing: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.two, borderRadius: 10,
     borderWidth: 1.5, borderStyle: 'dashed', borderColor: Palette.secondary },
 });

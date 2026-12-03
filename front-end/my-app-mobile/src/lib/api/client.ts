@@ -31,7 +31,8 @@ async function send(path: string, init: RequestInit, token?: string) {
   try {
     return await fetch(endpoint(path), {
       ...init,
-      headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      // Chỉ body chuỗi là JSON; FormData (tải ảnh) để fetch tự đặt multipart kèm boundary.
+      headers: { ...(typeof init.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers },
     });
   } catch (error) {
