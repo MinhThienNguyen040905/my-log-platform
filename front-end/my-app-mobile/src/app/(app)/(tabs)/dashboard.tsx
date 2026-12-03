@@ -5,6 +5,7 @@ import { AppText, PaperCard, Screen, ScreenHeader, SegmentedControl, Skeleton, S
 import { emotionInfo, moodInfo } from '@/constants/labels';
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
+import { MascotPanel } from '@/features/mascot/mascot-panel';
 import { getDashboard, type Dashboard } from '@/features/overview/api';
 import { formatShortDay, parseLocalDate, toLocalDate } from '@/lib/date';
 
@@ -90,6 +91,7 @@ export default function DashboardScreen() {
 
   return <Screen edges={TAB_EDGES}><View style={styles.stack}>
     <ScreenHeader eyebrow="TỔNG QUAN" title="Những ngày đã qua." />
+    <MascotPanel mascot={session.profile?.mascot} />
     <SegmentedControl options={RANGES} value={range} onChange={changeRange} accessibilityLabel="Khoảng thời gian" />
     {error ? <StatusView icon="cloud-offline-outline" title="Không thể tải tổng quan" message={error} onRetry={() => void load()} /> : null}
     {!error && !data ? <View style={styles.stack}>

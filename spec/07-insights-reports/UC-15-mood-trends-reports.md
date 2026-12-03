@@ -90,7 +90,7 @@ Xem bảng API ở [README](README.md#4-api-contract).
 - **Mobile:** hai tab riêng như nav web. Chỉ hiển thị dữ liệu backend đã có; không bịa số liệu khi thiếu dữ liệu.
   - Tab **Tổng quan** (`(app)/(tabs)/dashboard.tsx`): linh vật (như dashboard web, ẩn khi hồ sơ chọn `off`), chọn 7/30/90 ngày, ô số liệu (số trang, chuỗi hiện tại, chuỗi dài nhất), thanh tâm trạng và sắc thái có nhãn tiếng Việt, biểu đồ cột số trang theo ngày.
   - Tab **Góc thấu hiểu** (`(app)/(tabs)/insights.tsx`): linh vật, báo cáo (mở chi tiết ở `(app)/report/[id].tsx`), góc nhìn, thẻ theo dõi thói quen và mục tiêu tự chăm sóc ([UC-16](../09-selfcare/UC-16-goals-habits.md)).
-  - **Linh vật:** vẽ bằng SVG native (`react-native-svg`) theo hình của web, biểu cảm theo `GET /insights/mascot` và bảng ánh xạ tâm trạng → biểu cảm ở trên; chuyển động bằng Reanimated, đứng yên khi bật giảm chuyển động. Danh sách linh vật theo giá trị `mascot` mà backend chấp nhận ([UC-04](../02-profile-consent/UC-04-onboarding-profile.md)).
+  - **Linh vật:** dùng đúng SVG + CSS của component web (`features/insights/components/mascots`), sinh vào `src/features/mascot/generated.ts` bằng `scripts/generate-mascots.mjs` và hiển thị trong WebView (bản Expo web chèn thẳng markup); chạy lại script khi web đổi hình. Biểu cảm theo `GET /insights/mascot` với cùng quy tắc web: tâm trạng → biểu cảm (`very-bad` → `vsad`, không có tâm trạng → `normal`), tuần `calm` không hiện mặt giận và dùng lời nhắn nhẹ nhàng. Đổi biểu cảm bằng `data-mood` để CSS tự chuyển cảnh; tắt mọi chuyển động khi bật giảm chuyển động. Mobile không có hiệu ứng mắt nhìn theo con trỏ của web. Danh sách linh vật theo giá trị `mascot` mà backend chấp nhận ([UC-04](../02-profile-consent/UC-04-onboarding-profile.md)).
 
 ## 8. Tiêu chí chấp nhận
 
@@ -107,7 +107,7 @@ Xem bảng API ở [README](README.md#4-api-contract).
 |---|---|---|
 | Backend | đã kiểm chứng | Các test ở mục 8 |
 | Web | đã kiểm chứng | Playwright ở mục 8 |
-| Mobile | đang làm | Tab Tổng quan và Góc thấu hiểu, báo cáo, góc nhìn đã có (smoke API, Playwright trên Expo web); linh vật chưa làm |
+| Mobile | xong | Tab Tổng quan và Góc thấu hiểu, báo cáo, góc nhìn, linh vật (Playwright chỉ đọc trên Expo web; 4 linh vật × 5 biểu cảm từ đúng tài liệu HTML của WebView). Chưa xem WebView trên thiết bị thật |
 
 ## 10. Câu hỏi mở
 

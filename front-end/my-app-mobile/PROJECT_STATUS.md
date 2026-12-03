@@ -9,6 +9,13 @@
 | 4: nhật ký | Danh sách cursor, chi tiết, editor văn bản, bản nháp theo user, CRUD, yêu thích, tạo/gắn/bỏ nhãn | API smoke CRUD/ETag/tag; UI Playwright tạo, yêu thích và xóa; Android/web bundle | Chưa có rich text, ảnh; chưa thử mất mạng/xung đột trên native; chưa kiểm tra đồng bộ trực tiếp web ↔ mobile |
 | 5: mở rộng | Dashboard, lịch sử lọc theo ngày, insight/report và chi tiết report, self-care mục tiêu/thói quen, quyền đồng ý, quản lý phiên và xuất CSV/PDF | API smoke cho endpoint đọc và export CSV; UI Playwright mở các màn hình, tạo mục tiêu/thói quen và yêu cầu bản CSV | Yêu cầu xóa tài khoản, email link, kiểm chứng chia sẻ tệp native còn mở; insight/report chỉ hiển thị dữ liệu backend đã có |
 
+## Giai đoạn B: linh vật — 2026-12-01
+
+- Linh vật ở đầu tab Tổng quan và Góc thấu hiểu (`GET /insights/mascot`, lời nhắn và quy tắc `calm` như web); chọn hoặc ẩn linh vật và thử biểu cảm trong tab Tôi.
+- Hình và chuyển động lấy nguyên từ component web: `node scripts/generate-mascots.mjs [thư-mục-mascots-web]` sinh `src/features/mascot/generated.ts`; native hiển thị qua `react-native-webview`, Expo web chèn thẳng markup. Tắt chuyển động khi bật giảm chuyển động.
+- Nguồn hiện lấy từ PR #43 (`feat/mascot-motion`, có linh vật `console`); sau khi #43 vào `main`, chạy script không cần tham số.
+- Kiểm tra: `tsc`, `expo lint`, `expo export --platform android`; Playwright chỉ đọc trên Expo web (Tổng quan, Góc thấu hiểu, thử biểu cảm, không đổi hồ sơ); lưới 4 linh vật × 5 biểu cảm dựng từ đúng tài liệu HTML của WebView. **Chưa** xem WebView trên thiết bị thật.
+
 ## Giai đoạn A theo `spec/fix_ux_ui_mobile.md` — 2026-12-01
 
 - Tab: Nhật ký · Tổng quan · Góc thấu hiểu · Tôi. Lịch không còn là tab: icon lịch trên thanh tìm kiếm mở pop-up lịch tháng, chọn ngày thì lọc danh sách.

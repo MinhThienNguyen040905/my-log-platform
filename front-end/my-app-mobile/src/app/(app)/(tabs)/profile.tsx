@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppButton, AppText, PaperCard, Screen, ScreenHeader, StatusView, TAB_EDGES, TextField } from '@/components/ui';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
+import { MascotPicker } from '@/features/mascot/mascot-picker';
 import { getConsents, revokeConsent, updateProfile, type Consent } from '@/features/user/api';
 import { Palette, Spacing } from '@/constants/theme';
 
@@ -58,6 +59,10 @@ export default function ProfileScreen() {
       <TextField label="Bút danh" value={penName} onChangeText={setPenName} maxLength={120} />
       {error ? <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}
       <AppButton title="Lưu hồ sơ" loading={busy} onPress={() => void save()} />
+    </PaperCard>
+    <PaperCard style={styles.card}>
+      <MascotPicker value={profile.mascot}
+        onChange={async (choice) => { session.setProfile(await updateProfile(profile, { mascot: choice })); }} />
     </PaperCard>
     <PaperCard style={styles.card}>
       <AppText variant="heading">Quyền đồng ý</AppText>
