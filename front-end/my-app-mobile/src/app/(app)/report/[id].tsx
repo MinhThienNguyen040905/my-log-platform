@@ -17,7 +17,7 @@ export default function ReportDetailScreen() {
     return () => { active = false; };
   }, [id]);
   return <Screen><View style={styles.stack}>
-    <ScreenHeader back fallback="/dashboard" eyebrow="BÁO CÁO" title={report?.type ?? 'Báo cáo'} />
+    <ScreenHeader back fallback="/insights" eyebrow="BÁO CÁO" title={report?.type ?? 'Báo cáo'} />
     {!report ? <StatusView title={error || 'Đang tải báo cáo'} onRetry={() => id && getReport(id).then(setReport).catch(() => {})} /> : <>
       <AppText>{report.from} – {report.to} · {report.status}</AppText>
       <AppText variant="caption">Cỡ mẫu: {report.sampleSize}</AppText>

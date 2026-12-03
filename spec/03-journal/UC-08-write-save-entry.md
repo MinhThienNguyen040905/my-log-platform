@@ -57,7 +57,13 @@ Người dùng đã đăng nhập.
 ## 7. Giao diện web và mobile
 
 - **Web:** `app/(app)/journal-editor` (`JournalEditor`, `JournalTipTapEditor`, `JournalMoodBar`, `MoodBattery`, công cụ bình tĩnh). Bản nháp giữ trong `localStorage` (chỉ là tiện ích giao diện). `LegacyJournalImport` chuyển bài cũ từ trình duyệt lên backend.
-- **Mobile:** `(app)/journal-editor.tsx`, editor văn bản thuần; bản nháp theo user trong SecureStore. Mở từ nút "+" nổi ở tab Nhật ký. Vùng viết chiếm phần lớn màn hình, tránh bàn phím; thanh trên cùng có nút quay lại, trạng thái bản nháp ("Đã lưu nháp trên máy · HH:mm") và nút Lưu. Chọn tâm trạng bằng chip có nhãn chữ, cùng bộ mã và thứ tự với web: `very-bad` (Rất tệ), `sad` (Buồn), `angry` (Tức giận), `neutral` (Bình thường), `happy` (Vui); chạm lại để bỏ chọn. Bài cũ có mã `calm`/`anxious` (mobile từng gửi) vẫn hiển thị nhãn.
+- **Mobile:** `(app)/journal-editor.tsx`; bản nháp theo user trong SecureStore. Mở từ nút "+" nổi ở tab Nhật ký. Thanh trên cùng có nút quay lại, trạng thái bản nháp ("Đã lưu nháp trên máy · HH:mm") và nút Lưu. Thứ tự từ trên xuống:
+  1. **Thanh pin tâm trạng** như `MoodBattery` của web: 5 mức theo thứ tự web `very-bad` (Rất tệ), `sad` (Buồn), `angry` (Tức giận), `neutral` (Bình thường), `happy` (Vui); chạm hoặc kéo để chọn, chạm lại mức đang chọn để bỏ; luôn hiện nhãn chữ của mức đang chọn và đọc được bằng screen reader. Bài cũ có mã `calm`/`anxious` (mobile từng gửi) vẫn hiển thị nhãn.
+  2. Tiêu đề (không bắt buộc).
+  3. **Nhãn:** chọn nhãn có sẵn hoặc tạo nhãn mới ngay trong editor; bài mới gửi `tagIds`, bài đang sửa gắn/bỏ qua API nhãn.
+  4. **Vùng viết không khung viền**, viết thẳng trên nền trang.
+  - **Rich text (đã chốt 2026-12-01):** dùng TipTap qua `@10play/tentap-editor` (TipTap trong WebView) để đọc/ghi đúng `contentJson` như web, không mất định dạng khi sửa qua lại giữa web và mobile; thanh công cụ trên bàn phím gồm đậm, nghiêng, gạch chân, tiêu đề, danh sách, trích dẫn. Trước khi có tentap, mobile lưu văn bản thuần (mỗi dòng một `paragraph`). Ảnh trong bài theo [UC-11](UC-11-entry-images.md), làm sau.
+  - Công cụ bình tĩnh và trợ lý tự vấn: xem [UC-07 mục 7](UC-07-writing-suggestions.md#7-giao-diện-web-và-mobile).
 
 ## 8. Tiêu chí chấp nhận
 
@@ -72,8 +78,8 @@ Người dùng đã đăng nhập.
 |---|---|---|
 | Backend | đã kiểm chứng | `JournalCheckinIntegrationTest`, `TipTapContentTest` |
 | Web | đã kiểm chứng | Playwright mục 8 |
-| Mobile | đang làm | Chỉ văn bản thuần, chưa có ảnh |
+| Mobile | đang làm | Thanh pin tâm trạng, nhãn trong editor, vùng viết không khung đã có (2026-12-01); vẫn văn bản thuần, TipTap (tentap) và ảnh chưa làm |
 
 ## 10. Câu hỏi mở
 
-- Mobile sẽ dùng editor rich text tương thích TipTap hay giữ văn bản thuần?
+- ~~Mobile sẽ dùng editor rich text tương thích TipTap hay giữ văn bản thuần?~~ Đã chốt 2026-12-01: TipTap qua `@10play/tentap-editor` (mục 7). Cần kiểm chứng chạy được trong Expo Go SDK 57; nếu không, dùng development build.

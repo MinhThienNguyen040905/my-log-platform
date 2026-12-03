@@ -12,12 +12,13 @@ my-app-mobile/
 │   │   ├── (auth)/                Login, register, email verification
 │   │   ├── (onboarding)/          First-use flow
 │   │   └── (app)/                 Signed-in area: Stack of detail screens
-│   │       └── (tabs)/            Bottom tabs: journal, history (calendar), dashboard, profile
+│   │       └── (tabs)/            Bottom tabs: journal (with calendar sheet), dashboard, insights (reports + self-care), profile
 │   ├── features/
 │   │   ├── auth/                  Session, auth API, forms
 │   │   ├── onboarding/            Profile setup
 │   │   ├── journal/               Editor, entries, drafts, tags
-│   │   ├── overview/              Dashboard, insight, report and self-care API
+│   │   ├── overview/              Dashboard, insight and report API
+│   │   ├── selfcare/              Goals and habits: API, pop-ups, weekly tracker
 │   │   └── user/                  Profile, consents, settings
 │   ├── components/ui/             Shared native UI (Screen, ScreenHeader, Chip, SegmentedControl, IconButton, Skeleton…)
 │   ├── providers/                 App-wide session, query, language, theme

@@ -1,20 +1,24 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { AppButton, AppText, Chip, IconButton, Screen, StatusView } from '@/components/ui';
-import { moodInfo } from '@/constants/labels';
+import { AppButton, AppText, IconButton, Screen, StatusView } from '@/components/ui';
 import { Fonts, Palette, Spacing } from '@/constants/theme';
 import { formatDay, formatTime, toLocalDate } from '@/lib/date';
 import { successFeedback } from '@/lib/haptics';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { ApiError } from '@/lib/api/client';
-import { createEntry, documentText, getEntry, textDocument, updateEntry, type JournalEntry } from '@/features/journal/api';
+import { createEntry, documentText, getEntry, listTags, setEntryTag, textDocument, updateEntry,
+  type JournalEntry, type JournalTag } from '@/features/journal/api';
 import { readDraft, removeDraft, writeDraft, type JournalDraft } from '@/features/journal/drafts';
+import { MoodBattery } from '@/features/journal/mood-battery';
+import { TagPicker } from '@/features/journal/tag-picker';
 import { needsSafetySupport } from '@/features/safety/api';
 
-// Cùng bộ mã và thứ tự với web (`JOURNAL_EMOTION_ORDER`); nhãn và màu lấy từ `constants/labels`.
-const moods = ['very-bad', 'sad', 'angry', 'neutral', 'happy'];
 function newKey() { return `mobile-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
+function fromEntry(entry: JournalEntry): JournalDraft {
+  return { title: entry.title ?? '', body: documentText(entry.contentJson), moodCode: entry.moodCode ?? '', key: newKey(),
+    version: entry.rowVersion, tagIds: (entry.tags ?? []).map((tag) => tag.id) };
+}
 
 export default function JournalEditorScreen() {
   const session = useProtectedProfile();
@@ -28,8 +32,10 @@ export default function JournalEditorScreen() {
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const [tags, setTags] = useState<JournalTag[]>([]);
   const skipSave = useRef(false);
   useEffect(() => { if (!userId) return; let active = true;
+    void listTags().then((value) => { if (active) setTags(value); }).catch(() => {});
     void (async () => {
       try {
         const local = await readDraft(userId, draftId);
@@ -37,10 +43,10 @@ export default function JournalEditorScreen() {
         if (!active) return;
         setEntry(remote);
         if (local) {
-          setDraft(local);
+          // Bản nháp cũ chưa có nhãn thì lấy nhãn đang gắn trên máy chủ.
+          setDraft({ ...local, tagIds: local.tagIds ?? (remote?.tags ?? []).map((tag) => tag.id) });
           if (remote && local.version !== remote.rowVersion) setConflict(true);
-        } else if (remote) setDraft({ title: remote.title ?? '', body: documentText(remote.contentJson),
-          moodCode: remote.moodCode ?? '', key: newKey(), version: remote.rowVersion });
+        } else if (remote) setDraft(fromEntry(remote));
       } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : 'Không thể mở trang.'); }
       finally { if (active) setReady(true); }
     })();
@@ -63,7 +69,15 @@ export default function JournalEditorScreen() {
       const input = { title: draft.title.trim(), contentJson: textDocument(draft.body),
         timezone: session.profile?.timezone || 'Asia/Ho_Chi_Minh',
         ...(draft.moodCode ? { moodCode: draft.moodCode } : {}) };
-      const saved = entry ? await updateEntry(entry.id, entry.rowVersion, input) : await createEntry(input, draft.key);
+      const tagIds = draft.tagIds ?? [];
+      let saved: JournalEntry;
+      if (entry) {
+        saved = await updateEntry(entry.id, entry.rowVersion, input);
+        // Bài đang sửa: gắn/bỏ nhãn qua API nhãn theo phần khác biệt.
+        const before = new Set((entry.tags ?? []).map((tag) => tag.id));
+        for (const tagId of tagIds) if (!before.has(tagId)) await setEntryTag(entry.id, tagId, true);
+        for (const tagId of before) if (!tagIds.includes(tagId)) await setEntryTag(entry.id, tagId, false);
+      } else saved = await createEntry({ ...input, tagIds }, draft.key);
       skipSave.current = true;
       await removeDraft(userId, draftId);
       successFeedback();
@@ -78,8 +92,7 @@ export default function JournalEditorScreen() {
   const reloadRemote = async () => {
     if (!id || !userId) return; setBusy(true);
     try { const latest = await getEntry(id); setEntry(latest); setConflict(false);
-      setDraft({ title: latest.title ?? '', body: documentText(latest.contentJson),
-        moodCode: latest.moodCode ?? '', key: newKey(), version: latest.rowVersion });
+      setDraft(fromEntry(latest));
       await removeDraft(userId, draftId); setError(null);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể tải phiên bản mới.'); }
     finally { setBusy(false); }
@@ -108,21 +121,19 @@ export default function JournalEditorScreen() {
           <AppText>Trang trên máy chủ đã thay đổi. Bản nháp của bạn vẫn được giữ.</AppText>
           <AppButton title="Tải phiên bản mới" variant="secondary" onPress={confirmReload} /></View> : null}
         {error ? <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}
+        <MoodBattery value={draft.moodCode} onChange={(code) => change({ moodCode: code })} />
         <TextInput value={draft.title} onChangeText={(value) => change({ title: value })} maxLength={160}
           placeholder="Tiêu đề (không bắt buộc)" placeholderTextColor={Palette.secondary} accessibilityLabel="Tiêu đề"
           style={styles.title} returnKeyType="next" />
+        <TagPicker tags={tags} selected={draft.tagIds ?? []} disabled={busy}
+          onToggle={(tagId) => { const current = draft.tagIds ?? [];
+            change({ tagIds: current.includes(tagId) ? current.filter((value) => value !== tagId) : [...current, tagId] }); }}
+          onCreated={(tag) => { setTags((current) => [...current, tag]); change({ tagIds: [...(draft.tagIds ?? []), tag.id] }); }} />
+        <View style={styles.rule} />
         <TextInput value={draft.body} onChangeText={(value) => change({ body: value })} multiline textAlignVertical="top"
           placeholder="Hôm nay có điều gì bạn muốn nhớ?" placeholderTextColor={Palette.secondary} accessibilityLabel="Nội dung"
           style={styles.body} scrollEnabled={false} />
         <AppText variant="caption" style={styles.count}>{draft.body.length.toLocaleString('vi-VN')} / 20.000 ký tự</AppText>
-        <View style={styles.moodBlock}>
-          <AppText variant="eyebrow">TÂM TRẠNG</AppText>
-          <View style={styles.moods} accessibilityRole="radiogroup" accessibilityLabel="Tâm trạng">
-            {moods.map((code) => { const info = moodInfo(code)!;
-              return <Chip key={code} label={info.label} dotColor={info.color} selected={draft.moodCode === code}
-                onPress={() => change({ moodCode: draft.moodCode === code ? '' : code })} />; })}
-          </View>
-        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   </Screen>;
@@ -136,9 +147,8 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing.four, paddingTop: Spacing.three, paddingBottom: Spacing.six, gap: Spacing.three },
   banner: { gap: Spacing.two, padding: Spacing.three, borderRadius: 14, borderWidth: 2, borderColor: Palette.ink, backgroundColor: Palette.paper },
   title: { fontSize: 26, lineHeight: 32, fontWeight: '800', color: Palette.ink, paddingVertical: Spacing.two },
-  body: { minHeight: 320, fontSize: 18, lineHeight: 30, fontFamily: Fonts?.serif, color: Palette.ink,
-    backgroundColor: Palette.paper, borderRadius: 14, borderWidth: 2, borderColor: Palette.ink, padding: Spacing.three },
+  // Không khung viền: viết thẳng trên nền trang (spec UC-08 mục 7).
+  body: { minHeight: 320, fontSize: 18, lineHeight: 30, fontFamily: Fonts?.serif, color: Palette.ink, paddingVertical: Spacing.two },
+  rule: { height: 2, backgroundColor: Palette.muted, borderRadius: 1 },
   count: { textAlign: 'right' },
-  moodBlock: { gap: Spacing.two },
-  moods: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   error: { color: Palette.danger } });

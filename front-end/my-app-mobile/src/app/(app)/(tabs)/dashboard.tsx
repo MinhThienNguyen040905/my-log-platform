@@ -1,7 +1,6 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText, PaperCard, Screen, ScreenHeader, SegmentedControl, Skeleton, StatusView, TAB_EDGES } from '@/components/ui';
 import { emotionInfo, moodInfo } from '@/constants/labels';
 import { Palette, Radius, Spacing } from '@/constants/theme';
@@ -71,15 +70,6 @@ function Timeline({ data }: { data: Dashboard }) {
   </View>;
 }
 
-function LinkRow({ icon, title, caption, onPress }: { icon: keyof typeof Ionicons.glyphMap; title: string; caption: string; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={caption} onPress={onPress}
-    style={({ pressed }) => [styles.link, pressed && styles.linkPressed]}>
-    <View style={styles.linkIcon}><Ionicons name={icon} size={22} color={Palette.ink} /></View>
-    <View style={styles.linkText}><AppText variant="heading">{title}</AppText><AppText variant="caption">{caption}</AppText></View>
-    <Ionicons name="chevron-forward" size={20} color={Palette.ink} />
-  </Pressable>;
-}
-
 export default function DashboardScreen() {
   const session = useProtectedProfile();
   const userId = session.profile?.userId;
@@ -127,12 +117,6 @@ export default function DashboardScreen() {
         {tones.length ? <Bars items={tones} /> : <AppText variant="caption">Chưa có bài nào được phân tích sắc thái.</AppText>}
       </PaperCard>
     </> : null}
-    <View style={styles.links}>
-      <LinkRow icon="bulb-outline" title="Góc nhìn và báo cáo" caption="Xu hướng và bản nhìn lại từ dữ liệu của bạn"
-        onPress={() => router.push('/insights')} />
-      <LinkRow icon="leaf-outline" title="Chăm sóc bản thân" caption="Mục tiêu và thói quen nhỏ mỗi ngày"
-        onPress={() => router.push('/self-care')} />
-    </View>
     <AppText variant="caption">Các chỉ số mô tả dữ liệu đã ghi nhận; không dùng để chẩn đoán.</AppText>
   </View></Screen>;
 }
@@ -156,11 +140,4 @@ const styles = StyleSheet.create({
   columnFill: { backgroundColor: Palette.ink, borderTopLeftRadius: 3, borderTopRightRadius: 3, minHeight: 4 },
   columnEmpty: { height: 3, backgroundColor: Palette.muted, minHeight: 3 },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: Spacing.one },
-  links: { gap: Spacing.two },
-  link: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card,
-    borderWidth: 2, borderColor: Palette.ink, backgroundColor: Palette.surface },
-  linkPressed: { backgroundColor: Palette.paper },
-  linkIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: Palette.accent, borderWidth: 2, borderColor: Palette.ink,
-    alignItems: 'center', justifyContent: 'center' },
-  linkText: { flex: 1, gap: 2 },
 });

@@ -9,7 +9,7 @@ Trợ lý đồng hành trong trình soạn thảo nhật ký: trò chuyện ng�
 - **Module backend:** `com.mylog.journal` (companion), dùng `com.mylog.selfcare` (thói quen) và `com.mylog.safety`
 - **API gốc:** `/api/v1/journal-writing-suggestions`, `/api/v1/companion/title-suggestions`
 - **Web:** `features/journal/components/companion` (`CompanionPanel`, `CompanionComposer`, `CompanionHabitCard`, `CompanionConsentCard`...), `features/journal/components/calming-tools`, `features/journal/hooks/useCompanionConversation.ts`
-- **Mobile:** —
+- **Mobile:** panel companion và công cụ bình tĩnh trong `(app)/journal-editor.tsx` (dự kiến `src/features/companion`) — xem [UC-07 mục 7](03-journal/UC-07-writing-suggestions.md#7-giao-diện-web-và-mobile)
 - **Migration:** `V21` (trong [`db/migration`](../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** [`COMPANION_CHATBOT_PLAN.md`](../backend/docs/COMPANION_CHATBOT_PLAN.md)
 
@@ -18,7 +18,8 @@ Trợ lý đồng hành trong trình soạn thảo nhật ký: trò chuyện ng�
 Đồng hành nhẹ nhàng khi người dùng viết, giúp họ viết tiếp hoặc bình tĩnh lại, không thay thế hỗ trợ chuyên môn.
 
 - **Trong phạm vi:** một lượt hội thoại (không lưu), câu trả lời từ template hoặc LLM có cổng duyệt, chọn công cụ bình tĩnh và mẫu thói quen từ danh mục cố định, gợi ý ghi nhận thói quen có sẵn, gợi ý tiêu đề theo tâm trạng.
-- **Ngoài phạm vi:** lưu lịch sử trò chuyện; companion trên mobile; phân tích bài sau khi lưu ([05-ai-analysis](05-ai-analysis.md)).
+- **Ngoài phạm vi:** lưu lịch sử trò chuyện; phân tích bài sau khi lưu ([05-ai-analysis](05-ai-analysis.md)).
+- **Web và mobile** dùng chung API và thứ tự cổng ở mục 2; mobile đưa vào phạm vi từ 2026-12-01 (trước đó ngoài phạm vi).
 
 ## 2. Use case
 
@@ -92,7 +93,7 @@ Client tạo thói quen hoặc ghi nhận hoàn thành qua API của [09-selfcar
 |---|---|---|
 | Backend | đã kiểm chứng | `WritingSuggestionServiceTest`, `CompanionHabitSuggestionServiceTest`, `CompanionStage4aEvaluationTest`, `JournalCheckinIntegrationTest`. Mặc định **tắt** (`MYLOG_WRITING_SUGGESTIONS_ENABLED`, `MYLOG_COMPANION_GENERATION_ENABLED`) |
 | Web | đã kiểm chứng | `journal-editor-companion.spec.ts`, `journal-editor-calming-tools.spec.ts`, `ambient-player.spec.ts` |
-| Mobile | chưa làm | |
+| Mobile | chưa làm | Trong phạm vi từ 2026-12-01; làm sau editor TipTap (giai đoạn D của kế hoạch mobile) |
 
 ## 8. Câu hỏi mở
 
