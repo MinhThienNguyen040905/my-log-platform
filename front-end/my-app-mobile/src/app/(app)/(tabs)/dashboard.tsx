@@ -91,7 +91,7 @@ export default function DashboardScreen() {
 
   return <Screen edges={TAB_EDGES}><View style={styles.stack}>
     <ScreenHeader eyebrow="TỔNG QUAN" title="Những ngày đã qua." />
-    <MascotPanel mascot={session.profile?.mascot} />
+    <MascotPanel mascot={session.profile?.mascot} variant="overview" streak={data?.currentJournalStreak} />
     <SegmentedControl options={RANGES} value={range} onChange={changeRange} accessibilityLabel="Khoảng thời gian" />
     {error ? <StatusView icon="cloud-offline-outline" title="Không thể tải tổng quan" message={error} onRetry={() => void load()} /> : null}
     {!error && !data ? <View style={styles.stack}>

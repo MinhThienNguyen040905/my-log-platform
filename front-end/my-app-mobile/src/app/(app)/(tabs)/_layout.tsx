@@ -6,9 +6,10 @@ import { Palette } from '@/constants/theme';
 import { tapFeedback } from '@/lib/haptics';
 
 type IconName = keyof typeof Ionicons.glyphMap;
+/** Thứ tự như yêu cầu (spec UC-09): Tổng quan · Nhật ký · Góc thấu hiểu · Tôi; đăng nhập xong vẫn vào `/journal`. */
 const TABS: { name: string; title: string; icon: IconName; activeIcon: IconName }[] = [
-  { name: 'journal', title: 'Nhật ký', icon: 'book-outline', activeIcon: 'book' },
   { name: 'dashboard', title: 'Tổng quan', icon: 'stats-chart-outline', activeIcon: 'stats-chart' },
+  { name: 'journal', title: 'Nhật ký', icon: 'book-outline', activeIcon: 'book' },
   { name: 'insights', title: 'Góc thấu hiểu', icon: 'bulb-outline', activeIcon: 'bulb' },
   { name: 'profile', title: 'Tôi', icon: 'person-circle-outline', activeIcon: 'person-circle' },
 ];

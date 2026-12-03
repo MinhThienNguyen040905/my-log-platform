@@ -1,6 +1,10 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useCallback, useRef, useState, type RefObject } from 'react';
-import { IconButton } from '@/components/ui';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AppText } from '@/components/ui';
+import { Palette, Spacing } from '@/constants/theme';
+import { tapFeedback } from '@/lib/haptics';
 import { useAmbientPlayer } from '@/features/calming/ambient-player';
 import { useBreathingTimer } from '@/features/calming/breathing';
 import { CalmingSheet, VENT_PROMPT_TEXT, type CalmingTab } from '@/features/calming/calming-sheet';
@@ -76,10 +80,7 @@ export function useEditorAssist({ controllerRef, getDraft, moodCode, onApplyTitl
     });
   };
 
-  const buttons = <>
-    <IconButton icon="leaf-outline" label="Công cụ dịu" onPress={() => openTools(calmingTab)} />
-    <IconButton icon="chatbubbles-outline" label="Trợ lý tự vấn" onPress={() => setCompanionOpen(true)} />
-  </>;
+  const fab = <AssistFab onAsk={() => setCompanionOpen(true)} onTools={() => openTools(calmingTab)} />;
   const overlays = <>
     {player.host}
     <CompanionSheet visible={companionOpen} companion={companion} moodCode={moodCode} onClose={() => setCompanionOpen(false)}
@@ -89,5 +90,58 @@ export function useEditorAssist({ controllerRef, getDraft, moodCode, onApplyTitl
       breathing={breathing} player={player} onVent={() => insert(VENT_PROMPT_TEXT, 'plain')} />
     <SafetySupportModal visible={safetyOpen} onClose={() => setSafetyOpen(false)} onGoHome={() => router.replace('/journal')} />
   </>;
-  return { buttons, overlays };
+  return { fab, overlays };
 }
+
+/** Chiều cao thanh định dạng TipTap ở cuối editor native (web không có thanh này). */
+const TOOLBAR_HEIGHT = Platform.OS === 'web' ? 0 : 58;
+
+/** Bàn phím đang mở cao bao nhiêu, để nút nổi luôn nằm trên bàn phím. */
+function useKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+      (event) => setHeight(event.endCoordinates.height));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setHeight(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  return height;
+}
+
+/**
+ * Nút công cụ nổi (spec UC-08 mục 7): vòng tròn nhỏ góc phải dưới, nằm trên thanh định dạng và bàn phím;
+ * chạm để bung "Hỏi AI" và "Công cụ dịu".
+ */
+function AssistFab({ onAsk, onTools }: { onAsk: () => void; onTools: () => void }) {
+  const [open, setOpen] = useState(false);
+  const keyboard = useKeyboardHeight();
+  const choose = (action: () => void) => { tapFeedback(); setOpen(false); action(); };
+  return <View style={[styles.fabWrap, { bottom: keyboard + TOOLBAR_HEIGHT + Spacing.three }]} pointerEvents="box-none">
+    {open ? <View style={styles.menu}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Hỏi AI" onPress={() => choose(onAsk)} style={styles.option}>
+        <Ionicons name="chatbubbles-outline" size={18} color={Palette.ink} /><AppText style={styles.optionText}>Hỏi AI</AppText>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Công cụ dịu" onPress={() => choose(onTools)} style={styles.option}>
+        <Ionicons name="leaf-outline" size={18} color={Palette.ink} /><AppText style={styles.optionText}>Công cụ dịu</AppText>
+      </Pressable>
+    </View> : null}
+    <Pressable accessibilityRole="button" accessibilityLabel={open ? 'Đóng công cụ' : 'Mở công cụ'}
+      accessibilityState={{ expanded: open }} onPress={() => { tapFeedback(); setOpen((value) => !value); }}
+      style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}>
+      <Ionicons name={open ? 'close' : 'sparkles'} size={22} color={Palette.ink} />
+    </Pressable>
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  fabWrap: { position: 'absolute', right: Spacing.three, alignItems: 'flex-end', gap: Spacing.two },
+  menu: { gap: Spacing.two, alignItems: 'flex-end' },
+  option: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44, paddingHorizontal: Spacing.three,
+    borderRadius: 999, borderWidth: 2, borderColor: Palette.ink, backgroundColor: Palette.surface,
+    shadowColor: Palette.ink, shadowOffset: { width: 2, height: 2 }, shadowOpacity: 1, shadowRadius: 0, elevation: 3 },
+  optionText: { fontWeight: '800' },
+  fab: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 2,
+    borderColor: Palette.ink, backgroundColor: Palette.accent,
+    shadowColor: Palette.ink, shadowOffset: { width: 3, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 5 },
+  fabPressed: { transform: [{ translateX: 2 }, { translateY: 2 }], shadowOpacity: 0, elevation: 0 },
+});

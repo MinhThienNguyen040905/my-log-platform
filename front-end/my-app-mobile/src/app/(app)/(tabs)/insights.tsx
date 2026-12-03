@@ -40,7 +40,7 @@ export default function InsightsScreen() {
   return <Screen edges={TAB_EDGES}><View style={styles.stack}>
     <ScreenHeader eyebrow="GÓC THẤU HIỂU" title="Điều dữ liệu kể lại."
       subtitle="Báo cáo và góc nhìn do máy chủ tính từ nhật ký của bạn; không dùng để chẩn đoán." />
-    <MascotPanel mascot={session.profile?.mascot} />
+    <MascotPanel mascot={session.profile?.mascot} variant="insight" />
     {error ? <StatusView icon="cloud-offline-outline" title="Không thể tải phân tích" message={error} onRetry={() => void load()} /> : null}
 
     <AppText variant="title" accessibilityRole="header">Báo cáo</AppText>

@@ -8,6 +8,8 @@ export type RichEditorController = {
    * mobile chưa có node `promptQuestion` của web nên dùng đoạn văn in nghiêng.
    */
   insertParagraph: (text: string, kind: 'prompt' | 'plain') => void;
+  /** Chèn chữ (ví dụ emoji) ngay tại con trỏ, không xuống dòng. */
+  insertText: (text: string) => void;
 };
 
 export type RichEditorAreaProps = {
@@ -20,4 +22,6 @@ export type RichEditorAreaProps = {
   header: ReactNode;
   footer?: ReactNode;
   controllerRef?: RefObject<RichEditorController | null>;
+  /** Mở bảng chèn emoji; chỉ bản chạy trên máy tính (web) có nút này, bản điện thoại dùng emoji của bàn phím. */
+  onOpenEmoji?: () => void;
 };

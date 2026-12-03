@@ -76,6 +76,7 @@ function Toolbar({ editor }: { editor: EditorBridge }) {
  * Vùng viết TipTap trên native (tentap, TipTap trong WebView): ghi/đọc đúng `contentJson` như web.
  * WebView tự cao theo nội dung nên cuộn cùng các ô phía trên; thanh định dạng nằm dưới, ngay trên bàn phím.
  */
+/** Bản điện thoại không có nút emoji: bàn phím điện thoại đã có emoji (`onOpenEmoji` chỉ dùng ở bản web). */
 export function RichEditorArea({ initialContent, placeholder, editable, onChange, header, footer, controllerRef }: RichEditorAreaProps) {
   const latest = useRef(onChange);
   useEffect(() => { latest.current = onChange; }, [onChange]);
@@ -97,6 +98,7 @@ export function RichEditorArea({ initialContent, placeholder, editable, onChange
           { type: 'paragraph' },
         ]);
       },
+      insertText: (text) => { editor.insertContent(text); },
     };
     return () => { controllerRef.current = null; };
   }, [controllerRef, editor]);

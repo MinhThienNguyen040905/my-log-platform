@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, TextInput, View } from 'react-native';
-import { AppText, CardSkeleton, Chip, Screen, Sheet, StatusView, TAB_EDGES } from '@/components/ui';
+import { AppText, CardSkeleton, Screen, Sheet, StatusView, TAB_EDGES } from '@/components/ui';
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { JournalCard } from '@/features/journal/JournalCard';
@@ -70,23 +70,25 @@ export default function JournalScreen() {
     <AppText variant="display" accessibilityRole="header">Chào {name}.</AppText>
     <AppText variant="caption">Mỗi trang viết có thể bắt đầu từ một điều nhỏ.</AppText>
     <View style={styles.search}>
-      <Ionicons name="search" size={18} color={Palette.secondary} />
-      <TextInput value={query} onChangeText={(value) => { setQuery(value); if (value) setDay(null); }}
-        placeholder="Tìm theo tiêu đề" placeholderTextColor={Palette.secondary}
-        accessibilityLabel="Tìm nhật ký theo tiêu đề" returnKeyType="search" style={styles.searchInput} />
-      {query ? <Pressable accessibilityRole="button" accessibilityLabel="Xóa tìm kiếm" hitSlop={8} onPress={() => setQuery('')}>
-        <Ionicons name="close-circle" size={18} color={Palette.secondary} /></Pressable> : null}
+      <Ionicons name={day ? 'calendar' : 'search'} size={18} color={day ? Palette.ink : Palette.secondary} />
+      {/* Đang lọc theo ngày: ngày hiện ngay trong ô tìm kiếm, nút ✕ bỏ lọc (spec UC-09). */}
+      {day
+        ? <Pressable style={styles.dayFilter} accessibilityRole="button" accessibilityLabel={`Đang xem ngày ${formatDay(day)}. Chạm để đổi ngày`}
+          onPress={() => setCalendarOpen(true)}>
+          <AppText style={styles.dayText} numberOfLines={1}>{formatDay(day)}</AppText>
+        </Pressable>
+        : <TextInput value={query} onChangeText={setQuery}
+          placeholder="Tìm theo tiêu đề" placeholderTextColor={Palette.secondary}
+          accessibilityLabel="Tìm nhật ký theo tiêu đề" returnKeyType="search" style={styles.searchInput} />}
+      {query || day ? <Pressable accessibilityRole="button" accessibilityLabel={day ? 'Bỏ lọc theo ngày' : 'Xóa tìm kiếm'} hitSlop={10}
+        onPress={() => { setQuery(''); setDay(null); }} style={styles.clear}>
+        <Ionicons name="close-circle" size={20} color={Palette.secondary} /></Pressable> : null}
       <View style={styles.divider} />
       <Pressable accessibilityRole="button" accessibilityLabel="Mở lịch" hitSlop={8} onPress={() => setCalendarOpen(true)}
         style={[styles.calendarButton, day && styles.calendarActive]}>
         <Ionicons name={day ? 'calendar' : 'calendar-outline'} size={20} color={Palette.ink} />
       </Pressable>
     </View>
-    {day ? <View style={styles.filter}>
-      <Chip label={formatDay(day)} selected onPress={() => setDay(null)} role="button"
-        accessibilityLabel={`Đang xem ngày ${formatDay(day)}. Chạm để bỏ lọc`} />
-      <Ionicons name="close" size={16} color={Palette.secondary} />
-    </View> : null}
     {firstLoad ? <CardSkeleton /> : null}
     {error ? <StatusView icon="cloud-offline-outline" title="Không thể tải nhật ký" message={error} onRetry={() => void load('loading', null)} /> : null}
   </View>;
@@ -139,7 +141,9 @@ const styles = StyleSheet.create({
   divider: { width: 2, alignSelf: 'stretch', marginVertical: 10, backgroundColor: Palette.muted },
   calendarButton: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   calendarActive: { backgroundColor: Palette.accent },
-  filter: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  dayFilter: { flex: 1, paddingVertical: Spacing.two },
+  dayText: { fontSize: 16, fontWeight: '700' },
+  clear: { minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
   month: { marginTop: Spacing.three, color: Palette.secondary },
   more: { paddingVertical: Spacing.four },
   footer: { height: 96 },
