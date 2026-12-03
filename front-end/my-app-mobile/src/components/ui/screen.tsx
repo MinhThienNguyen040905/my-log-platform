@@ -1,16 +1,28 @@
-import { ScrollView, StyleSheet, type ScrollViewProps } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, View, type ScrollViewProps } from 'react-native';
+import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { Palette, Spacing } from '@/constants/theme';
 
-export function Screen({ children, contentContainerStyle, ...props }: ScrollViewProps) {
-  return <SafeAreaView style={styles.safe}>
-    <ScrollView keyboardShouldPersistTaps="handled" {...props} contentContainerStyle={[styles.content, contentContainerStyle]}>
-      {children}
-    </ScrollView>
+type Props = ScrollViewProps & {
+  /** `false` khi màn tự cuộn bằng FlatList. */
+  scroll?: boolean;
+  /** Màn trong tab bỏ cạnh dưới vì thanh tab đã xử lý safe area. */
+  edges?: Edge[];
+};
+
+export function Screen({ children, contentContainerStyle, scroll = true, edges = ['top', 'left', 'right', 'bottom'], ...props }: Props) {
+  return <SafeAreaView style={styles.safe} edges={edges}>
+    {scroll
+      ? <ScrollView keyboardShouldPersistTaps="handled" {...props} contentContainerStyle={[styles.content, contentContainerStyle]}>
+        {children}
+      </ScrollView>
+      : <View style={[styles.fill, contentContainerStyle]}>{children}</View>}
   </SafeAreaView>;
 }
+
+export const TAB_EDGES: Edge[] = ['top', 'left', 'right'];
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Palette.canvas },
   content: { flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: Spacing.four, paddingVertical: Spacing.three },
+  fill: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center' },
 });

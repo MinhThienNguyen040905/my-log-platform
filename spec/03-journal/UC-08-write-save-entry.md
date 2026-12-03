@@ -57,7 +57,7 @@ Người dùng đã đăng nhập.
 ## 7. Giao diện web và mobile
 
 - **Web:** `app/(app)/journal-editor` (`JournalEditor`, `JournalTipTapEditor`, `JournalMoodBar`, `MoodBattery`, công cụ bình tĩnh). Bản nháp giữ trong `localStorage` (chỉ là tiện ích giao diện). `LegacyJournalImport` chuyển bài cũ từ trình duyệt lên backend.
-- **Mobile:** `(app)/journal-editor.tsx`, editor văn bản thuần; bản nháp theo user trong SecureStore.
+- **Mobile:** `(app)/journal-editor.tsx`, editor văn bản thuần; bản nháp theo user trong SecureStore. Mở từ nút "+" nổi ở tab Nhật ký. Vùng viết chiếm phần lớn màn hình, tránh bàn phím; thanh trên cùng có nút quay lại, trạng thái bản nháp ("Đã lưu nháp trên máy · HH:mm") và nút Lưu. Chọn tâm trạng bằng chip có nhãn chữ, cùng bộ mã và thứ tự với web: `very-bad` (Rất tệ), `sad` (Buồn), `angry` (Tức giận), `neutral` (Bình thường), `happy` (Vui); chạm lại để bỏ chọn. Bài cũ có mã `calm`/`anxious` (mobile từng gửi) vẫn hiển thị nhãn.
 
 ## 8. Tiêu chí chấp nhận
 

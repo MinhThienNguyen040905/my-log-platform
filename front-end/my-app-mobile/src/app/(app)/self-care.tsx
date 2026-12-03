@@ -1,10 +1,12 @@
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppButton, AppText, PaperCard, Screen, StatusView, TextField } from '@/components/ui';
+import { AppButton, AppText, Chip, PaperCard, Screen, ScreenHeader, StatusView, TextField } from '@/components/ui';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { completeHabit, createGoal, createHabit, listGoals, undoHabit, type Goal } from '@/features/overview/api';
 import { Palette, Spacing } from '@/constants/theme';
+
+const CATEGORIES = { CUSTOM: 'Tự đặt', SLEEP: 'Giấc ngủ', MINDFULNESS: 'Tĩnh tâm', EXERCISE: 'Vận động', SOCIAL: 'Kết nối' } as const;
 
 export default function SelfCareScreen() {
   const session = useProtectedProfile();
@@ -30,18 +32,17 @@ export default function SelfCareScreen() {
     finally { setBusy(false); }
   };
   return <Screen><View style={styles.stack}>
-    <AppButton title="Về trang chủ" variant="secondary" onPress={() => router.replace('/home')} />
-    <AppText variant="eyebrow">CHĂM SÓC BẢN THÂN</AppText><AppText variant="display">Điều bạn muốn vun đắp.</AppText>
+    <ScreenHeader back fallback="/dashboard" eyebrow="CHĂM SÓC BẢN THÂN" title="Điều bạn muốn vun đắp." />
     <PaperCard style={styles.card}><AppText variant="heading">Mục tiêu mới</AppText>
       <TextField label="Tên mục tiêu" value={title} onChangeText={setTitle} maxLength={160} />
       <AppText variant="eyebrow">NHÓM MỤC TIÊU</AppText>
-      <View style={styles.row}>{(['CUSTOM', 'SLEEP', 'MINDFULNESS', 'EXERCISE', 'SOCIAL'] as const).map((value) =>
-        <AppButton key={value} title={value} variant={category === value ? 'primary' : 'secondary'} onPress={() => setCategory(value)} />)}</View>
+      <View style={styles.row}>{(Object.keys(CATEGORIES) as (keyof typeof CATEGORIES)[]).map((value) =>
+        <Chip key={value} label={CATEGORIES[value]} selected={category === value} onPress={() => setCategory(value)} />)}</View>
       <AppButton title="Tạo mục tiêu" loading={busy} onPress={() => void submit()} /></PaperCard>
     {error ? <StatusView title="Không thể tải mục tiêu" message={error} onRetry={() => void load()} /> : null}
     {loading ? <AppText>Đang tải...</AppText> : !goals.length ? <StatusView title="Chưa có mục tiêu" /> : null}
     {goals.map((goal) => <PaperCard key={goal.id} style={styles.card}>
-      <AppText variant="eyebrow">{goal.category} · {goal.status}</AppText>
+      <AppText variant="eyebrow">{(CATEGORIES[goal.category as keyof typeof CATEGORIES] ?? goal.category).toUpperCase()}</AppText>
       <AppText variant="heading">{goal.title}</AppText>
       {goal.description ? <AppText>{goal.description}</AppText> : null}
       <TextField label={`Thói quen cho ${goal.title}`} value={habitNames[goal.id] ?? ''}

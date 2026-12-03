@@ -15,11 +15,15 @@ export function textDocument(value: string) {
   return { type: 'doc', content: value.split('\n').map((line) => ({ type: 'paragraph',
     ...(line ? { content: [{ type: 'text', text: line }] } : {}) })) };
 }
-export function documentText(value: unknown): string {
+function nodeText(value: unknown): string {
   if (!value || typeof value !== 'object') return '';
   const node = value as { type?: string; text?: string; content?: unknown[] };
   if (node.type === 'text') return node.text ?? '';
-  return (node.content ?? []).map(documentText).join(node.type === 'doc' ? '\n' : '');
+  return (node.content ?? []).map(nodeText).join(node.type === 'doc' ? '\n' : '');
+}
+/** Văn bản thuần của bài; chuẩn hóa NFC để dấu tiếng Việt dạng tổ hợp hiển thị đúng ở mọi font. */
+export function documentText(value: unknown): string {
+  return nodeText(value).normalize('NFC');
 }
 export async function listEntries(cursor?: string, filters: Record<string, string> = {}): Promise<JournalPage> {
   const query = new URLSearchParams({ limit: '20', ...filters, ...(cursor ? { cursor } : {}) });
@@ -28,6 +32,12 @@ export async function listEntries(cursor?: string, filters: Record<string, strin
 export async function searchEntries(query: string, cursor?: string | null, limit = 20): Promise<JournalPage> {
   const params = new URLSearchParams({ query: query.trim(), limit: String(limit), ...(cursor ? { cursor } : {}) });
   return (await apiRequest(`/journal-entries/search?${params}`)).json() as Promise<JournalPage>;
+}
+export type DailyCount = { date: string; count: number; latestMoodCode: string | null };
+/** Số bài theo ngày địa phương; khoảng tối đa 92 ngày. */
+export async function dailyCounts(from: string, to: string): Promise<DailyCount[]> {
+  const params = new URLSearchParams({ from, to });
+  return ((await (await apiRequest(`/journal-entries/daily-counts?${params}`)).json()) as { days: DailyCount[] }).days;
 }
 export async function getEntry(id: string): Promise<JournalEntry> {
   return (await apiRequest(`/journal-entries/${encodeURIComponent(id)}`)).json() as Promise<JournalEntry>;

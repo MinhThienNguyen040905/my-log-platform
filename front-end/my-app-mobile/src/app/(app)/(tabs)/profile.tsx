@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppButton, AppText, PaperCard, Screen, StatusView, TextField } from '@/components/ui';
+import { AppButton, AppText, PaperCard, Screen, ScreenHeader, StatusView, TAB_EDGES, TextField } from '@/components/ui';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { getConsents, revokeConsent, updateProfile, type Consent } from '@/features/user/api';
 import { Palette, Spacing } from '@/constants/theme';
@@ -51,9 +51,8 @@ export default function ProfileScreen() {
   };
   if (!profile) return <Screen><StatusView title="Đang tải hồ sơ" message={session.error ?? undefined}
     onRetry={() => void session.reload()} /></Screen>;
-  return <Screen>
-    <View style={styles.header}><AppButton title="Quay lại" variant="secondary" onPress={() => router.back()} />
-      <AppText variant="eyebrow">TÀI KHOẢN</AppText><AppText variant="display">Hồ sơ của bạn.</AppText></View>
+  return <Screen edges={TAB_EDGES}>
+    <ScreenHeader eyebrow="TÀI KHOẢN" title="Hồ sơ của bạn." />
     <PaperCard style={styles.card}>
       <TextField label="Tên hiển thị" value={displayName} onChangeText={setDisplayName} maxLength={120} />
       <TextField label="Bút danh" value={penName} onChangeText={setPenName} maxLength={120} />
@@ -76,6 +75,6 @@ export default function ProfileScreen() {
     </View>
   </Screen>;
 }
-const styles = StyleSheet.create({ header: { gap: Spacing.three, paddingVertical: Spacing.four },
+const styles = StyleSheet.create({
   card: { gap: Spacing.three, marginBottom: Spacing.four }, consent: { gap: Spacing.two }, actions: { marginBottom: Spacing.four },
   error: { color: Palette.danger } });

@@ -9,7 +9,7 @@ export default function WelcomeScreen() {
   const session = useSession();
   useFocusEffect(useCallback(() => {
     if (session.status === 'authenticated' && session.profile) {
-      router.replace(session.profile.onboardingCompletedAt ? '/home' : '/onboarding');
+      router.replace(session.profile.onboardingCompletedAt ? '/journal' : '/onboarding');
     }
   }, [session.status, session.profile]));
   if (session.status === 'loading') return <Screen><AppText>Đang kiểm tra phiên...</AppText></Screen>;

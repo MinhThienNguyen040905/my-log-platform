@@ -72,7 +72,7 @@ Người dùng đã đăng nhập, là chủ bài viết.
 ## 7. Giao diện web và mobile
 
 - **Web:** sửa trong editor; nhãn qua `AddTopicModal`; yêu thích và xóa trong danh sách/chi tiết.
-- **Mobile:** sửa, yêu thích, xóa, tạo/gắn/bỏ nhãn trong `(app)/journal-entry/[id].tsx` và editor.
+- **Mobile:** sửa, yêu thích, xóa, tạo/gắn/bỏ nhãn trong `(app)/journal-entry/[id].tsx` và editor. Nhãn đang gắn lấy từ `tags` của bài và hiện dạng chip bật/tắt.
 
 ## 8. Tiêu chí chấp nhận
 

@@ -11,19 +11,20 @@ my-app-mobile/
 │   │   ├── _layout.tsx            Root providers and session bootstrap
 │   │   ├── (auth)/                Login, register, email verification
 │   │   ├── (onboarding)/          First-use flow
-│   │   └── (app)/                 Signed-in tabs and detail screens
+│   │   └── (app)/                 Signed-in area: Stack of detail screens
+│   │       └── (tabs)/            Bottom tabs: journal, history (calendar), dashboard, profile
 │   ├── features/
 │   │   ├── auth/                  Session, auth API, forms
 │   │   ├── onboarding/            Profile setup
 │   │   ├── journal/               Editor, entries, drafts, tags
 │   │   ├── overview/              Dashboard, insight, report and self-care API
 │   │   └── user/                  Profile, consents, settings
-│   ├── components/                Truly shared native UI
+│   ├── components/ui/             Shared native UI (Screen, ScreenHeader, Chip, SegmentedControl, IconButton, Skeleton…)
 │   ├── providers/                 App-wide session, query, language, theme
 │   ├── lib/
 │   │   ├── api/                   Backend HTTP client and error handling
 │   │   └── storage/               Secure tokens and local drafts
-│   ├── constants/                 Shared design tokens and constants
+│   ├── constants/                 Design tokens (`theme.ts`) and Vietnamese labels/colours for backend codes (`labels.ts`)
 │   └── types/                     Types used across features only
 ├── assets/                        Fonts, icons, and images
 └── skills/mylog-mobile-design/    Agent instructions for mobile UI work

@@ -15,6 +15,45 @@ npm run start
 
 Set `EXPO_PUBLIC_API_BASE_URL` in `.env` to a backend address reachable from your emulator or phone, without `/api/v1`. `127.0.0.1` works only when the app runtime can reach the backend on the same host; a physical phone normally needs the computer's LAN address or a development HTTPS endpoint. Do not place tokens or secret keys in it. Native refresh tokens and user-scoped journal drafts use Expo SecureStore; Expo web sessions and drafts live only in memory. HTTP is for isolated local testing with synthetic data; real user data requires HTTPS.
 
+## Chạy trên điện thoại thật bằng Expo Go (cùng Wi-Fi, Windows)
+
+Điện thoại và máy tính phải dùng chung mạng Wi-Fi; trên điện thoại, `127.0.0.1` là chính điện thoại nên phải dùng IP LAN của máy tính.
+
+1. **Cài Expo Go đúng SDK 57.** Expo Go trên store chỉ chạy SDK mới nhất. Với Android, gỡ Expo Go hiện có rồi tải APK SDK 57 tại <https://expo.dev/go?sdkVersion=57&platform=android&device=true> (cho phép cài từ nguồn không rõ; nếu báo "gói không hợp lệ" thì thường do bản mới hơn chưa gỡ). Tắt cập nhật tự động Expo Go trong CH Play. iPhone không cài được bản cũ: dùng development build hoặc mở bản web `http://<IP-LAN>:8081` trên trình duyệt để xem nhanh.
+2. **Lấy IP LAN** của máy tính: `ipconfig`, dòng `IPv4 Address` của card Wi-Fi.
+3. **Tạo `.env.local`** (đã gitignore, ưu tiên hơn `.env`) để không commit IP máy:
+   ```
+   EXPO_PUBLIC_API_BASE_URL=http://<IP-LAN>:8080
+   ```
+4. **Mở firewall một lần** (PowerShell chạy Admin), đặt Wi-Fi là mạng Private:
+   ```powershell
+   Set-NetConnectionProfile -InterfaceAlias 'Wi-Fi' -NetworkCategory Private
+   New-NetFirewallRule -DisplayName 'mylog-dev' -Direction Inbound -Protocol TCP -LocalPort 8080,8081 -Action Allow -Profile Private
+   ```
+5. **Chạy backend** (mở Docker Desktop trước; chi tiết trong [backend/README.md](../../backend/README.md)):
+   ```powershell
+   cd backend
+   docker compose up -d redis mailpit
+   ./mvnw.cmd spring-boot:run
+   ```
+   Kiểm tra từ trình duyệt điện thoại: `http://<IP-LAN>:8080/actuator/health` phải trả `"status":"UP"`.
+6. **Chạy Expo** ở terminal khác:
+   ```powershell
+   cd front-end/my-app-mobile
+   npx expo start -c
+   ```
+   Quét QR bằng Expo Go hoặc chọn **Enter URL manually** và nhập `exp://<IP-LAN>:8081`. Dùng `-c` mỗi khi đổi `.env.local`, vì `EXPO_PUBLIC_*` được đóng vào bundle.
+7. **Đăng nhập** bằng tài khoản synthetic tạo bởi `backend/scripts/seed-demo-journal.mjs` (`MYLOG_TEST_ACCOUNT_EMAIL` / `MYLOG_TEST_ACCOUNT_PASSWORD` trong `backend/.env`).
+
+Khi đổi mạng Wi-Fi, IP có thể đổi: cập nhật `.env.local` rồi chạy lại `npx expo start -c`. Lưu file code sẽ tự reload; lắc điện thoại để mở menu dev.
+
+| Lỗi | Cách xử lý |
+|---|---|
+| `Project is incompatible with this version of Expo Go` | Expo Go sai SDK, xem bước 1 |
+| Expo Go chỉ hiện màn trắng và vòng xoay, bản web `http://<IP-LAN>:8081` vẫn chạy, Metro không in `Android Bundled` | Expo Go còn trạng thái cũ (thường sau khi đổi giữa các bản SDK): Cài đặt → Ứng dụng → Expo Go → Bộ nhớ → **Xóa dữ liệu**, khởi động lại `npx expo start`, rồi nhập lại URL |
+| Quét QR xong quay mãi không tải bundle | Cổng 8081 bị chặn hoặc khác mạng: kiểm tra bước 4, hoặc thử `npx expo start --tunnel` |
+| App báo "Không thể kết nối máy chủ" | Sai IP trong `.env.local`, quên `-c`, backend chưa chạy hoặc cổng 8080 bị chặn |
+
 ## Checks
 
 ```powershell

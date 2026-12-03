@@ -1,7 +1,7 @@
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
-import { AppButton, AppText, PaperCard, Screen, StatusView, TextField } from '@/components/ui';
+import { AppButton, AppText, PaperCard, Screen, ScreenHeader, StatusView, TextField } from '@/components/ui';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { listSessions, revokeOtherSessions, revokeSession, type AccountSession } from '@/features/overview/api';
 import { downloadExport, forgetExport, getExport, lastExportId, rememberExport, requestExport, type DataExport } from '@/features/user/export-api';
@@ -41,8 +41,7 @@ export default function SettingsScreen() {
     Alert.alert(title, message, [{ text: 'Hủy', style: 'cancel' }, { text: 'Tiếp tục', onPress: action }]);
   };
   return <Screen><View style={styles.stack}>
-    <AppButton title="Về hồ sơ" variant="secondary" onPress={() => router.replace('/profile')} />
-    <AppText variant="eyebrow">TÀI KHOẢN</AppText><AppText variant="display">Phiên và quyền dữ liệu.</AppText>
+    <ScreenHeader back fallback="/profile" eyebrow="TÀI KHOẢN" title="Phiên và quyền dữ liệu." />
     {error ? <StatusView title="Không thể tải cài đặt" message={error} onRetry={() => void load()} /> : null}
     <PaperCard style={styles.stack}><AppText variant="heading">Quyền đồng ý</AppText>
       {consents.map((item) => <View key={item.type} style={styles.stack}>

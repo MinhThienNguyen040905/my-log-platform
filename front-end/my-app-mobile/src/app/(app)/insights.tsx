@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppButton, AppText, PaperCard, Screen, StatusView } from '@/components/ui';
+import { AppButton, AppText, PaperCard, Screen, ScreenHeader, StatusView } from '@/components/ui';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { listInsights, listReports, type Insight, type Report } from '@/features/overview/api';
 import { Spacing } from '@/constants/theme';
@@ -28,9 +28,8 @@ export default function InsightsScreen() {
   }, []);
   useFocusEffect(useCallback(() => { if (userId) void load(); }, [userId, load]));
   return <Screen><View style={styles.stack}>
-    <AppButton title="Về trang chủ" variant="secondary" onPress={() => router.replace('/home')} />
-    <AppText variant="eyebrow">GÓC NHÌN LẠI</AppText><AppText variant="display">Điều dữ liệu kể lại.</AppText>
-    <AppText variant="caption">Chỉ hiển thị phân tích và báo cáo do máy chủ trả về.</AppText>
+    <ScreenHeader back fallback="/dashboard" eyebrow="GÓC NHÌN LẠI" title="Điều dữ liệu kể lại."
+      subtitle="Chỉ hiển thị phân tích và báo cáo do máy chủ trả về." />
     {error ? <StatusView title="Không thể tải phân tích" message={error} onRetry={() => void load()} /> : null}
     {loading && !insights.length && !reports.length ? <AppText>Đang tải...</AppText> : null}
     <AppText variant="heading">Góc nhìn</AppText>
