@@ -11,10 +11,10 @@ export function AuthHeader({ exitLabel }: AuthHeaderProps) {
     <div className='w-full px-4 sm:px-8 pt-4 flex items-center justify-between'>
       <Link href='/' className='flex items-center group' aria-label='MyLog'>
         <Image
-          src='/logo.png'
+          src='/logo.svg'
           alt='MyLog Logo'
-          width={130}
-          height={40}
+          width={143}
+          height={56}
           priority
           className='h-8 sm:h-9 w-auto max-w-[110px] sm:max-w-[130px] object-contain transition-transform duration-150 group-hover:scale-105'
         />

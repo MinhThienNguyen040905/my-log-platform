@@ -6,6 +6,8 @@ Giao diện Next.js App Router của MyLog. Ứng dụng web gọi backend qua c
 
 ## Cấu trúc
 
+Logo thương hiệu dùng ảnh `public/logo.svg` (viewBox 143 × 56), sao chép từ `logo/logo.svg` ở gốc repository. Trang giới thiệu (header/footer), header xác thực, onboarding và thanh điều hướng sau đăng nhập dùng chung asset này, giữ tỷ lệ ảnh gốc khi hiển thị.
+
 | Thư mục | Trách nhiệm |
 | --- | --- |
 | `app/` | Route, layout, metadata và ghép các feature. Route handler `/api` là ranh giới HTTP phía web. |

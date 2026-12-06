@@ -104,10 +104,10 @@ export function Navbar({ onLogout, penName, streakCount, userProfile, updateProf
           >
             <div className="relative flex items-center justify-center h-9 sm:h-10 w-auto max-w-[130px] sm:max-w-[160px] overflow-hidden">
               <Image
-                src="/logo.png"
+                src="/logo.svg"
                 alt="MyLog Logo"
-                width={140}
-                height={44}
+                width={143}
+                height={56}
                 priority
                 className="h-9 sm:h-10 w-auto object-contain transition-transform duration-150 group-hover:scale-105"
               />
