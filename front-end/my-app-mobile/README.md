@@ -78,7 +78,7 @@ Nếu Google báo `DEVELOPER_ERROR`, thường là package name hoặc SHA-1 kh�
 
 ## Ảnh đại diện
 
-Tab Tôi có thẻ Ảnh đại diện: chọn ảnh thư viện, xem trước, lưu/hủy hoặc xóa về mặc định. Chọn ảnh dùng `expo-image-picker`, chuẩn hóa JPEG bằng `expo-image-manipulator`; không cần thư viện mới. Upload multipart `PUT /api/v1/me/avatar`/DELETE có `If-Match`, nhận hồ sơ mới và cập nhật session. Ảnh trả về là JPEG data URL riêng tư; khi xung đột version, tải lại hồ sơ và chọn lại ảnh. Đã kiểm tra TypeScript/lint và export web cho thay đổi này; kiểm chứng Android/iOS native vẫn cần thiết.
+Tab Tôi có thẻ Ảnh đại diện: chọn ảnh thư viện, xem trước, lưu/hủy hoặc xóa về mặc định. Chọn ảnh dùng `expo-image-picker`, chuẩn hóa JPEG bằng `expo-image-manipulator`; không cần thư viện mới. Upload multipart `PUT /api/v1/me/avatar`/DELETE có `If-Match`, nhận hồ sơ mới và cập nhật session. Ảnh trả về là URL Cloudinary có chữ ký (`authenticated`), vẫn đọc data URL cũ trong giai đoạn chuyển đổi; khi xung đột version, tải lại hồ sơ và chọn lại ảnh. Đã kiểm tra TypeScript/lint và export web cho thay đổi này; kiểm chứng Android/iOS native vẫn cần thiết.
 
 ## Checks
 

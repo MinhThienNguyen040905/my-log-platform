@@ -4,14 +4,16 @@ import sharp from 'sharp';
 test.use({ channel: 'chrome' });
 
 let png: Buffer;
-let avatarUrl: string;
+const avatarUrl = 'https://images.example.test/synthetic-avatar.jpg';
+let jpeg: Buffer;
 test.beforeAll(async () => {
   const image = sharp({ create: { width: 32, height: 32, channels: 3, background: '#b7ff32' } });
   png = await image.png().toBuffer();
-  avatarUrl = `data:image/jpeg;base64,${(await image.jpeg().toBuffer()).toString('base64')}`;
+  jpeg = await image.jpeg().toBuffer();
 });
 
 async function setup(page: Page, options: { existing?: boolean; fail?: boolean } = {}) {
+  await page.route(avatarUrl, route => route.fulfill({ contentType: 'image/jpeg', body: jpeg }));
   const state = {
     userId: '01950000-0000-7000-8000-000000000999', displayName: 'Synthetic user', penName: 'Synthetic',
     email: 'avatar@example.test', onboardingGoals: [], timezone: 'Asia/Ho_Chi_Minh', locale: 'vi',
@@ -55,11 +57,13 @@ test('preview and cancel do not upload; saving updates the navbar and survives r
   await card.getByRole('button', { name: 'Lưu ảnh đại diện', exact: true }).click();
   await expect(card.getByRole('status')).toHaveText('Đã cập nhật ảnh đại diện.');
   await expect(photo).toHaveAttribute('src', avatarUrl);
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(32);
   await expect(page.locator('header').getByAltText('User Avatar').first()).toHaveAttribute('src', avatarUrl);
   expect(calls).toEqual([{ method: 'PUT', version: '"1"', multipart: true }]);
   await page.screenshot({ path: test.info().outputPath('profile-avatar.png'), fullPage: true });
   await page.reload();
   await expect(photo).toHaveAttribute('src', avatarUrl);
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(32);
   await card.getByRole('button', { name: 'Xóa ảnh đại diện', exact: true }).click();
   await expect(card.getByRole('status')).toHaveText('Đã trở về ảnh mặc định.');
   await expect(photo).toHaveAttribute('src', /avatar\.png/);

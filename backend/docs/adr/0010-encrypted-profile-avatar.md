@@ -1,6 +1,6 @@
 # ADR-0010: Ảnh đại diện nhỏ trong payload hồ sơ mã hóa
 
-- Status: Accepted
+- Status: Superseded by [ADR-0011](0011-cloudinary-profile-avatar.md) theo yêu cầu người phụ trách ngày 2026-12-06. Nội dung bên dưới giữ quyết định trước khi đổi storage.
 - Date: 2026-12-06
 - Scope: ảnh đại diện cá nhân theo yêu cầu bổ sung hồ sơ; không thay ADR-0006 cho ảnh nhật ký.
 

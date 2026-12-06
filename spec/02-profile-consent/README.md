@@ -43,15 +43,19 @@ Cho người dùng đặt cách được gọi, mục tiêu khi dùng mylog, mú
 |---|---|---|---|---|
 | GET | `/me` | — | `200` ProfileResponse, header `ETag` | 401, 404 |
 | PATCH | `/me` | `If-Match`; `displayName?`, `penName?`, `onboardingGoals?`, `timezone?`, `locale?`, `mascot?` | `200` ProfileResponse, `ETag` mới | 400, 409 |
-| PUT | `/me/avatar` | `If-Match`; multipart `file` JPEG/PNG ≤ 5 MB, ≤ 25 megapixel | `200` ProfileResponse, `ETag` mới, `Cache-Control: no-store` | 400, 401, 409, 429 |
+| PUT | `/me/avatar` | `If-Match`; multipart `file` JPEG/PNG ≤ 5 MB, ≤ 25 megapixel | `200` ProfileResponse, `ETag` mới, `Cache-Control: no-store` | 400, 401, 409, 429, 503 |
 | DELETE | `/me/avatar` | `If-Match` | `200` ProfileResponse (`avatarUrl=null`), `ETag` mới | 401, 409, 429 |
 | POST | `/me/onboarding:complete` | `If-Match` | `200` ProfileResponse | 400, 409 |
 | GET | `/me/consents` | — | `200 [{type, documentVersion, granted, decidedAt}]` | 401 |
 | PUT | `/me/consents/{type}` | `documentVersion`, `granted` | `204` | 400 |
 
-ProfileResponse: `{userId, displayName, penName, onboardingGoals[], timezone, locale, onboardingCompletedAt, version, isAdmin, adminPermissions[], canChangePassword, mascot, email, avatarUrl}`. `avatarUrl` là `null` hoặc data URL JPEG đã chuẩn hóa, chỉ trả trong hồ sơ của chính chủ; không phải URL công khai. Đường dẫn tính từ `/api/v1`.
+ProfileResponse: `{userId, displayName, penName, onboardingGoals[], timezone, locale, onboardingCompletedAt, version, isAdmin, adminPermissions[], canChangePassword, mascot, email, avatarUrl}`. `avatarUrl` là `null` hoặc URL Cloudinary có chữ ký cho ảnh `authenticated`, chỉ cấp trong hồ sơ của chính chủ. Trong chuyển tiếp, hồ sơ cũ có thể còn trả JPEG data URL. Không log/commit URL có chữ ký. Đường dẫn tính từ `/api/v1`.
 
-Ảnh đại diện: backend giải mã JPEG/PNG thật, chỉnh hướng JPEG, cắt vuông ở giữa và thu nhỏ 256×256, nền trắng nếu ảnh trong suốt, mã hóa lại JPEG không metadata (tối đa 128 KB). Không nhận SVG/GIF/WebP, URL ngoài hay data URL từ client. Payload hồ sơ lưu base64 ảnh sạch trong encryption hiện có; không lưu file rời, không cần migration. Tải/thay/xóa cần version hiện tại và dùng quota DB chung 10 thay đổi/giờ/user. Thiếu/sai tệp không thay ảnh cũ; version cũ trả `409`. Sửa trường hồ sơ khác phải giữ ảnh. Ảnh được trả trong export hồ sơ và bị xóa theo `user_profiles` khi xóa tài khoản; bắt đầu lại giữ ảnh như hồ sơ hiện đang được giữ (yêu cầu reset hồ sơ của UC-29 vẫn là phần chưa triển khai).
+Ảnh đại diện: backend giải mã JPEG/PNG thật, chỉnh hướng JPEG, cắt vuông ở giữa và thu nhỏ 256×256, nền trắng nếu ảnh trong suốt, mã hóa lại JPEG không metadata (tối đa 128 KB). Không nhận SVG/GIF/WebP, URL ngoài hay data URL từ client. Theo yêu cầu đổi storage ngày 2026-12-06, ảnh mới lưu trên Cloudinary `authenticated`; payload hồ sơ mã hóa chỉ giữ `avatarAssetId`, không giữ base64/URL có chữ ký của ảnh mới. V23 thêm bảng `profile_avatar_assets` quản lý upload và cleanup (RLS, thu hồi quyền Data API). Tải/thay/xóa cần version hiện tại và dùng quota DB chung 10 yêu cầu/giờ/user. Thiếu/sai tệp hoặc Cloudinary lỗi không thay ảnh cũ; version cũ trả `409`. Sửa trường hồ sơ khác phải giữ ảnh. Export hồ sơ trả URL ảnh có chữ ký tại lúc xuất, không nhúng bytes ảnh Cloudinary. Bắt đầu lại giữ ảnh như hồ sơ hiện đang được giữ (yêu cầu reset hồ sơ của UC-29 vẫn là phần chưa triển khai).
+
+Upload đăng ký mã ảnh và public ID ngẫu nhiên trong DB trước lời gọi Cloudinary, rồi gọi provider ngoài transaction. Transaction cuối kiểm tra lại version, kích hoạt ảnh mới và đưa ảnh cũ vào cleanup; xung đột thì ảnh mới bị đưa vào cleanup, ảnh đang dùng giữ nguyên. Worker claim bằng lease/`SKIP LOCKED`, retry khi xóa lỗi, coi `not found` là đã xóa. Upload chưa hoàn tất được giữ ít nhất một giờ trước khi dọn, tránh race với request chậm. Xóa tài khoản dọn avatar trước khi purge user; dòng metadata còn sót khi user bị xóa vẫn được worker dọn nhờ FK `ON DELETE SET NULL`.
+
+Ảnh base64 cũ được đọc tương thích; worker duyệt hồ sơ theo trang để chuyển sang Cloudinary khi bật provider và chạy chế độ worker/all, có kiểm tra version, không ghi đè thay đổi đồng thời. Cloudinary chưa cấu hình thì upload mới trả `503`; xóa avatar vẫn bỏ tham chiếu và xếp hàng cleanup, không xóa nhầm ảnh đang dùng. Không có fallback lưu ảnh mới vào DB/local.
 
 UI web/mobile có xem ảnh hiện tại, chọn ảnh, xem trước/xác nhận lưu và xóa về ảnh mặc định; báo lỗi định dạng/kích thước/mạng/version mà không mất ảnh cũ. Hủy chọn không gửi request. Không tự lấy ảnh Google và không cần consent AI. Không log ảnh, base64 hoặc request/response hồ sơ.
 
@@ -59,6 +63,7 @@ UI web/mobile có xem ảnh hiện tại, chọn ảnh, xem trước/xác nhận
 
 | Bảng | Vai trò | Migration |
 |---|---|---|
+| `profile_avatar_assets` | Vòng đời Cloudinary: owner, public ID ngẫu nhiên, upload/active/cleanup, attempts và lease; RLS/grant theo ADR-0008 | V23 |
 | `user_profiles` | Một dòng/user: payload mã hóa, `timezone`, `locale`, `onboarding_completed_at`, `version` | V3 |
 | `user_consents` | Lịch sử quyết định consent (chỉ thêm, không sửa): `type`, `document_version`, `granted`, `source` (`ONBOARDING`/`SETTINGS`), thời điểm | V3 |
 
@@ -69,7 +74,9 @@ UI web/mobile có xem ảnh hiện tại, chọn ảnh, xem trước/xác nhận
 
 ## 7. Trạng thái triển khai
 
-**Ảnh đại diện (2026-12-06):** backend đã qua test xử lý ảnh, mã hóa/lifecycle và HTTP với production security filter (`AvatarImageProcessorTest`, `UserProfileAvatarTest`, `ProfileAvatarHttpTest`); 2 test PostgreSQL trong `ProfileAvatarIntegrationTest` bị bỏ qua vì không có Docker. Web đã qua 6 Playwright case với API giả lập trên desktop/khổ điện thoại (chọn/xem trước/hủy/lưu/tải lại/xóa, file không hợp lệ, xung đột). Mobile qua TypeScript/lint, export web và kiểm tra chọn/xem trước/lưu/xóa trên Expo web với API giả lập; chưa kiểm chứng Android/iOS native. Không gọi dịch vụ online hoặc sửa ảnh của tài khoản thật trong các kiểm tra này. Các trạng thái trong bảng dưới đây là phần hồ sơ/consent có trước thay đổi này.
+**Ảnh đại diện Cloudinary (2026-12-06):** đã triển khai ADR-0011 và V23 trong source. 44 test backend đã qua (xử lý ảnh, mã hóa/tham chiếu, lifecycle, lỗi upload/commit, cleanup/retry, account deletion, HTTP/security, kiến trúc và regression Google/companion). 4 test PostgreSQL/Testcontainers bị bỏ qua vì Docker không hoạt động; chưa kiểm chứng V23/query/constraint/lease trên DB thật và chưa áp dụng migration vào DB online trong phiên này.
+
+Đã test Cloudinary thật bằng ảnh synthetic: upload `authenticated`, tải URL có chữ ký thành công, URL không ký bị chặn, xóa và xóa lặp lại thành công; ảnh thử đã được dọn. Không dùng ảnh/tài khoản người dùng thật. Web qua 6 Playwright case API giả lập với ảnh URL từ xa trên desktop/khổ điện thoại (hiển thị ảnh, hủy/lưu/tải lại/xóa, file không hợp lệ, xung đột). TypeScript/lint cả web/mobile đạt. Mobile dùng cùng trường URL; export/UI Expo web đã kiểm tra ở bản trước, chưa chạy lại native Android/iOS cho đổi storage này. Các trạng thái trong bảng dưới đây là phần hồ sơ/consent có trước thay đổi avatar.
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|

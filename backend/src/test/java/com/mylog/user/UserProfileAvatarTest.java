@@ -25,14 +25,23 @@ import static org.mockito.Mockito.*;
 
 class UserProfileAvatarTest {
     final UserStore store = mock(UserStore.class);
+    final ProfileAvatarAssetStore assets = mock(ProfileAvatarAssetStore.class);
+    final ProfileAvatarStorage storage = mock(ProfileAvatarStorage.class);
+    final org.springframework.transaction.PlatformTransactionManager manager = mock(org.springframework.transaction.PlatformTransactionManager.class);
+    final org.springframework.transaction.support.TransactionTemplate tx = new org.springframework.transaction.support.TransactionTemplate(manager);
     final Map<UUID, UserStore.Profile> rows = new HashMap<>();
     final com.mylog.platform.crypto.SensitiveDataCipher cipher = TestCiphers.create();
     final UserProfileService profiles = new UserProfileService(store, cipher, UUID::randomUUID,
             Clock.fixed(Instant.parse("2026-12-06T00:00:00Z"), ZoneOffset.UTC), new ObjectMapper(),
-            new AvatarImageProcessor(new ImageInspectionService()));
+            new AvatarImageProcessor(new ImageInspectionService()), assets, storage, tx);
     final UUID owner = UUID.randomUUID();
 
     @BeforeEach void setUp() {
+        when(storage.publicId(any())).thenAnswer(c -> "test/avatars/"+c.getArgument(0));
+        when(storage.signedUrl(any())).thenAnswer(c -> "https://images.example.test/"+c.getArgument(0)+".jpg");
+        when(assets.activate(any(),any(),any())).thenReturn(true);
+        when(assets.findOwnedActive(any(),any())).thenAnswer(c -> Optional.of(new ProfileAvatarAssetStore.Asset(
+                c.getArgument(1),c.getArgument(0),"test/avatars/"+c.getArgument(1),"ACTIVE",0,Instant.now())));
         when(store.find(any())).thenAnswer(call -> Optional.ofNullable(rows.get(call.getArgument(0))));
         doAnswer(call -> { UserStore.Profile row = call.getArgument(0); rows.put(row.userId(), row); return null; })
                 .when(store).create(any(), any());
@@ -84,4 +93,47 @@ class UserProfileAvatarTest {
         assertThat(profiles.get(owner).displayName()).isEqualTo("Legacy");
         assertThat(profiles.get(owner).avatarUrl()).isNull();
     }
+    @Test void failedUploadPreservesOldAvatarAndQueuesUncertainUploadForDelayedCleanup() throws Exception {
+        var saved=profiles.updateAvatar(owner, AvatarImageProcessorTest.syntheticPng(), "image/png", 0);
+        doThrow(new com.mylog.platform.web.DependencyUnavailableException()).when(storage).upload(any(),any());
+        assertThatThrownBy(() -> profiles.updateAvatar(owner, AvatarImageProcessorTest.syntheticPng(), "image/png", 1))
+                .isInstanceOf(com.mylog.platform.web.DependencyUnavailableException.class);
+        assertThat(profiles.get(owner)).isEqualTo(saved);
+        verify(assets).queueDelete(eq(owner),any(),eq(Instant.parse("2026-12-06T01:00:00Z")));
+    }
+
+    @Test void replacementQueuesPreviousAssetAndPayloadContainsOnlyTheReference() throws Exception {
+        profiles.updateAvatar(owner, AvatarImageProcessorTest.syntheticPng(), "image/png", 0);
+        String payload=cipher.decrypt("user_profiles.profile",owner,owner,rows.get(owner).payload());
+        UUID previous=UUID.fromString(new ObjectMapper().readTree(payload).get("avatarAssetId").asText());
+        assertThat(payload).doesNotContain("base64", "https://", "test/avatars");
+        profiles.updateAvatar(owner, AvatarImageProcessorTest.syntheticPng(), "image/png", 1);
+        verify(assets).queueDelete(owner,previous,Instant.parse("2026-12-06T00:00:00Z"));
+    }
+
+    @Test void legacyImageIsReadableAndOnlyWorkerMigrationMovesItToCloudinary() throws Exception {
+        String data="data:image/jpeg;base64,"+java.util.Base64.getEncoder().encodeToString(
+                new AvatarImageProcessor(new ImageInspectionService()).process(AvatarImageProcessorTest.syntheticPng(),"image/png"));
+        var prior=rows.get(owner);
+        var legacy=cipher.encrypt("user_profiles.profile",owner,owner,new ObjectMapper().writeValueAsString(
+                Map.of("displayName","Legacy","penName","","onboardingGoals",List.of(),"avatarUrl",data)));
+        rows.put(owner,new UserStore.Profile(owner,legacy,prior.timezone(),prior.locale(),null,0));
+        assertThat(profiles.get(owner).avatarUrl()).isEqualTo(data);
+        verifyNoInteractions(storage);
+        profiles.migrateLegacyAvatar(owner);
+        assertThat(profiles.get(owner).avatarUrl()).startsWith("https://images.example.test/");
+        assertThat(profiles.get(owner).version()).isEqualTo(1);
+        profiles.migrateLegacyAvatar(owner);
+        verify(storage,times(1)).upload(any(),any());
+    }
+
+    @Test void lostCommitAcknowledgementDoesNotQueueTheAvatarAlreadyReferencedByTheProfile() throws Exception {
+        doNothing().doNothing().doThrow(new org.springframework.transaction.TransactionSystemException("Synthetic lost acknowledgement"))
+                .doNothing().when(manager).commit(any());
+        assertThatThrownBy(() -> profiles.updateAvatar(owner,AvatarImageProcessorTest.syntheticPng(),"image/png",0))
+                .isInstanceOf(org.springframework.transaction.TransactionSystemException.class);
+        assertThat(profiles.get(owner).avatarUrl()).startsWith("https://images.example.test/");
+        verify(assets,never()).queueDelete(any(),any(),any());
+    }
+
 }

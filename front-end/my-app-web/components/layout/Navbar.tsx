@@ -167,6 +167,7 @@ export function Navbar({ onLogout, penName, streakCount, userProfile, updateProf
                   <Image
                     src={userProfile.avatarUrl || '/avatar.png'}
                     alt="User Avatar"
+                                unoptimized
                     width={40}
                     height={40}
                     priority
@@ -296,6 +297,7 @@ export function Navbar({ onLogout, penName, streakCount, userProfile, updateProf
                   <Image
                     src={userProfile.avatarUrl || '/avatar.png'}
                     alt="User Avatar"
+                                unoptimized
                     width={40}
                     height={40}
                     className="w-full h-full object-cover"

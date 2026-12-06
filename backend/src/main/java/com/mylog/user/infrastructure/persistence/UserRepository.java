@@ -39,6 +39,15 @@ class UserRepository implements UserStore {
         return Optional.ofNullable(entityManager.find(UserProfile.class, userId)).map(this::profile);
     }
 
+    @Override public List<UUID> listUserIds(UUID after, int limit) {
+        String sql = "SELECT p.user_id FROM user_profiles p JOIN users u ON u.id=p.user_id "
+                + "WHERE u.status='ACTIVE'" + (after == null ? "" : " AND p.user_id>?1") + " ORDER BY p.user_id";
+        var query = entityManager.createNativeQuery(sql, UUID.class).setMaxResults(limit);
+        if (after != null) query.setParameter(1, after);
+        @SuppressWarnings("unchecked") List<UUID> result = query.getResultList();
+        return result;
+    }
+
     @Override public boolean update(Profile profile, long expectedVersion, Instant now) {
         int changed = entityManager.createQuery("""
                 update UserProfile p set p.encryptedProfile=:ciphertext, p.profileIv=:iv,

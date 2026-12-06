@@ -25,6 +25,7 @@ public class AccountDeletionService {
     private final DeletionStore store;
     private final AccountPurge purge;
     private final JournalAssetDeletion assets;
+    private final ProfileAvatarCleanup avatars;
     private final IdentityService identity;
     private final SensitiveDataCipher cipher;
     private final IdGenerator ids;
@@ -32,10 +33,11 @@ public class AccountDeletionService {
     private final TransactionTemplate transactions;
     private final boolean workerEnabled;
     @Value("${mylog.app-profile:all}") private String appProfile;
-    public AccountDeletionService(DeletionStore store,AccountPurge purge,JournalAssetDeletion assets,
+    public AccountDeletionService(DeletionStore store,AccountPurge purge,JournalAssetDeletion assets,ProfileAvatarCleanup avatars,
             IdentityService identity,SensitiveDataCipher cipher,IdGenerator ids,Clock clock,
             TransactionTemplate transactions,@Value("${mylog.deletion.enabled:true}") boolean workerEnabled) {
         this.store=store;this.purge=purge;this.assets=assets;this.identity=identity;
+        this.avatars=avatars;
         this.cipher=cipher;this.ids=ids;this.clock=clock;this.transactions=transactions;
         this.workerEnabled=workerEnabled;
     }
@@ -76,6 +78,10 @@ public class AccountDeletionService {
         try {
             if (!"ASSETS_DELETED".equals(work.checkpoint())) {
                 assets.deleteAll(work.userId());
+            }
+            // Also cover jobs checkpointed by a deployment before avatar storage existed.
+            avatars.deleteAll(work.userId());
+            if (!"ASSETS_DELETED".equals(work.checkpoint())) {
                 transactions.executeWithoutResult(s -> store.checkpoint(work.id(),"ASSETS_DELETED"));
             }
             transactions.executeWithoutResult(s -> {

@@ -11,7 +11,6 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 
 import static org.assertj.core.api.Assertions.*;
 
@@ -31,8 +30,7 @@ class AvatarImageProcessorTest {
     }
 
     @Test void cropsTheCenterAndBoundsTheEncodedImage() throws Exception {
-        String url = images.process(syntheticPng(), "image/png");
-        byte[] bytes = Base64.getDecoder().decode(url.substring("data:image/jpeg;base64,".length()));
+        byte[] bytes = images.process(syntheticPng(), "image/png");
         assertThat(bytes.length).isLessThanOrEqualTo(AvatarImageProcessor.MAX_OUTPUT_BYTES);
         BufferedImage result = ImageIO.read(new ByteArrayInputStream(bytes));
         assertThat(result.getWidth()).isEqualTo(256);
@@ -46,11 +44,10 @@ class AvatarImageProcessorTest {
         var transparent = new BufferedImage(40, 40, BufferedImage.TYPE_INT_ARGB);
         var bytes = new ByteArrayOutputStream();
         ImageIO.write(transparent, "png", bytes);
-        String first = images.process(bytes.toByteArray(), "image/png");
-        byte[] jpeg = Base64.getDecoder().decode(first.substring(first.indexOf(',') + 1));
+        byte[] jpeg = images.process(bytes.toByteArray(), "image/png");
         var result = ImageIO.read(new ByteArrayInputStream(jpeg));
         assertThat(new Color(result.getRGB(10, 10))).isEqualTo(Color.WHITE);
-        assertThat(images.process(jpeg, "image/jpeg")).startsWith("data:image/jpeg;base64,");
+        assertThat(ImageIO.read(new ByteArrayInputStream(images.process(jpeg, "image/jpeg"))).getWidth()).isEqualTo(256);
     }
 
     @Test void rejectsOversizedEmptySvgFakeAndMismatchedImages() throws Exception {

@@ -15,7 +15,7 @@ export type Profile = {
   mascot?: string;
   /** The account's own email; missing from older backends. */
   email?: string | null;
-  /** Owner-only, server-normalized JPEG data URL. */
+  /** Signed authenticated Cloudinary URL; legacy JPEG data URLs remain readable. */
   avatarUrl?: string | null;
 };
 

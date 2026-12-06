@@ -29,7 +29,7 @@ Onboarding đọc trạng thái đồng ý từ backend. `TERMS` và `PRIVACY` �
 
 ## Ảnh đại diện
 
-Cài đặt → Hồ sơ → Ảnh đại diện cho phép chọn JPEG/PNG ≤ 5 MB, xem trước, lưu, hủy chọn hoặc xóa. Ảnh thành công được cập nhật ở thanh điều hướng và giữ khi tải lại. Web dùng BFF `/api/me/avatar` (multipart PUT/DELETE, cookie httpOnly, If-Match); backend trả JPEG data URL chỉ dành cho chủ hồ sơ. Khi xung đột version, web tải lại hồ sơ và yêu cầu chọn lại ảnh, không tự ghi đè. Playwright: `tests/profile-avatar.spec.ts` chạy với API giả lập trên desktop và khổ điện thoại; backend phải khởi động lại để dùng API mới khi kiểm tra thật.
+Cài đặt → Hồ sơ → Ảnh đại diện cho phép chọn JPEG/PNG ≤ 5 MB, xem trước, lưu, hủy chọn hoặc xóa. Ảnh thành công được cập nhật ở thanh điều hướng và giữ khi tải lại. Web dùng BFF `/api/me/avatar` (multipart PUT/DELETE, cookie httpOnly, If-Match); backend trả URL Cloudinary có chữ ký (`authenticated`), vẫn đọc data URL cũ trong giai đoạn chuyển đổi. Ảnh hồ sơ/thanh điều hướng dùng `unoptimized` để tải trực tiếp URL có chữ ký. Khi xung đột version, web tải lại hồ sơ và yêu cầu chọn lại ảnh, không tự ghi đè. Playwright: `tests/profile-avatar.spec.ts` chạy với API giả lập trên desktop và khổ điện thoại; backend phải khởi động lại để dùng API mới khi kiểm tra thật.
 
 ## Công cụ tài khoản local
 

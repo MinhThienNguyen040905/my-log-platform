@@ -10,7 +10,7 @@ Theo người phụ trách xác nhận ngày 2026-12-06, database, Redis và ema
 
 ### Bổ sung ảnh đại diện — 2026-12-06
 
-Theo yêu cầu bổ sung hồ sơ: PUT/DELETE `/me/avatar` có `If-Match`, quota và owner authorization; ảnh JPEG/PNG được chuẩn hóa thành JPEG vuông 256×256 trong payload hồ sơ mã hóa (ADR-0010). Không đổi schema, không dùng file ảnh rời. Web và mobile có chọn/xem trước/lưu/hủy/xóa, cập nhật ảnh vào hồ sơ/phiên. Đợt triển khai này đã chạy test backend xử lý ảnh/mã hóa/lifecycle/HTTP-security, TypeScript/lint hai client, 6 Playwright case web (API giả lập), export và UI Expo web (API giả lập). Test PostgreSQL/Testcontainers bị bỏ qua vì Docker không hoạt động; chưa thử native Android/iOS. Phần giới thiệu “chỉ đọc source” ở đầu tài liệu chỉ áp dụng đợt rà soát tài liệu trước bổ sung này.
+Theo yêu cầu bổ sung hồ sơ: PUT/DELETE `/me/avatar` có `If-Match`, quota và owner authorization; JPEG/PNG chuẩn hóa JPEG 256×256. Yêu cầu tiếp theo chuyển ảnh sang Cloudinary `authenticated` (ADR-0011 thay ADR-0010); V23 thêm metadata và cleanup có lease/retry, payload hồ sơ mã hóa giữ tham chiếu, worker chuyển ảnh base64 cũ qua CAS. Web/mobile dùng URL có chữ ký. Kết quả kiểm chứng và giới hạn xem [spec hồ sơ](../../spec/02-profile-consent/README.md#7-trạng-thái-triển-khai). Phần giới thiệu “chỉ đọc source” ở đầu tài liệu chỉ áp dụng đợt rà soát tài liệu trước bổ sung này.
 
 ### Các phần trước bổ sung ảnh đại diện
 

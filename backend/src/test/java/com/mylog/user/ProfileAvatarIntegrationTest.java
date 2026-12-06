@@ -3,7 +3,9 @@ package com.mylog.user;
 import com.mylog.TestcontainersConfiguration;
 import com.mylog.identity.application.VerificationDelivery;
 import com.mylog.platform.crypto.SensitiveDataCipher;
-import com.mylog.user.application.UserProfileUseCase;
+import com.mylog.user.application.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -39,6 +41,13 @@ class ProfileAvatarIntegrationTest {
     @Autowired UserProfileUseCase profiles;
     @Autowired ObjectMapper mapper;
     @MockitoBean VerificationDelivery delivery;
+    @MockitoBean ProfileAvatarStorage storage;
+    @Autowired ProfileAvatarAssetStore assets;
+    @Autowired org.springframework.transaction.support.TransactionTemplate transactions;
+    @org.junit.jupiter.api.BeforeEach void storage() {
+        when(storage.publicId(any())).thenAnswer(c -> "test/avatars/"+c.getArgument(0));
+        when(storage.signedUrl(any())).thenAnswer(c -> "https://images.example.test/"+c.getArgument(0)+".jpg");
+    }
 
     @Test void avatarIsAuthenticatedOwnerScopedVersionedAndEncrypted() throws Exception {
         UUID owner = createUser();
@@ -54,7 +63,8 @@ class ProfileAvatarIntegrationTest {
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.avatarUrl").isNotEmpty()).andReturn().getResponse();
         String avatar = mapper.readTree(response.getContentAsString()).get("avatarUrl").asText();
-        assertThat(avatar).startsWith("data:image/jpeg;base64,");
+        assertThat(avatar).startsWith("https://images.example.test/");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM profile_avatar_assets WHERE user_id=? AND state='ACTIVE'",Integer.class,owner)).isEqualTo(1);
         assertThat(profiles.get(other).avatarUrl()).isNull();
         byte[] ciphertext = jdbc.queryForObject("SELECT encrypted_profile FROM user_profiles WHERE user_id=?", byte[].class, owner);
         assertThat(new String(ciphertext, java.nio.charset.StandardCharsets.UTF_8)).doesNotContain(avatar, "data:image");
@@ -65,6 +75,7 @@ class ProfileAvatarIntegrationTest {
         mvc.perform(delete("/api/v1/me/avatar").with(jwt().jwt(j -> j.subject(owner.toString()))).header("If-Match", "\"1\""))
                 .andExpect(status().isOk()).andExpect(header().string("ETag", "\"2\""))
                 .andExpect(jsonPath("$.avatarUrl").doesNotExist());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM profile_avatar_assets WHERE user_id=? AND state='DELETE_PENDING'",Integer.class,owner)).isEqualTo(1);
     }
 
     @Test void rejectsSpoofedImagesWithoutTouchingOtherFieldsAndEnforcesQuota() throws Exception {
@@ -81,6 +92,43 @@ class ProfileAvatarIntegrationTest {
         }
         mvc.perform(delete("/api/v1/me/avatar").with(jwt().jwt(j -> j.subject(owner.toString()))).header("If-Match", "\"9\""))
                 .andExpect(status().isTooManyRequests());
+    }
+
+    @Test void stagedUploadIsCommittedBeforeProviderCallAndConflictKeepsTheOldProfile() throws Exception {
+        UUID owner=createUser();
+        doAnswer(call -> {
+            assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM profile_avatar_assets WHERE user_id=? AND state='UPLOADING'",
+                    Integer.class,owner)).isEqualTo(1);
+            profiles.update(owner,"Concurrent edit",null,null,null,null,null,0);
+            return null;
+        }).when(storage).upload(anyString(),any(byte[].class));
+        assertThatThrownBy(() -> profiles.updateAvatar(owner,AvatarImageProcessorTest.syntheticPng(),"image/png",0))
+                .isInstanceOf(com.mylog.platform.web.ConflictException.class);
+        assertThat(profiles.get(owner).displayName()).isEqualTo("Concurrent edit");
+        assertThat(profiles.get(owner).avatarUrl()).isNull();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM profile_avatar_assets WHERE user_id=? AND state='DELETE_PENDING'",
+                Integer.class,owner)).isEqualTo(1);
+    }
+
+    @Test void leaseRecoveryFencesOldCompletionsAndOrphansRemainAvailableForCleanup() {
+        UUID owner=createUser(), id=UUID.randomUUID(); Instant now=Instant.now();
+        transactions.executeWithoutResult(s -> assets.stage(id,owner,"test/"+id,now,now.minusSeconds(1)));
+        var first=transactions.execute(s -> assets.claim(now).orElseThrow());
+        assertThat(first.id()).isEqualTo(id);
+        var unclaimed=transactions.execute(s -> assets.claim(now));
+        assertThat(unclaimed).isEmpty();
+        var recovered=transactions.execute(s -> assets.claim(now.plusSeconds(301)).orElseThrow());
+        assertThat(recovered.attempts()).isEqualTo(first.attempts()+1);
+        transactions.executeWithoutResult(s -> assets.complete(id,first.attempts()));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM profile_avatar_assets WHERE id=?",Integer.class,id)).isEqualTo(1);
+        transactions.executeWithoutResult(s -> assets.retry(id,recovered.attempts(),now));
+        jdbc.update("DELETE FROM users WHERE id=?",owner);
+        assertThat(jdbc.queryForObject("SELECT user_id FROM profile_avatar_assets WHERE id=?",UUID.class,id)).isNull();
+        var orphan=transactions.execute(s -> assets.claim(now).orElseThrow());
+        transactions.executeWithoutResult(s -> assets.complete(id,orphan.attempts()));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM profile_avatar_assets WHERE id=?",Integer.class,id)).isZero();
+        assertThat(jdbc.queryForObject("SELECT relrowsecurity FROM pg_class WHERE oid='profile_avatar_assets'::regclass",Boolean.class)).isTrue();
     }
 
     private UUID createUser() {

@@ -12,9 +12,8 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.util.Base64;
 
-/** Produces a small, metadata-free image suitable for the encrypted profile payload. */
+/** Produces a small, metadata-free image for external avatar storage. */
 @Component
 public class AvatarImageProcessor {
     public static final int MAX_INPUT_BYTES = 5 * 1024 * 1024;
@@ -23,7 +22,7 @@ public class AvatarImageProcessor {
 
     public AvatarImageProcessor(ImageInspectionService inspection) { this.inspection = inspection; }
 
-    public String process(byte[] bytes, String mime) {
+    public byte[] process(byte[] bytes, String mime) {
         if (!"image/jpeg".equals(mime) && !"image/png".equals(mime))
             throw new InvalidRequestException("Ảnh đại diện chỉ hỗ trợ JPEG hoặc PNG.");
         if (bytes == null || bytes.length == 0 || bytes.length > MAX_INPUT_BYTES)
@@ -51,7 +50,7 @@ public class AvatarImageProcessor {
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             if (!ImageIO.write(square, "jpeg", output) || output.size() > MAX_OUTPUT_BYTES)
                 throw new InvalidRequestException("Không thể thu nhỏ ảnh đại diện. Hãy chọn ảnh khác.");
-            return "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(output.toByteArray());
+            return output.toByteArray();
         } catch (IOException | IndexOutOfBoundsException exception) {
             throw new InvalidRequestException("Ảnh đại diện bị lỗi hoặc không thể đọc.");
         }

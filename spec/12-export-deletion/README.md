@@ -10,7 +10,7 @@ Quyền của người dùng đối với dữ liệu của mình: lấy bản s
 - **API gốc:** `/api/v1/exports`, `/api/v1/me/data:reset`, `/api/v1/account-deletion-requests`
 - **Web:** [`features/export`](../../front-end/my-app-web/features/export), `StartOverCard` và mục "Dữ liệu" trong [`features/user/components/SettingsView.tsx`](../../front-end/my-app-web/features/user/components/SettingsView.tsx)
 - **Mobile:** [`src/features/user/export-api.ts`](../../front-end/my-app-mobile/src/features/user/export-api.ts), [`src/app/(app)/settings.tsx`](<../../front-end/my-app-mobile/src/app/(app)/settings.tsx>)
-- **Migration:** `V14`, `V23` *(thay đổi, hàng đợi xóa file)* (trong [`db/migration`](../../backend/src/main/resources/db/migration))
+- **Migration:** `V14`; hàng đợi xóa file journal dự kiến dùng migration mới sau V23 (chưa cấp số) (trong [`db/migration`](../../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** [`adr/0007-encrypted-database-export-artifacts.md`](../../backend/docs/adr/0007-encrypted-database-export-artifacts.md)
 
 ## 1. Mục tiêu và phạm vi
@@ -67,7 +67,7 @@ Người dùng kiểm soát dữ liệu nhạy cảm của mình: lấy về đ�
 |---|---|---|
 | `export_requests` | Yêu cầu xuất, file mã hóa, trạng thái, lease, `expires_at`. Mỗi user tối đa một yêu cầu `PENDING`/`PROCESSING`/`READY` | V14 |
 | `deletion_requests` | Yêu cầu xóa; `user_id` set `NULL` khi xong; `subject_hash` giữ để đối chiếu. Mỗi user tối đa một yêu cầu `GRACE_PERIOD`/`PROCESSING`/`FAILED` | V14 |
-| `asset_deletion_queue` *(thay đổi)* | File ảnh chờ xóa khỏi kho lưu trữ: `public_id`, `asset_type`, `delivery_type`, `attempt`, `available_at`, `last_error_code`. Không có FK tới `users` để còn tồn tại sau khi tài khoản bị xóa. Bật RLS, thu hồi grant `anon`/`authenticated` (ADR-0008) | V23 |
+| `asset_deletion_queue` *(thay đổi)* | File ảnh chờ xóa khỏi kho lưu trữ: `public_id`, `asset_type`, `delivery_type`, `attempt`, `available_at`, `last_error_code`. Không có FK tới `users` để còn tồn tại sau khi tài khoản bị xóa. Bật RLS, thu hồi grant `anon`/`authenticated` (ADR-0008) | Chưa cấp số (sau V23) |
 | `auth_rate_limits` | Quota xuất (3/24 giờ), giới hạn nhập sai mật khẩu | V2 |
 | `audit_logs` | `DATA_RESET`, `ACCOUNT_DELETION_CANCELLED` | V2 |
 
@@ -98,3 +98,5 @@ Bản ghi export `EXPIRED` bị xóa sau 30 ngày; `deletion_requests` đã `COM
 ## 8. Câu hỏi mở
 
 1. Mobile đã có code bắt đầu lại nhưng chưa kiểm chứng end-to-end. Khi nào hoàn thiện kiểm chứng và quyết định phát hành luồng này/xóa tài khoản trên store?
+
+Avatar Cloudinary dùng vòng đời riêng `profile_avatar_assets` (V23, ADR-0011), không phải hàng đợi journal dự kiến ở trên. Account deletion dọn avatar trước checkpoint `ASSETS_DELETED` và purge; lỗi provider phải retry, không mất metadata. Reset dữ liệu giữ profile và avatar.

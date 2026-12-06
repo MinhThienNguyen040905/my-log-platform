@@ -14,6 +14,7 @@ public interface UserStore {
 
     void create(Profile profile, Instant now);
     Optional<Profile> find(UUID userId);
+    List<UUID> listUserIds(UUID after, int limit);
     boolean update(Profile profile, long expectedVersion, Instant now);
     boolean completeOnboarding(UUID userId, long expectedVersion, Instant now);
     void addConsent(UUID id, UUID userId, String type, String documentVersion,
