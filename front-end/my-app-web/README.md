@@ -27,6 +27,10 @@ Import theo chiều `app → features → components/providers/lib`. Bên trong 
 
 Onboarding đọc trạng thái đồng ý từ backend. `TERMS` và `PRIVACY` đã ghi nhận khi đăng ký. Các quyền tùy chọn `AI_PROCESSING`, `ANALYTICS`, `MODEL_TRAINING` mặc định chưa được cấp; trang hiển thị trạng thái vì chưa có tài liệu đồng ý công bố để bật quyền. Quyền đã được cấp từ trước có thể bỏ chọn để thu hồi.
 
+## Ảnh đại diện
+
+Cài đặt → Hồ sơ → Ảnh đại diện cho phép chọn JPEG/PNG ≤ 5 MB, xem trước, lưu, hủy chọn hoặc xóa. Ảnh thành công được cập nhật ở thanh điều hướng và giữ khi tải lại. Web dùng BFF `/api/me/avatar` (multipart PUT/DELETE, cookie httpOnly, If-Match); backend trả JPEG data URL chỉ dành cho chủ hồ sơ. Khi xung đột version, web tải lại hồ sơ và yêu cầu chọn lại ảnh, không tự ghi đè. Playwright: `tests/profile-avatar.spec.ts` chạy với API giả lập trên desktop và khổ điện thoại; backend phải khởi động lại để dùng API mới khi kiểm tra thật.
+
 ## Công cụ tài khoản local
 
 Khi thử nghiệm local, mở `http://localhost:3000/dev/users` để xem email của các tài khoản đang hoạt động. Cấu hình cùng giá trị `MYLOG_DEV_USERS_KEY` trong `backend/.env` và `front-end/my-app-web/.env.local`. Trang tự tải danh sách, chỉ hoạt động khi Next.js chạy `npm run dev` trên `127.0.0.1`; khóa chỉ được server web dùng để gọi backend. Backend phải chạy profile `local`. Xem [hướng dẫn backend](../../backend/README.md).

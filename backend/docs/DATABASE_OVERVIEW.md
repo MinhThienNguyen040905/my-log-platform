@@ -142,7 +142,7 @@ Indexes:
 | Column | Type | Ghi chú |
 |---|---|---|
 | `user_id` | UUID | PK, FK users CASCADE |
-| `encrypted_profile` | BYTEA | display name, pen name và dữ liệu riêng tư |
+| `encrypted_profile` | BYTEA | display name, pen name, mascot và dữ liệu riêng tư; từ 2026-12-06 có avatar JPEG 256×256 dưới dạng data URL trong payload mã hóa (ADR-0010), không đổi schema |
 | `profile_iv`, `profile_wrapped_key` | BYTEA | nonce và wrapped DEK |
 | `profile_key_version` | VARCHAR(32) | key version |
 | `timezone` | VARCHAR(64) | IANA timezone, ví dụ `Asia/Ho_Chi_Minh` |

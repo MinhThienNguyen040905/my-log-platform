@@ -8,6 +8,12 @@ Theo người phụ trách xác nhận ngày 2026-12-06, database, Redis và ema
 
 ## Phạm vi đã có code
 
+### Bổ sung ảnh đại diện — 2026-12-06
+
+Theo yêu cầu bổ sung hồ sơ: PUT/DELETE `/me/avatar` có `If-Match`, quota và owner authorization; ảnh JPEG/PNG được chuẩn hóa thành JPEG vuông 256×256 trong payload hồ sơ mã hóa (ADR-0010). Không đổi schema, không dùng file ảnh rời. Web và mobile có chọn/xem trước/lưu/hủy/xóa, cập nhật ảnh vào hồ sơ/phiên. Đợt triển khai này đã chạy test backend xử lý ảnh/mã hóa/lifecycle/HTTP-security, TypeScript/lint hai client, 6 Playwright case web (API giả lập), export và UI Expo web (API giả lập). Test PostgreSQL/Testcontainers bị bỏ qua vì Docker không hoạt động; chưa thử native Android/iOS. Phần giới thiệu “chỉ đọc source” ở đầu tài liệu chỉ áp dụng đợt rà soát tài liệu trước bổ sung này.
+
+### Các phần trước bổ sung ảnh đại diện
+
 | Phần | Hiện thực và bằng chứng | Giới hạn |
 |---|---|---|
 | Nền tảng / DB | 16 module dưới `com.mylog`; 22 migration V1–V22, 50 lệnh tạo bảng nghiệp vụ; JPA validate, outbox, idempotency, mã hóa, API/worker mode | Số lượng trong source không chứng minh DB online đã áp dụng đầy đủ |

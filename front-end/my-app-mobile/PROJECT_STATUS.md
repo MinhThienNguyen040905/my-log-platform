@@ -4,6 +4,12 @@
 
 ## Phạm vi triển khai
 
+### Ảnh đại diện — 2026-12-06
+
+Tab Tôi có thẻ chọn ảnh thư viện, xem trước, lưu/hủy và xóa ảnh; dùng `expo-image-picker`/`expo-image-manipulator` đã có, upload multipart `/me/avatar` kèm `If-Match`. Backend trả data URL ảnh riêng tư trong hồ sơ và mã hóa trong payload, không cần migration. Đã qua tsc, ESLint cho các file đổi, export web và kiểm tra UI Expo web với API giả lập (chọn/chuẩn hóa/xem trước/lưu/xóa, phiên bản 1→2→3). Chưa kiểm chứng native Android/iOS hoặc API online trong đợt này.
+
+### Các phần có trước ảnh đại diện
+
 | Giai đoạn | Mã hiện có | Kiểm chứng | Còn mở |
 | --- | --- | --- | --- |
 | 0–2: nền tảng, UI, auth | API client, xác minh mã, đăng nhập, refresh, logout, Google native gửi `idToken` | API smoke/Expo web; UC-02 ghi nhận Google Android development build 2026-12-02 | iOS, điện thoại thật; lỗi mạng và giới hạn tốc độ chưa được kiểm thử UI đầy đủ |

@@ -1,4 +1,4 @@
-package com.mylog.journal.application;
+package com.mylog.platform.image;
 
 public record SanitizedImage(
         byte[] bytes,

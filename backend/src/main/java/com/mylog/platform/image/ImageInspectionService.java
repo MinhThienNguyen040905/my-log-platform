@@ -1,4 +1,4 @@
-package com.mylog.journal.application;
+package com.mylog.platform.image;
 
 import com.mylog.platform.web.InvalidRequestException;
 import org.springframework.stereotype.Service;

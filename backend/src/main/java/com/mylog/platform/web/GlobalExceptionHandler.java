@@ -39,6 +39,11 @@ public final class GlobalExceptionHandler {
         return response(ErrorCode.VALIDATION_ERROR, "Một hoặc nhiều trường không hợp lệ.", request, violations);
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    ResponseEntity<ApiProblem> handleUploadTooLarge(Exception ignored, HttpServletRequest request) {
+        return response(ErrorCode.VALIDATION_ERROR, "Kích thước tệp vượt quá giới hạn 5 MB.", request, List.of());
+    }
+
     @ExceptionHandler(ConstraintViolationException.class)
     ResponseEntity<ApiProblem> handleConstraintViolation(ConstraintViolationException exception, HttpServletRequest request) {
         List<FieldViolation> violations = exception.getConstraintViolations().stream()
@@ -52,7 +57,8 @@ public final class GlobalExceptionHandler {
 
     // A missing required query parameter is a client error (400), not an unexpected server failure.
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,
-            MissingServletRequestParameterException.class})
+            MissingServletRequestParameterException.class, org.springframework.web.bind.MissingRequestHeaderException.class,
+            org.springframework.web.multipart.support.MissingServletRequestPartException.class})
     ResponseEntity<ApiProblem> handleMalformedRequest(Exception ignored, HttpServletRequest request) {
         return response(ErrorCode.MALFORMED_REQUEST, "Cấu trúc hoặc kiểu dữ liệu của yêu cầu không hợp lệ.", request, List.of());
     }

@@ -32,13 +32,16 @@ public class UserProfileService implements UserProfileUseCase {
     private final IdGenerator ids;
     private final Clock clock;
     private final ObjectMapper mapper;
+    private final AvatarImageProcessor avatarImages;
 
-    public UserProfileService(UserStore store, SensitiveDataCipher cipher, IdGenerator ids, Clock clock, ObjectMapper mapper) {
+    public UserProfileService(UserStore store, SensitiveDataCipher cipher, IdGenerator ids, Clock clock, ObjectMapper mapper,
+                              AvatarImageProcessor avatarImages) {
         this.store = store; this.cipher = cipher; this.ids = ids; this.clock = clock; this.mapper = mapper;
+        this.avatarImages = avatarImages;
     }
 
     /** {@code mascot}: the Insight-page companion (sprout|cat|coffee|console|off); null or a retired value (palette, book) in older payloads. */
-    private record ProfilePayload(String displayName, String penName, List<String> onboardingGoals, String mascot) {}
+    private record ProfilePayload(String displayName, String penName, List<String> onboardingGoals, String mascot, String avatarUrl) {}
 
     static final java.util.Set<String> MASCOTS = java.util.Set.of("sprout", "cat", "coffee", "console", "off");
 
@@ -53,7 +56,7 @@ public class UserProfileService implements UserProfileUseCase {
                               String privacyVersion, Instant now) {
         String zone = validTimezone(timezone);
         String language = validLocale(locale);
-        store.create(new UserStore.Profile(userId, encrypted(userId, new ProfilePayload("", "", List.of(), null)),
+        store.create(new UserStore.Profile(userId, encrypted(userId, new ProfilePayload("", "", List.of(), null, null)),
                 zone, language, null, 0), now);
         store.addConsent(ids.next(), userId, "TERMS", termsVersion, true, "ONBOARDING", now);
         store.addConsent(ids.next(), userId, "PRIVACY", privacyVersion, true, "ONBOARDING", now);
@@ -63,6 +66,19 @@ public class UserProfileService implements UserProfileUseCase {
 
     @Override @Transactional(readOnly = true)
     public ProfileView get(UUID userId) { return view(require(userId)); }
+
+    @Override @Transactional
+    public ProfileView updateAvatar(UUID userId, byte[] image, String mime, long expectedVersion) {
+        UserStore.Profile current = require(userId);
+        if (current.version() != expectedVersion) throw new ConflictException("Hồ sơ đã được cập nhật ở nơi khác.");
+        ProfilePayload old = decrypted(current);
+        String avatar = image == null ? null : avatarImages.process(image, mime);
+        var payload = new ProfilePayload(old.displayName(), old.penName(), old.onboardingGoals(), old.mascot(), avatar);
+        var next = new UserStore.Profile(userId, encrypted(userId, payload), current.timezone(), current.locale(),
+                current.onboardingCompletedAt(), expectedVersion + 1);
+        if (!store.update(next, expectedVersion, clock.instant())) throw new ConflictException("Hồ sơ đã được cập nhật ở nơi khác.");
+        return view(next);
+    }
 
     @Override @Transactional
     public ProfileView update(UUID userId, String displayName, String penName, List<String> onboardingGoals, String timezone,
@@ -78,7 +94,7 @@ public class UserProfileService implements UserProfileUseCase {
             throw new InvalidRequestException();
         if (mascot != null && !MASCOTS.contains(mascot)) throw new InvalidRequestException();
         var updated = new ProfilePayload(displayName == null ? old.displayName() : displayName.trim(),
-                penName == null ? old.penName() : penName.trim(), goals, mascot == null ? old.mascot() : mascot);
+                penName == null ? old.penName() : penName.trim(), goals, mascot == null ? old.mascot() : mascot, old.avatarUrl());
         if (updated.displayName().length() > 120 || updated.penName().length() > 120)
             throw new InvalidRequestException();
         var next = new UserStore.Profile(userId, encrypted(userId, updated),
@@ -122,7 +138,7 @@ public class UserProfileService implements UserProfileUseCase {
         ProfilePayload data = decrypted(profile);
         return new ProfileView(profile.userId(), data.displayName(), data.penName(), data.onboardingGoals(), profile.timezone(),
                 profile.locale(), profile.onboardingCompletedAt(), profile.version(),
-                data.mascot() != null && MASCOTS.contains(data.mascot()) ? data.mascot() : "sprout");
+                data.mascot() != null && MASCOTS.contains(data.mascot()) ? data.mascot() : "sprout", data.avatarUrl());
     }
     private SensitiveDataCipher.Encrypted encrypted(UUID userId, ProfilePayload payload) {
         return cipher.encrypt("user_profiles.profile", userId, userId, mapper.writeValueAsString(payload));

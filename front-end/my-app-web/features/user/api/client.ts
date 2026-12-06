@@ -15,6 +15,8 @@ export type Profile = {
   mascot?: string;
   /** The account's own email; missing from older backends. */
   email?: string | null;
+  /** Owner-only, server-normalized JPEG data URL. */
+  avatarUrl?: string | null;
 };
 
 export type Consent = { type: string; documentVersion: string; granted: boolean; decidedAt: string };
@@ -53,6 +55,14 @@ export async function accountRequest(path: string, init: RequestInit = {}) {
 }
 
 export async function getProfile(): Promise<Profile> { return (await accountRequest('')).json(); }
+
+export async function saveAvatar(file: File | null, version: number): Promise<Profile> {
+  const body = file ? new FormData() : undefined;
+  if (file && body) body.append('file', file);
+  return (await accountRequest('/avatar', {
+    method: file ? 'PUT' : 'DELETE', headers: { 'If-Match': `"${version}"` }, body,
+  })).json();
+}
 
 export async function getConsents(): Promise<Consent[]> { return (await accountRequest('/consents')).json(); }
 

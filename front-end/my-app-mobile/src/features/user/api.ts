@@ -6,7 +6,9 @@ export type Profile = { userId: string; displayName: string | null; penName: str
   mascot?: string | null;
   /** `false` với tài khoản chỉ đăng nhập Google (không có mật khẩu). */
   canChangePassword?: boolean;
-  email?: string | null };
+  email?: string | null;
+  /** JPEG data URL, visible only to the owner of this profile. */
+  avatarUrl?: string | null };
 export type Consent = { type: string; documentVersion: string; granted: boolean; decidedAt: string };
 
 export async function getProfile(): Promise<Profile> {

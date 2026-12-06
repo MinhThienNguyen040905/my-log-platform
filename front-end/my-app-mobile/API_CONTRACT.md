@@ -31,6 +31,8 @@ Reconciled with backend controllers and mobile API modules on 2026-12-06; no API
 | `DELETE /me/sessions?exceptCurrent=true` | — | `204` | Required query flag. |
 | `POST /me/password` | `{currentPassword, newPassword}` | `204` | Keeps current session, revokes others; mobile UI/API exist, earlier checks are static/bundle only. See UC-03 for validation/errors. |
 | `POST /me/data:reset` | `{password?, confirm: true}` | `204` | Password or Google session created within 10 minutes; mobile confirmation UI clears user drafts after success. API from the new UI remains unverified; required durable asset cleanup/profile reset are still missing in backend (UC-29). |
+| `PUT /me/avatar` | `If-Match`, multipart `file` JPEG/PNG ≤ 5 MB | `200` profile + ETag | Server crops/resizes to 256×256 JPEG and encrypts it in the profile payload. `avatarUrl` is an owner-only data URL (null for no avatar). Mobile has picker, preview/save/cancel; updates session after success. |
+| `DELETE /me/avatar` | `If-Match` | `200` profile (`avatarUrl=null`) + ETag | Shared quota 10 attempts/hour/user. Stale version → 409, invalid image → 400, quota → 429. No new DB migration. |
 
 ## Journal — `/api/v1` (Bearer)
 

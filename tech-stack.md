@@ -29,6 +29,7 @@ Mobile (Expo) ──────────────────────
 | Redis | Có cấu hình kết nối Redis (dịch vụ online ở môi trường hiện tại; Compose dùng Redis 8). Rate limit nghiệp vụ hiện lưu PostgreSQL, không mặc định coi Redis là nơi lưu quota hoặc dữ liệu user |
 | Xác thực | Email/mật khẩu (bcrypt), Google OAuth; access JWT 10 phút, refresh token ngẫu nhiên chỉ lưu hash, có xoay vòng và phát hiện tái sử dụng (ADR-0001) |
 | Mã hóa | Envelope encryption AES-256-GCM ở tầng ứng dụng cho nhật ký, email, hồ sơ, nhãn...; tra cứu bằng HMAC (ADR-0002) |
+| Ảnh đại diện | JPEG vuông 256×256 ≤ 128 KB trong payload hồ sơ mã hóa; trả data URL chỉ cho chính chủ, upload/xóa có If-Match, không cần migration (ADR-0010) |
 | Xử lý bất đồng bộ | Transactional outbox + worker claim bằng lease/`FOR UPDATE SKIP LOCKED`; payload chỉ chứa id và version |
 | Ảnh | Cloudinary với URL có chữ ký (ADR-0006); local file có chữ ký HMAC khi dev |
 | Export | CSV và PDF (PDFBox), artifact mã hóa trong PostgreSQL, tối đa 5 MB, sống 24 giờ (ADR-0007) |

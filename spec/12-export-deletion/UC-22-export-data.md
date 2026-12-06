@@ -30,6 +30,8 @@ Theo `ExportSnapshot.java:44-77`: email tài khoản, hồ sơ, consent, phiên 
 
 **Không có trong file:** ảnh trong nhật ký, sự kiện safety.
 
+Từ 2026-12-06, hồ sơ được export qua `ProfileView` có thêm `avatarUrl`: JPEG data URL của ảnh đại diện chuẩn hóa, hoặc null. Đây là dữ liệu ảnh nằm trong payload hồ sơ mã hóa (ADR-0010), không phải file/link ảnh nhật ký.
+
 ## 4. Luồng phụ và ngoại lệ
 
 - `format` khác `CSV`/`PDF`: `400`.

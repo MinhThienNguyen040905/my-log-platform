@@ -166,6 +166,12 @@ Xóa tài khoản: API `/api/v1/account-deletion-requests` (yêu cầu, xem tr�
 
 Persistence M1 dùng JPA entity trong `identity`/`user` `infrastructure/persistence/entity`, còn adapter dùng `EntityManager` trong `infrastructure/persistence`. Flyway quản lý schema PostgreSQL; Hibernate chạy ở chế độ `validate`. Các thao tác PostgreSQL đặc thù có thể dùng native SQL qua JPA.
 
+### Ảnh đại diện hồ sơ (UC-04, 2026-12-06)
+
+`PUT /api/v1/me/avatar` nhận multipart `file` JPEG/PNG ≤ 5 MB cùng `If-Match`; `DELETE` cùng đường dẫn trả về ảnh mặc định. Cả hai cần đăng nhập và version mới nhất, dùng quota 10 yêu cầu/giờ/user. Backend kiểm tra nội dung ảnh và giới hạn 25 MP, chuẩn hóa thành JPEG vuông 256×256 ≤ 128 KB, loại metadata và lưu trong payload hồ sơ mã hóa. `GET /me` trả `avatarUrl` (JPEG data URL hoặc null) với `no-store`; sửa trường hồ sơ khác giữ nguyên ảnh. Không có migration hoặc cấu hình Cloudinary mới. Ảnh có trong export hồ sơ và xóa cùng tài khoản. Spec: [hồ sơ](../spec/02-profile-consent/README.md); quyết định: [ADR-0010](docs/adr/0010-encrypted-profile-avatar.md).
+
+Kiểm thử: `AvatarImageProcessorTest`, `UserProfileAvatarTest`, `ProfileAvatarHttpTest` (HTTP/security thật với mock port, không cần DB), `ProfileAvatarIntegrationTest` (PostgreSQL/Testcontainers, cần Docker). Sau khi cập nhật code, khởi động lại backend đang chạy để nhận endpoint mới.
+
 ## M2 Journal, check-in và safety đầu vào
 
 Sau khi đăng nhập, gửi `Authorization: Bearer <accessToken>` cho các endpoint sau:

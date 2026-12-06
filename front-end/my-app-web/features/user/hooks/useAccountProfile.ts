@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAppLanguage } from '@/providers/AppLanguageProvider';
 import type { UserProfile } from '@/types';
-import { getProfile, updateProfile as saveProfile, completeOnboarding as finishOnboarding, type Profile } from '../api/client';
+import { getProfile, saveAvatar, updateProfile as saveProfile, completeOnboarding as finishOnboarding, type Profile } from '../api/client';
 
 export function useAccountProfile(profile: Profile) {
   const queryClient = useQueryClient();
@@ -17,7 +17,7 @@ export function useAccountProfile(profile: Profile) {
     email: profile.email ?? '',
     plan: 'FREE',
     timezone: profile.timezone,
-    avatarUrl: '/avatar.png',
+    avatarUrl: profile.avatarUrl || '/avatar.png',
     mascot: profile.mascot ?? 'sprout',
     language: profile.locale === 'en' ? 'en' : 'vi',
     isOnboarded: profile.onboardingCompletedAt !== null,
@@ -48,6 +48,7 @@ export function useAccountProfile(profile: Profile) {
       journalingGoals: saved.onboardingGoals,
       mascot: saved.mascot ?? previous.mascot,
       isAdmin: saved.isAdmin ?? previous.isAdmin,
+      avatarUrl: saved.avatarUrl || '/avatar.png',
     }));
     void queryClient.invalidateQueries({ queryKey: ['dashboard', profile.userId] });
     void queryClient.invalidateQueries({ queryKey: ['reports', profile.userId] });
@@ -73,6 +74,7 @@ export function useAccountProfile(profile: Profile) {
       isOnboarded: fresh.onboardingCompletedAt !== null,
       isAdmin: fresh.isAdmin ?? previous.isAdmin,
       canChangePassword: fresh.canChangePassword ?? previous.canChangePassword ?? true,
+      avatarUrl: fresh.avatarUrl || '/avatar.png',
     }));
     return fresh;
   }, [queryClient, setLocale]);
@@ -85,5 +87,14 @@ export function useAccountProfile(profile: Profile) {
     return saved;
   };
 
-  return { userProfile, accountProfile, reloadProfile, updateProfile, completeOnboarding };
+  const updateAvatar = async (file: File | null) => {
+    const saved = await saveAvatar(file, profileVersion.current);
+    profileVersion.current = saved.version;
+    setAccountProfile(saved);
+    queryClient.setQueryData(['auth', 'session'], saved);
+    setUserProfile((previous) => ({ ...previous, avatarUrl: saved.avatarUrl || '/avatar.png' }));
+    return saved;
+  };
+
+  return { userProfile, accountProfile, reloadProfile, updateProfile, updateAvatar, completeOnboarding };
 }
