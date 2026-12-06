@@ -16,7 +16,7 @@ Mobile (Expo) ──────────────────────
 
 - **Backend sở hữu** business rule, phân quyền, safety và mọi quyền truy cập dữ liệu. Client chỉ gọi API theo contract.
 - Web không gọi backend trực tiếp từ trình duyệt: các route `/api` của Next.js làm proxy và giữ token trong cookie `httpOnly`.
-- Mobile gọi thẳng backend, lưu token và bản nháp trong SecureStore.
+- Mobile gọi thẳng backend; access token ở bộ nhớ, refresh token và bản nháp native ở SecureStore. Expo web giữ phiên và bản nháp trong bộ nhớ.
 
 ## Backend — [`backend/`](backend/)
 
@@ -26,13 +26,13 @@ Mobile (Expo) ──────────────────────
 | Kiến trúc | Modular monolith theo feature (`com.mylog.<feature>`), mỗi feature chia `api / application / domain / infrastructure`; ArchUnit kiểm tra ranh giới |
 | Database | PostgreSQL 17 + pgvector, truy cập bằng JPA/Hibernate (native SQL khi cần tính năng riêng của PostgreSQL) |
 | Schema | Flyway; migration đã áp dụng là bất biến, mọi thay đổi là migration mới |
-| Cache, rate limit, lock | Redis 8; không dùng làm hàng đợi duy nhất cho dữ liệu quan trọng |
+| Redis | Có cấu hình kết nối Redis (dịch vụ online ở môi trường hiện tại; Compose dùng Redis 8). Rate limit nghiệp vụ hiện lưu PostgreSQL, không mặc định coi Redis là nơi lưu quota hoặc dữ liệu user |
 | Xác thực | Email/mật khẩu (bcrypt), Google OAuth; access JWT 10 phút, refresh token ngẫu nhiên chỉ lưu hash, có xoay vòng và phát hiện tái sử dụng (ADR-0001) |
 | Mã hóa | Envelope encryption AES-256-GCM ở tầng ứng dụng cho nhật ký, email, hồ sơ, nhãn...; tra cứu bằng HMAC (ADR-0002) |
 | Xử lý bất đồng bộ | Transactional outbox + worker claim bằng lease/`FOR UPDATE SKIP LOCKED`; payload chỉ chứa id và version |
 | Ảnh | Cloudinary với URL có chữ ký (ADR-0006); local file có chữ ký HMAC khi dev |
 | Export | CSV và PDF (PDFBox), artifact mã hóa trong PostgreSQL, tối đa 5 MB, sống 24 giờ (ADR-0007) |
-| Email | Spring Mail qua SMTP; Mailpit khi chạy local |
+| Email | Spring Mail qua SMTP online ở môi trường hiện tại; Mailpit là lựa chọn local |
 | API | REST `/api/v1`, JSON camelCase, lỗi `application/problem+json`, `If-Match`/`ETag` cho cập nhật, `Idempotency-Key` cho tạo mới, phân trang bằng cursor; OpenAPI qua springdoc |
 | Test | JUnit 5, Testcontainers với PostgreSQL thật (không dùng H2), ArchUnit, OWASP dependency-check |
 
@@ -53,8 +53,9 @@ Mobile (Expo) ──────────────────────
 |---|---|
 | Framework | Expo 57 (expo-router), React Native 0.86, React 19, TypeScript |
 | Lưu trữ an toàn | expo-secure-store cho token và bản nháp |
-| Tệp và chia sẻ | expo-file-system, expo-sharing (export) |
-| Test | Script smoke API và Playwright trên Expo web; chưa có test trên thiết bị |
+| Editor | `@10play/tentap-editor` trên native; Expo web dùng editor văn bản; nội dung theo allowlist TipTap của backend |
+| Tệp và chia sẻ | expo-file-system, expo-sharing; expo-print cho PDF báo cáo tạo trên mobile |
+| Test | Script smoke API, Playwright trên Expo web; có ghi nhận kiểm tra tay Android emulator đến 2026-12-03, chưa đủ kiểm chứng thiết bị thật/iOS |
 
 ## AI và safety
 
@@ -63,7 +64,7 @@ Mobile (Expo) ──────────────────────
 | Kiến trúc | Lai (ADR-0009): classifier safety nội bộ + phân tích nhật ký qua provider API, chạy trong worker, không trên request path |
 | Safety | Nhiều lớp: validate → luật soạn sẵn → classifier → policy có phiên bản; lỗi thì chọn hướng an toàn (ADR-0003) |
 | Classifier | [`safety-model/`](safety-model/): Python, scikit-learn, FastAPI/uvicorn; baseline, chưa được duyệt cho dữ liệu thật |
-| Provider sinh nội dung | Port ở tầng application, adapter ở infrastructure; có adapter OpenAI và Gemini; mặc định `none` và mọi tính năng AI tắt bằng cấu hình (ADR-0004) |
+| Provider sinh nội dung | Phân tích nhật ký/companion dùng adapter OpenAI Chat Completions; RAG có `GeminiReflectiveQuestionGenerator`. Cờ mặc định và cổng duyệt khác nhau theo luồng, xem [tiến độ](backend/docs/PROJECT_STATUS.md); không suy ra mọi luồng đều có cổng giống journal analysis |
 | RAG | Embedding (mặc định Gemini) lưu trong pgvector; kho kiến thức phải qua bước duyệt của biên tập viên |
 | Consent | Kiểm tra consent (`AI_PROCESSING`, `THINKING_PATTERNS`) **tại lúc xử lý**, không chỉ lúc đưa vào hàng đợi |
 | Thử nghiệm nội dung | [`recommend-model/`](recommend-model/): công cụ biên tập và thử nghiệm knowledge card, không phải nguồn production |
@@ -72,7 +73,8 @@ Mobile (Expo) ──────────────────────
 
 | Thành phần | Lựa chọn |
 |---|---|
-| Chạy local | Docker Compose: `pgvector/pgvector:pg17`, `redis:8-alpine`, `axllent/mailpit` |
+| Chạy phát triển hiện tại | Backend và frontend chạy trên máy; database, Redis và email online qua cấu hình `.env`. Không cần Docker để khởi động ứng dụng |
+| Hạ tầng local tùy chọn / integration test | Compose: `pgvector/pgvector:pg17`, `redis:8-alpine`, `axllent/mailpit`; backend integration test dùng Testcontainers |
 | Database production | PostgreSQL (Supabase được hỗ trợ); Data API của Supabase bị khóa, chỉ backend truy cập DB (ADR-0008) |
 | Đóng gói | Dockerfile cho backend và safety-model |
 | Chế độ chạy | Backend tách được chế độ API và worker; profile `migrate` chạy Flyway một lần |

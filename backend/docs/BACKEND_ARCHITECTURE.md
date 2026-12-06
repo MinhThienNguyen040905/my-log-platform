@@ -3,6 +3,8 @@
 > Architecture blueprint v1 — backend MVP và hướng mở rộng  
 > Tên sản phẩm chính thức trong code và tài liệu: **mylog**
 
+> Đối chiếu source 2026-12-06: đây là blueprint kèm ghi chú hiện thực, không phải mọi tên file trong cây minh họa đều đang tồn tại. Xem [tiến độ hiện tại](PROJECT_STATUS.md). Backend/frontend chạy trên máy với database/Redis/email online ở môi trường hiện tại; Compose là tùy chọn local. Không xác nhận lại hạ tầng hoặc phê duyệt provider trong đợt này.
+
 ## 1. Mục tiêu
 
 mylog là nền tảng nhật ký cá nhân có dữ liệu đặc biệt nhạy cảm. Backend phải bảo đảm:
@@ -651,7 +653,7 @@ Audit lưu `actorId`, `action`, `targetType`, `targetId`, `reason`, `timestamp`,
 
 Luồng sàng lọc đang chạy trong code (luật từ khóa, classifier, policy gate, cảnh báo trên web, sơ đồ hoạt động và tuần tự) được mô tả chi tiết ở [SAFETY_SCREENING_FLOW.md](SAFETY_SCREENING_FLOW.md).
 
-Gợi ý khi đang viết (trợ lý trang viết) là use case riêng với phân tích bài đã lưu. API `POST /api/v1/journal-writing-suggestions` (JWT, quota `companion-turn` 40 lần/15 phút/user) kiểm tra consent `AI_PROCESSING` rồi dùng `SafetyScreeningUseCase` trên toàn bộ cửa sổ (bản nháp, các lượt user trong lịch sử hội thoại và tin nhắn mới), sau đó gọi `CompanionResponder` (hiện là `TemplateCompanionResponder`, kịch bản cố định theo cảm xúc). Nó không lưu draft/hội thoại, không tạo outbox/job và mặc định tắt bằng `MYLOG_WRITING_SUGGESTIONS_ENABLED=false`. Frontend editor hiện lưu bài thật qua journal API nhưng khung chat trợ lý vẫn đang chạy kịch bản viết cứng ở client, chưa gọi endpoint này; xem [COMPANION_CHATBOT_PLAN.md](COMPANION_CHATBOT_PLAN.md) cho lộ trình nối frontend. FE không tự quyết định safety hoặc nội dung gợi ý. Xem [AI_ANALYSIS_GUIDE.md](AI_ANALYSIS_GUIDE.md) cho trạng thái triển khai.
+Gợi ý khi đang viết (trợ lý trang viết) là use case riêng với phân tích bài đã lưu. API `POST /api/v1/journal-writing-suggestions` (JWT, quota `companion-turn` 40 lần/15 phút/user) kiểm tra consent `AI_PROCESSING` rồi sàng lọc toàn bộ cửa sổ bản nháp/lịch sử user/tin nhắn mới. `CompanionResponder` mặc định là template; adapter OpenAI có thể bật riêng, kiểm tra đầu ra và fallback template. Không lưu draft/hội thoại ở backend, không tạo job, mặc định tắt bằng `MYLOG_WRITING_SUGGESTIONS_ENABLED=false`. Web và mobile đã gọi endpoint này; web chỉ dùng mock khi chủ động bật cờ dev. FE không tự quyết định safety hoặc nội dung gợi ý. Xem [AI_ANALYSIS_GUIDE.md](AI_ANALYSIS_GUIDE.md) và [spec companion](../../spec/10-companion.md).
 
 ```text
 Input validation
@@ -705,9 +707,9 @@ classifier nội bộ và Chat Completions adapter cho `JournalAnalyzer`, đều
 `MYLOG_JOBS_ENABLED` mặc định false; V8 đã áp dụng lên Supabase nhưng worker chỉ nên bật khi
 môi trường, safety policy, output eval và điều kiện dữ liệu/provider theo ADR-0004 được duyệt.
 `MODERATE/CONSTRAIN` hiện bị chặn khỏi reflection thông thường cho tới khi có luồng riêng.
-`EmbeddingProvider` có Gemini adapter cho document/query embedding nhưng mặc định tắt và chưa được duyệt để xử lý dữ liệu người dùng thật; worker backfill và semantic retrieval chưa được nối.
+`EmbeddingProvider` có Gemini adapter cho document/query embedding, mặc định tắt và cần cờ duyệt dữ liệu. `KnowledgeEmbeddingWorker` đã backfill chunk được duyệt theo model signature; `ApprovedKnowledgeRetriever` đã gọi vector search và fallback catalog khi không có match hoặc provider lỗi. Có code không đồng nghĩa đã duyệt provider hoặc corpus online.
 M6 đã có `KnowledgeRetriever` chỉ đọc chunk của version `APPROVED`, đúng locale và còn hiệu lực;
-recommendation API hiện trả nguyên văn excerpt kèm citation, chưa dùng LLM.
+`GET /recommendations` trả excerpt kèm citation; `POST /recommendations/questions` gọi `GeminiReflectiveQuestionGenerator` với topic và excerpt, key generation riêng và cờ duyệt RAG embedding. Luồng này không gửi journal text; chưa có bằng chứng eval đầy đủ grounding/safety. Không áp cổng journal analysis cho RAG chỉ dựa trên sơ đồ mục tiêu.
 Không đưa journal text vào retrieval request.
 
 ### 12.2 Structured output/provenance

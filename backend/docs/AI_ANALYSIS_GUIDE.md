@@ -2,12 +2,14 @@
 
 Tài liệu này giải thích **code đang có**, đồng thời chỉ rõ phần nào mới là thiết kế hoặc còn thiếu để chạy với dữ liệu người dùng thật. Đọc cùng [kiến trúc backend](BACKEND_ARCHITECTURE.md), [kế hoạch phát triển](BACKEND_DEVELOPMENT_PLAN.md), [ADR safety](adr/0003-layered-safety-screening.md) và [ADR AI provider](adr/0004-ai-provider-and-data-handling.md). Flyway migration là nguồn schema thực thi; sơ đồ dưới đây chỉ nhằm giải thích luồng.
 
+Đối chiếu source ngày 2026-12-06; không chạy lại provider hoặc test trong đợt cập nhật tài liệu. [Tiến độ toàn dự án](PROJECT_STATUS.md) ghi rõ bằng chứng và giới hạn kiểm chứng. Mặc định cấu hình trong repository không đồng nghĩa cấu hình online hiện tại.
+
 ## Sơ đồ AI đơn giản
 
 ```mermaid
 flowchart TD
     A[Người dùng viết nhật ký] --> B{Đang viết hay nhấn Lưu?}
-    B -->|Dừng gõ 3–5 giây| C[Backend kiểm tra consent và safety của bản nháp]
+    B -->|Gửi một lượt trong trợ lý| C[Backend kiểm tra consent và safety của bản nháp cùng hội thoại]
     C -->|Đủ điều kiện| D[Hiển thị câu hỏi gợi ý tự phản chiếu để viết tiếp]
     C -->|Không đủ điều kiện| E[Không hiện gợi ý thông thường]
     D --> A
@@ -21,7 +23,7 @@ flowchart TD
     F -->|Chưa kiểm tra được| M[Giữ bài viết, chờ kiểm tra lại]
 ```
 
-Có **hai loại phản hồi ở hai thời điểm**: lúc đang viết là câu hỏi gợi ý để viết tiếp; sau khi lưu là kết quả phân tích của bài đã lưu, gồm reflection và các nhãn cảm xúc/chủ đề. Nhánh đang viết là trải nghiệm dự kiến: backend hiện chỉ có câu hỏi mẫu, mặc định tắt, chưa gọi AI tạo sinh và frontend chưa kết nối. Bài viết được lưu trước khi có kết quả phân tích AI. Sơ đồ chi tiết về outbox và worker nằm ở mục 3.
+Có **hai loại phản hồi ở hai thời điểm**: lúc đang viết, người dùng gửi lượt cho trợ lý để nhận câu hỏi/công cụ; sau khi lưu là kết quả phân tích đúng phiên bản bài, gồm reflection và nhãn cảm xúc/chủ đề. Web và mobile đã kết nối trợ lý với backend; mặc định dùng template, có adapter OpenAI tùy cờ/cổng duyệt. Không có cơ chế tự gửi bản nháp sau khi dừng gõ 3–5 giây. Bài viết được lưu trước khi có kết quả phân tích AI. Sơ đồ outbox/worker nằm ở mục 3.
 
 ## 1. Bốn khái niệm dễ bị gọi chung là “AI”
 
@@ -30,17 +32,17 @@ Có **hai loại phản hồi ở hai thời điểm**: lúc đang viết là c�
 | **Safety screening** | Nội dung này có được đi vào phân tích/phản hồi thông thường không? | Có rule, classifier port, HTTP adapter cho model nội bộ và policy gate. Classifier mặc định unavailable; model/rule/nội dung hỗ trợ chưa được duyệt. |
 | **Journal analysis** | Bài viết có sentiment, emotion, topic gì; reflection nào có thể hiển thị? | Có outbox, job, lưu kết quả, API, fake analyzer và adapter Chat Completions có API key. Provider thật chưa được duyệt và adapter mặc định tắt. |
 | **Insight, dashboard, report** | Dữ liệu nhiều ngày cho thấy mẫu quan sát nào? | Backend tính từ check-in, chỉ số và analysis có cấu trúc; report narrative hiện là câu dựng theo dữ liệu, không gọi LLM trên request path. |
-| **Knowledge/recommendation, RAG** | Có nguồn kiến thức đã duyệt phù hợp topic/locale không? | Có workflow duyệt, chunk, retrieval và citation. GET trả excerpts; POST `/recommendations/questions` gửi tối đa 3 excerpt cùng topicCode tới Chat Completions để sinh tối đa 3 câu hỏi. Code generation có nhưng provider mặc định tắt và chưa được kiểm chứng gọi thật; kiểm tra hiện tại mới xác nhận cấu trúc, chưa đánh giá đầy đủ grounding/safety. |
+| **Knowledge/recommendation, RAG** | Có nguồn kiến thức đã duyệt phù hợp topic/locale không? | Có workflow duyệt, worker embedding, semantic retrieval/fallback catalog và citation. GET trả excerpts; POST `/recommendations/questions` gửi tối đa 3 excerpt cùng topicCode tới Gemini để sinh tối đa 3 câu hỏi. Generation cần key riêng và cờ duyệt dữ liệu của RAG embedding; chưa có bằng chứng eval đầy đủ grounding/safety. |
 
 AI không chẩn đoán hoặc điều trị. Risk classifier phục vụ quyết định an toàn; `JournalAnalyzer` phục vụ phân tích nhật ký. Hai thành phần này khác nhau và không thay thế cho nhau.
 
 ### Gợi ý khi đang viết và phân tích sau khi lưu
 
-Safety và nội dung gợi ý theo bản nháp đều thuộc backend. Editor hiện **không tự sinh gợi ý sau khi ngừng gõ và không tự kết luận safety**. FE đăng nhập/journal vẫn dùng `JournalContext`/`localStorage` mock, chưa cấp JWT thật để gọi API bản nháp; bản nháp/bài viết local chưa được mã hóa theo backend và không phù hợp production. Editor đã bỏ đường tạo reflection giả trước khi lưu. Khi tích hợp auth thật, FE chỉ debounce 3–5 giây, gửi plain text qua API có xác thực và hiển thị `status`/`suggestion` backend trả về; nếu người dùng gõ tiếp thì hủy hoặc bỏ kết quả cũ. Gợi ý không được dùng thay cho safety trên request lưu bài.
+Safety và nội dung gợi ý theo bản nháp thuộc backend. Editor **không tự sinh gợi ý sau khi ngừng gõ và không tự kết luận safety**. Web có auth thật qua cookie `httpOnly` và BFF; `JournalContext` điều phối journal API, `localStorage` chỉ phục vụ bản nháp/dữ liệu cũ để nhập lại. Mobile gọi backend trực tiếp, giữ refresh token/bản nháp native trong SecureStore. Cả hai gửi lượt trợ lý qua `/journal-writing-suggestions`, hiển thị status backend trả về và không tạo reflection giả trước khi lưu. Web chỉ dùng mock companion khi chủ động bật cờ dev. Gợi ý không thay thế safety trên request lưu bài.
 
 Backend có `POST /api/v1/journal-writing-suggestions`, dùng cho trợ lý trong journal editor (xem [COMPANION_CHATBOT_PLAN.md](COMPANION_CHATBOT_PLAN.md)). Request chấp nhận cả dạng cũ `{ "text": "..." }` (tương thích ngược) và dạng mới `{ intent, message, draft, context, completedTool, history }`, trong đó `draft.text` tối đa 4.000 ký tự và `history` tối đa 8 lượt. Response gồm `status`, `reply`, `questions`, `suggestedTitle`, `immediateActions`, `habitSuggestion`, `chips`, `nextState`, `source`, `promptVersion`. Endpoint yêu cầu JWT, giới hạn quota `companion-turn` 40 lần/15 phút/user, kiểm tra consent `AI_PROCESSING` trước khi screen toàn bộ cửa sổ (bản nháp + các lượt user trong `history` + tin nhắn mới), không lưu hội thoại. Chỉ `ALLOW` mới gọi `CompanionResponder` để trả nội dung **do backend sở hữu**; `SAFETY_FLOW` không trả nội dung; `CONSTRAIN` trả `BLOCKED` kèm một câu trung tính dựng sẵn, không có câu hỏi; `FAIL_SAFE` trả `UNAVAILABLE`. Cờ `MYLOG_WRITING_SUGGESTIONS_ENABLED` mặc định `false` vì nội dung câu hỏi, classifier và policy chưa được duyệt. Khi bật, hệ thống mặc định dùng `TemplateCompanionResponder` (kịch bản cố định theo cảm xúc, **không gọi LLM**); khi bật thêm `MYLOG_COMPANION_GENERATION_ENABLED=true` (hiện ở Giai đoạn 4a chỉ dùng nội bộ với dữ liệu giả), `LlmCompanionResponder` gọi OpenAI Chat Completions 1 lần/lượt, kiểm tra đầu ra qua `CompanionOutputValidator` và safety screening chiều ra, rồi tự động quay về `TemplateCompanionResponder` nếu lỗi, quá giờ hoặc không đạt chuẩn. Model chọn 0–2 nút công cụ dịu (`BREATHING_2MIN`, `AMBIENT`) và có thể chọn một mã mẫu thói quen trong `HabitTemplateCatalog`; backend lọc lại mọi mã. `CompanionHabitSuggestionService` đính kèm `habitSuggestion` khi model chọn mẫu, hoặc ở lượt `TOOL_COMPLETED`/`CLOSING`, không bao giờ khi `moodCode = very_bad` (không gửi danh sách thói quen của người dùng cho LLM). Không còn giới hạn theo ngày; nút từ chối chỉ ẩn thẻ trong cuộc trò chuyện ở frontend.
 
-Sau khi FE được nối với journal API, thao tác lưu vẫn đi qua safety đồng bộ ở `JournalService` rồi mới tạo outbox/job phân tích bất đồng bộ. Kết quả `sentiment`/`emotions`/`topics`/reflection chỉ thuộc **phiên bản bài đã lưu**, không thuộc bản nháp. Mỗi lần sửa và lưu lại tăng `contentVersion`; kết quả cũ không được kích hoạt cho phiên bản mới.
+Thao tác lưu từ web/mobile đi qua safety đồng bộ ở `JournalService` rồi mới tạo outbox/job phân tích bất đồng bộ. Kết quả `sentiment`/`emotions`/`topics`/reflection chỉ thuộc **phiên bản bài đã lưu**, không thuộc bản nháp. Mỗi lần sửa và lưu lại tăng `contentVersion`; kết quả cũ không được kích hoạt cho phiên bản mới.
 
 ## 2. Bản đồ module và chiều phụ thuộc
 
@@ -245,13 +247,13 @@ Kế hoạch chi tiết cho model team sẽ train nằm ở [SAFETY_CLASSIFIER_M
 | `MYLOG_SAFETY_CLASSIFIER_URL` | rỗng | HTTPS endpoint nội bộ `/classify`; rỗng dùng classifier unavailable. |
 | `MYLOG_APP_PROFILE` | `all` | `api` không chạy scheduled workers; `worker` dành cho xử lý nền. |
 
-`JournalAnalyzer` mặc định là [`UnavailableJournalAnalyzer`](../src/main/java/com/mylog/analysis/infrastructure/UnavailableJournalAnalyzer.java). [`FakeJournalAnalyzer`](../src/main/java/com/mylog/analysis/infrastructure/FakeJournalAnalyzer.java) chỉ trả kết quả mẫu cố định. Adapter [`OpenAiJournalAnalyzer`](../src/main/java/com/mylog/analysis/infrastructure/OpenAiJournalAnalyzer.java) gửi title/plain text tối thiểu qua HTTPS khi được bật rõ (HTTP chỉ cho loopback local/test), yêu cầu JSON schema, không gửi ID/email và không log raw request/response. API key chỉ có ở worker; `store=false` không thay thế việc thẩm định retention/no-training/region của provider. Backend còn có [`HttpRiskClassifier`](../src/main/java/com/mylog/safety/infrastructure/HttpRiskClassifier.java) cho model nội bộ; pipeline train/inference mẫu ở [`safety-model`](../../safety-model/README.md). Bật adapter **không đồng nghĩa với được phê duyệt production**. Chưa có model classifier được duyệt, policy/safety content hoàn chỉnh, output safety eval hoặc provider data-handling sign-off. Frontend còn các phần mock và chưa hoàn tất trải nghiệm status/retry của M3.
+`JournalAnalyzer` mặc định là [`UnavailableJournalAnalyzer`](../src/main/java/com/mylog/analysis/infrastructure/UnavailableJournalAnalyzer.java). [`FakeJournalAnalyzer`](../src/main/java/com/mylog/analysis/infrastructure/FakeJournalAnalyzer.java) chỉ trả kết quả mẫu cố định. Adapter [`OpenAiJournalAnalyzer`](../src/main/java/com/mylog/analysis/infrastructure/OpenAiJournalAnalyzer.java) gửi title/plain text tối thiểu qua HTTPS khi được bật rõ (HTTP chỉ cho loopback local/test), yêu cầu JSON schema, không gửi ID/email và không log raw request/response. API key chỉ có ở worker; `store=false` không thay thế việc thẩm định retention/no-training/region của provider. Backend còn có [`HttpRiskClassifier`](../src/main/java/com/mylog/safety/infrastructure/HttpRiskClassifier.java) cho model nội bộ; pipeline train/inference mẫu ở [`safety-model`](../../safety-model/README.md). Bật adapter **không đồng nghĩa với được phê duyệt production**. Chưa có model classifier được duyệt, policy/safety content hoàn chỉnh, output safety eval hoặc provider data-handling sign-off. Web/mobile đã nối API analysis, status/retry và polling backoff có giới hạn; web có mock companion chỉ khi bật riêng trong dev và test UI có API giả lập. Còn kiểm chứng end-to-end với provider/policy được duyệt.
 
 Các việc chính còn mở trước production:
 
 1. Duyệt rule, classifier, policy và nguồn hỗ trợ safety; đánh giá false negative/false positive bằng corpus synthetic tiếng Việt/Anh.
-2. Chọn provider theo ADR-0004, kiểm tra no-training/retention/region/deletion, thêm adapter với timeout và circuit breaker; không log raw request/response.
+2. Duyệt provider theo ADR-0004, kiểm tra no-training/retention/region/deletion; adapter đã có timeout, circuit breaker vẫn còn mở; không log raw request/response.
 3. Hoàn thiện output safety validation và đánh giá chất lượng reflection; chỉ bật ordinary analysis khi các cổng vào/ra đạt yêu cầu.
-4. Tích hợp frontend polling/trạng thái failed/blocked, kiểm thử end-to-end; với RAG, chốt embedding model, index, retrieval eval và kiểm tra generation/citation.
+4. Frontend đã có polling backoff giới hạn khoảng 2 phút và trạng thái failed/blocked/retry (`EntryAnalysisPanel.tsx`, mobile `journal/analysis.ts`); còn kiểm thử end-to-end với provider/policy được duyệt. RAG đã có worker/index/retrieval, còn retrieval eval và đánh giá generation/citation.
 
 Để kiểm tra code hiện có, xem [`AiPipelineIntegrationTest`](../src/test/java/com/mylog/analysis/infrastructure/persistence/AiPipelineIntegrationTest.java), [`AnalysisJobHandlerTest`](../src/test/java/com/mylog/analysis/AnalysisJobHandlerTest.java), [`SafetyScreeningCorpusTest`](../src/test/java/com/mylog/safety/SafetyScreeningCorpusTest.java) và [`M6IntegrationTest`](../src/test/java/com/mylog/knowledge/M6IntegrationTest.java). Các test dùng dữ liệu synthetic, không dùng nhật ký thật.

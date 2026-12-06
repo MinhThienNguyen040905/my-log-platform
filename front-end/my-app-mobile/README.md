@@ -9,7 +9,7 @@ Read [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for delivery phases, [STRU
 ```powershell
 cd front-end/my-app-mobile
 npm ci
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 npm run start
 ```
 
@@ -30,13 +30,13 @@ Set `EXPO_PUBLIC_API_BASE_URL` in `.env` to a backend address reachable from you
    Set-NetConnectionProfile -InterfaceAlias 'Wi-Fi' -NetworkCategory Private
    New-NetFirewallRule -DisplayName 'mylog-dev' -Direction Inbound -Protocol TCP -LocalPort 8080,8081 -Action Allow -Profile Private
    ```
-5. **Chạy backend** (mở Docker Desktop trước; chi tiết trong [backend/README.md](../../backend/README.md)):
+5. **Chạy backend** với `.env` đã cấu hình dịch vụ online (không cần Docker; chi tiết trong [backend/README.md](../../backend/README.md)):
    ```powershell
    cd backend
-   docker compose up -d redis mailpit
    ./mvnw.cmd spring-boot:run
    ```
    Kiểm tra từ trình duyệt điện thoại: `http://<IP-LAN>:8080/actuator/health` phải trả `"status":"UP"`.
+   Chỉ dùng Compose nếu chủ động đổi database/Redis/SMTP sang dịch vụ local; Mailpit là hộp thư local tùy chọn.
 6. **Chạy Expo** ở terminal khác:
    ```powershell
    cd front-end/my-app-mobile

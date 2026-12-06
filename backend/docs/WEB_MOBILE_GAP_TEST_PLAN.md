@@ -1,6 +1,6 @@
 # Kế hoạch kiểm thử: bù các tính năng còn thiếu trên web và mobile
 
-> **Trạng thái:** kế hoạch, chưa chạy. Lập ngày 2026-11-11.
+> **Trạng thái đối chiếu 2026-12-06:** kế hoạch lập 2026-11-11, đã có ghi nhận chạy đợt 1 tại mục 9. Không chạy lại trong đợt cập nhật tài liệu này. Các checklist còn lại là tiêu chí cần kiểm chứng; tiến độ code mới hơn và kiểm tra tay Android tháng 12 xem [PROJECT_STATUS.md](PROJECT_STATUS.md), [trạng thái mobile](../../front-end/my-app-mobile/PROJECT_STATUS.md) và spec tương ứng.
 > **Đi kèm:** [`WEB_MOBILE_GAP_IMPLEMENTATION_PLAN.md`](WEB_MOBILE_GAP_IMPLEMENTATION_PLAN.md). Mã hạng mục (W1–W4, M1–M12) dùng chung giữa hai tài liệu.
 
 ---

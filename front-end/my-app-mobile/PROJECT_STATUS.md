@@ -1,13 +1,15 @@
-# Tổng quan trạng thái MyLog mobile — 2026-10-13
+# Tổng quan trạng thái MyLog mobile — đối chiếu source 2026-12-06
+
+Đợt cập nhật này chỉ đối chiếu source, không chạy lại typecheck/lint/bundle/API hoặc emulator. Các kết quả 2026-12-01–03 dưới đây được giữ từ ghi nhận cũ; không phải kết quả mới. [Tiến độ toàn dự án](../../backend/docs/PROJECT_STATUS.md) phân biệt code, kiểm chứng và phần còn thiếu. Backend hiện dùng dịch vụ online; Compose/Mailpit chỉ phục vụ môi trường local tùy chọn hoặc test riêng.
 
 ## Phạm vi triển khai
 
 | Giai đoạn | Mã hiện có | Kiểm chứng | Còn mở |
 | --- | --- | --- | --- |
-| 0–2: nền tảng, UI, auth | API client, xác minh mã, đăng nhập, refresh, logout | API smoke và Expo web Playwright với backend local | Native device; lỗi mạng và giới hạn tốc độ chưa được kiểm thử UI đầy đủ |
+| 0–2: nền tảng, UI, auth | API client, xác minh mã, đăng nhập, refresh, logout, Google native gửi `idToken` | API smoke/Expo web; UC-02 ghi nhận Google Android development build 2026-12-02 | iOS, điện thoại thật; lỗi mạng và giới hạn tốc độ chưa được kiểm thử UI đầy đủ |
 | 3: onboarding, hồ sơ | Cập nhật hồ sơ có `If-Match`, hoàn tất onboarding, đọc/thu hồi consent | API smoke, UI Playwright; xung đột phiên bản trả `409` | Chưa đối chiếu thay đổi hồ sơ giữa web và mobile trên hai phiên đồng thời |
-| 4: nhật ký | Danh sách cursor, chi tiết, editor văn bản, bản nháp theo user, CRUD, yêu thích, tạo/gắn/bỏ nhãn | API smoke CRUD/ETag/tag; UI Playwright tạo, yêu thích và xóa; Android/web bundle | Chưa có rich text, ảnh; chưa thử mất mạng/xung đột trên native; chưa kiểm tra đồng bộ trực tiếp web ↔ mobile |
-| 5: mở rộng | Dashboard, lịch sử lọc theo ngày, insight/report và chi tiết report, self-care mục tiêu/thói quen, quyền đồng ý, quản lý phiên và xuất CSV/PDF | API smoke cho endpoint đọc và export CSV; UI Playwright mở các màn hình, tạo mục tiêu/thói quen và yêu cầu bản CSV | Yêu cầu xóa tài khoản, email link, kiểm chứng chia sẻ tệp native còn mở; insight/report chỉ hiển thị dữ liệu backend đã có |
+| 4: nhật ký | Cursor, lịch, chi tiết, rich text native tentap, ảnh, bản nháp theo user, CRUD/yêu thích/nhãn, analysis, companion/công cụ dịu | API smoke/Expo web trước đây; rich text và ảnh có kiểm tra tay Android emulator đến 2026-12-03 (xem UC-08/11) | iOS/điện thoại thật, xung đột hai phiên; bài `promptQuestion` chỉ xem; Expo web editor văn bản |
+| 5: mở rộng | Dashboard 7/30/90 ngày, insight/report/tạo lại/chia sẻ, kiểu suy nghĩ và consent, self-care DAILY/WEEKLY, phiên, export tài khoản; UI đổi mật khẩu/feedback/bắt đầu lại | Android emulator 2026-12-03 cho dashboard/insight/report/CSV/PDF báo cáo; UI tài khoản mới ghi nhận tsc/lint/bundle | API thật từ UI đổi mật khẩu/feedback/reset; export Google và chia sẻ export tài khoản; email link, tự xóa tài khoản, iOS/điện thoại thật |
 
 ## Tổng quan như web, xuất báo cáo, gợi ý nghe — 2026-12-03
 
@@ -41,7 +43,7 @@
 
 - Nút "Tiếp tục với Google" ở màn đăng nhập (`src/features/auth/google-sign-in.ts`), dùng `@react-native-google-signin/google-signin`, gửi `idToken` tới `POST /auth/google` (spec UC-02). Thêm `expo-dev-client` và `app.config.js` (định danh app và URL scheme iOS lấy từ biến môi trường).
 - Cần development build; trong Expo Go và bản web nút tự ẩn, app không nạp module native nên không crash. Cách cấu hình: README, mục "Đăng nhập Google".
-- Kiểm tra: `tsc`, `expo lint`, `expo export --platform android`; backend `GoogleAuthFlowTest`. **Chưa** chạy trên development build vì chưa có OAuth client Android/iOS.
+- Kiểm tra ban đầu: `tsc`, `expo lint`, `expo export --platform android`; backend `GoogleAuthFlowTest`. Cập nhật theo UC-02: Android đã đăng nhập được trên development build/emulator ngày 2026-12-02 (kiểm tra tay); iOS và nhánh hủy/tài khoản mới chưa đầy đủ. Đợt đối chiếu tài liệu 2026-12-06 không chạy lại luồng này.
 
 ## Chuỗi lửa và check-in — 2026-12-01
 
@@ -95,7 +97,9 @@
 - Editor dùng bộ tâm trạng giống web (`very-bad`, `sad`, `angry`, `neutral`, `happy`); mã cũ `calm`/`anxious` chỉ còn để hiển thị bài cũ.
 - Còn mở: dark mode, font riêng, nhãn tiếng Việt cho mã consent/insight.
 
-## Kết quả kiểm tra trong phiên này
+## Kết quả kiểm tra lịch sử — giai đoạn đầu (2026-10-13)
+
+Phần này giữ kết quả của phiên cũ với stack local; không mô tả môi trường online hiện tại và không phủ nhận các kiểm tra Android emulator tháng 12 ở trên.
 
 - `npx tsc --noEmit`: đạt.
 - `npm run lint`: đạt.
@@ -103,7 +107,7 @@
 - `node scripts/e2e-api-smoke.mjs`: đạt 32 bước với backend, PostgreSQL, Redis và Mailpit local; bao gồm auth, onboarding, journal CRUD, `409`, favorite, tag, dashboard, insight, report, self-care, session, export CSV và logout.
 - `node scripts/e2e-expo-web.mjs`: đạt đăng ký → xác minh → đăng nhập → onboarding → tạo/yêu thích/xóa nhật ký → dashboard/insight/self-care → hồ sơ → yêu cầu export → đăng xuất. Playwright chạy Expo web, không chạy binary Android/iOS.
 
-## Tổng quan repository
+## Tổng quan repository (ghi nhận lịch sử của giai đoạn đầu)
 
 - `backend/`: Spring Boot sở hữu nghiệp vụ, authorization, safety, dữ liệu và API. Bài smoke ở trên đã dùng backend local thật; chưa chạy toàn bộ test suite backend trong phiên này.
 - `front-end/my-app-web/`: Next.js dùng route `/api` làm ranh giới HTTP cho web. Không thay đổi web trong phiên này; chưa chạy build/test web trong phiên này.
@@ -112,9 +116,9 @@
 
 ## Điểm cần ưu tiên tiếp
 
-1. Chạy app trên Android emulator hoặc thiết bị, kiểm tra lưu bản nháp SecureStore, khôi phục phiên, navigation và bàn phím.
-2. Bổ sung contract backend để đọc nhãn đã gắn của từng bài trước khi làm UI nhãn có trạng thái chọn chính xác.
+1. Hoàn thiện kiểm chứng trên điện thoại thật/iOS: SecureStore, khôi phục phiên, navigation, bàn phím, safe area và accessibility. Android emulator đã có kết quả cho một số luồng như trên.
+2. Kiểm tra API thật từ UI đổi mật khẩu, feedback, bắt đầu lại bằng tài khoản synthetic riêng. API đọc nhãn từng bài và tag picker đã có, không còn là việc phải thêm contract.
 3. Kiểm thử đồng bộ dữ liệu giữa web và mobile, cursor nhiều trang, xung đột khi hai thiết bị cùng sửa, mất mạng lúc lưu.
-4. Kiểm tra tải/chia sẻ tệp export trên Android/iOS; hoàn thiện yêu cầu xóa tài khoản và email link sau khi có luồng xác nhận, hủy và cấu hình Universal Links/App Links.
+4. Kiểm tra tải/chia sẻ **export tài khoản** trên Android/iOS và export Google; CSV/PDF báo cáo là luồng riêng đã kiểm tra tay Android emulator. Hoàn thiện yêu cầu xóa tài khoản và email link theo spec và cấu hình Universal Links/App Links.
 
 Không dùng kết quả bundle hoặc Playwright web để kết luận ứng dụng Android/iOS đã sẵn sàng phát hành.

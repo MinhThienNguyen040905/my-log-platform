@@ -1,10 +1,20 @@
 # Kế hoạch thực thi: bù các tính năng còn thiếu trên web và mobile
 
-> **Trạng thái:** đợt 1 (W1, M2, M4, M5) đã triển khai và kiểm thử với backend local ngày 2026-11-11, xem kết quả ở mục 9 của kế hoạch kiểm thử. Phần web đã xong (cập nhật 2026-11-12): W2 có card check-in và chọn hoạt động; W3 đã bật tô sáng ở backend và web; W4 theo phương án A (đã bỏ ô bio). Các hạng mục mobile của đợt 2–4 chưa làm. Lập ngày 2026-11-11.
+> **Trạng thái đối chiếu source 2026-12-06:** W1–W4 đã có code (W4 theo phương án A, bỏ bio). Mobile đã có M1–M7, M9, M10 và M12 ở các mức kiểm chứng khác nhau. M8 (recommendations/RAG riêng) và M11 (xóa tài khoản) chưa có UI. Companion chèn câu hỏi dạng đoạn in nghiêng; bài có node `promptQuestion` chỉ xem. Xem bảng cập nhật bên dưới và [PROJECT_STATUS.md](PROJECT_STATUS.md). Kết quả test 2026-11-11 trong kế hoạch kiểm thử là lịch sử, không phải kết quả chạy lại.
 > **Kế hoạch kiểm thử đi kèm:** [`WEB_MOBILE_GAP_TEST_PLAN.md`](WEB_MOBILE_GAP_TEST_PLAN.md).
 > **Phạm vi:** hai nhóm việc. Nhóm 1 là các tính năng backend đã có API nhưng web chưa làm. Nhóm 2 là các tính năng mobile còn thiếu so với web và backend. Phần duyệt safety/AI/provider trước khi phát hành **không** nằm trong tài liệu này.
 
-Danh sách được lập bằng cách đối chiếu controller backend với route `/api` và allowlist [`secured-proxy.ts`](../../front-end/my-app-web/features/auth/api/secured-proxy.ts) của web, cùng các endpoint mà `front-end/my-app-mobile/src` đang gọi. Code là nguồn sự thật. Một số ghi chú trong [`BACKEND_DEVELOPMENT_PLAN.md`](BACKEND_DEVELOPMENT_PLAN.md), ví dụ "frontend chưa tích hợp auth", và trong [`PROJECT_STATUS.md`](../../front-end/my-app-mobile/PROJECT_STATUS.md) của mobile đã cũ; mục 6 nêu phần cần cập nhật.
+Danh sách được lập bằng cách đối chiếu controller backend với route `/api` và allowlist [`secured-proxy.ts`](../../front-end/my-app-web/features/auth/api/secured-proxy.ts) của web, cùng các endpoint mobile đang gọi. [Spec](../../spec/mucluc.md) là nguồn sự thật về hành vi; code/test cho biết mức hiện thực. Các mô tả “hiện trạng” trong chi tiết kế hoạch ban đầu bên dưới là ảnh chụp tháng 11, không dùng làm backlog hiện tại nếu khác bảng cập nhật này.
+
+| Nhóm | Code hiện tại | Kiểm chứng còn mở |
+|---|---|---|
+| M1/M6 | Tag picker đọc nhãn từng bài; check-in có UI/API | Lưu trên thiết bị thật và xung đột hai phiên |
+| M2/M4/M5 | Reset bằng mã, analysis polling backoff/retry, màn hỗ trợ safety | Provider/policy được duyệt và các nhánh UI native |
+| M3/M10 | Đổi mật khẩu, feedback có UI/API | Ghi nhận mới qua kiểm tra tĩnh/bundle, chưa API thật từ UI |
+| M7/M9 | Companion/công cụ dịu, chèn câu hỏi companion, rich text tentap/ảnh | Có kiểm tra tay Android emulator đến 2026-12-03; iOS/điện thoại thật và một số nhánh còn mở |
+| M8 | Chưa có UI gọi `/recommendations` hoặc `/recommendations/questions` trên mobile | Chèn câu hỏi companion không thay thế hạng mục RAG riêng này |
+| M12 | Backend nhận Google idToken; mobile native dùng web client ID | UC-02 ghi nhận Android development build 2026-12-02; iOS, hủy/tài khoản mới chưa đủ kiểm chứng |
+| M11 | Chưa có UI xóa tài khoản; bắt đầu lại là UC-29 riêng đã có UI/API | Quyết định phát hành/xác nhận/hủy theo spec; không nhầm reset với xóa tài khoản |
 
 ---
 

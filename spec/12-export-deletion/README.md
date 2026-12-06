@@ -93,8 +93,8 @@ Bản ghi export `EXPIRED` bị xóa sau 30 ngày; `deletion_requests` đã `COM
 |---|---|---|
 | Backend | đang làm | `M7IntegrationTest`, `DataResetIntegrationTest`. Các phần *(thay đổi)* chưa làm |
 | Web | đang làm | Xuất và bắt đầu lại xong; xóa tài khoản chưa có |
-| Mobile | đang làm | Có xuất; bắt đầu lại và xóa tài khoản chờ quyết định phát hành mobile |
+| Mobile | đang làm | Có xuất và UI/API bắt đầu lại (`start-over-card.tsx`, `user/api.ts`), đối chiếu source 2026-12-06. Bắt đầu lại mới có ghi nhận tsc/lint/bundle, chưa kiểm chứng API thật từ UI; xóa tài khoản chưa có UI. Export Google chưa làm |
 
 ## 8. Câu hỏi mở
 
-1. Mobile làm bắt đầu lại và xóa tài khoản khi nào (phụ thuộc quyết định phát hành trên store)?
+1. Mobile đã có code bắt đầu lại nhưng chưa kiểm chứng end-to-end. Khi nào hoàn thiện kiểm chứng và quyết định phát hành luồng này/xóa tài khoản trên store?

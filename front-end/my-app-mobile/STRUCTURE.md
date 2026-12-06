@@ -1,6 +1,6 @@
 # MyLog mobile structure
 
-This is the ownership guide for the Expo 57 app. Auth, onboarding, journal, and selected overview routes now exist. The tree below includes future targets; check source before treating a listed feature as implemented. Create each directory only when its first real file is needed.
+This is the ownership guide for the Expo 57 app, reconciled with source on 2026-12-06. The feature directories below exist; see [PROJECT_STATUS.md](PROJECT_STATUS.md) for verification limits. Create a new directory only when its first real file is needed.
 
 For the delivery sequence and exit criteria, see [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
@@ -18,6 +18,10 @@ my-app-mobile/
 │   │   ├── onboarding/            Profile setup
 │   │   ├── journal/               Editor, entries, drafts, tags
 │   │   ├── overview/              Dashboard, insight and report API
+│   │   ├── insights/              Reports, evidence, thinking patterns and report CSV/PDF sharing
+│   │   ├── checkin/               Daily check-in API and UI
+│   │   ├── feedback/              Feedback form and API
+│   │   ├── safety/                Approved-resource API and support modal
 │   │   ├── selfcare/              Goals and habits: API, pop-ups, weekly tracker
 │   │   ├── mascot/                Mascot panel/picker; `generated.ts` comes from scripts/generate-mascots.mjs
 │   │   ├── companion/             Writing companion (chat sheet, state machine, editor wiring)
@@ -44,6 +48,6 @@ my-app-mobile/
 
 ## First delivery slice
 
-The current flow covers registration and code verification, login/logout, onboarding, journal list/detail/text editor, dashboard, date history, insights/reports, self-care goals/habits, and session management. The email-link flow needs separate Universal Links/App Links setup.
+The current flow covers registration/code verification, login/logout and native Google (development build), onboarding, journal list/detail/native rich editor and images, companion/calming tools, daily check-in, dashboard, insights/reports/thinking patterns, self-care and sessions. Account screens also wire password change, feedback, start-over and account export APIs. Presence in source does not establish end-to-end verification. Expo web uses a plain text editor; entries containing `promptQuestion` are read-only on mobile. The email-link flow still needs Universal Links/App Links setup.
 
 Use [skills/mylog-mobile-design/SKILL.md](skills/mylog-mobile-design/SKILL.md) for visual work and [../my-app-web/README.md](../my-app-web/README.md) for current web behavior. Verify actual backend controllers and tests before treating documentation as an implemented contract.

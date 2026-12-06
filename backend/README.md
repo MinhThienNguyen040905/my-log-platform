@@ -14,7 +14,7 @@ Tài liệu thiết kế:
 ## Yêu cầu
 
 - Java 21+
-- Docker Desktop hoặc Docker Engine có Compose
+- Docker Desktop/Engine có Compose chỉ khi chạy dịch vụ local hoặc integration test Testcontainers; không cần cho cách chạy với dịch vụ online đang dùng
 - Không cần cài Maven; repository đã có Maven Wrapper
 
 ## Biến môi trường với `.env`
@@ -31,7 +31,7 @@ Khởi tạo cấu hình local:
 
 ```powershell
 cd backend
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 Repository đã có một `.env` local để chạy ngay trên máy hiện tại. File này bị Git ignore; chỉ `.env.example` được commit.
@@ -69,7 +69,20 @@ Redis local trong Compose dùng `MYLOG_REDIS_URL=redis://localhost:6379` và `MY
 
 ## Chạy local
 
-Nếu `.env` trỏ PostgreSQL tới Supabase, khởi động Redis và Mailpit để chạy identity/email verification:
+### Cách chạy hiện tại: ứng dụng trên máy, dịch vụ online
+
+Theo xác nhận của người phụ trách ngày 2026-12-06, database, Redis và email dùng dịch vụ online. Giữ cấu hình đã có trong `.env`; không cần chạy Compose hay Mailpit. Chạy từ thư mục `backend/` để Spring Boot đọc đúng file:
+
+```powershell
+cd backend
+./mvnw.cmd spring-boot:run
+```
+
+Kiểm tra `http://localhost:8080/actuator/health` (cổng mặc định; có thể đổi bằng `MYLOG_SERVER_PORT`). Không khởi chạy ứng dụng trong đợt cập nhật tài liệu này; kết nối online và cấu hình secret chưa được kiểm chứng lại. Tiến độ code: [PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+
+### Tùy chọn: thay dịch vụ online bằng dịch vụ local
+
+Chỉ khi `.env` dùng PostgreSQL online **nhưng Redis và SMTP local**, khởi động Redis và Mailpit:
 
 ```powershell
 cd backend
@@ -94,7 +107,7 @@ MYLOG_MAIL_SMTP_AUTH=true
 MYLOG_MAIL_STARTTLS_ENABLED=true
 ```
 
-Ghi mật khẩu ứng dụng liền nhau, không có dấu cách hoặc dấu ngoặc nhọn; đừng dùng mật khẩu đăng nhập Google. Khởi động lại backend sau khi sửa `.env`. Email xác minh hiển thị người gửi là `mylog <địa chỉ trong MYLOG_MAIL_FROM>`; tên hiển thị không che địa chỉ gửi. Với Gmail, có thể chỉ khởi động `redis` từ Compose nếu database đang dùng Supabase; không cần Mailpit. Kiểm tra bằng luồng đăng ký/xác minh ở mục M1 và xem email nhận được (kể cả Spam). Nếu tài khoản Google không cho tạo mật khẩu ứng dụng, cần dùng dịch vụ SMTP khác hoặc cơ chế xác thực mà tài khoản đó hỗ trợ. Cấu hình trên dùng cổng 587 với STARTTLS và xác thực SMTP; tham khảo [hướng dẫn SMTP của Gmail](https://support.google.com/mail/answer/7104828) và [hướng dẫn mật khẩu ứng dụng](https://support.google.com/mail/answer/185833).
+Ghi mật khẩu ứng dụng liền nhau, không có dấu cách hoặc dấu ngoặc nhọn; đừng dùng mật khẩu đăng nhập Google. Khởi động lại backend sau khi sửa `.env`. Email xác minh hiển thị người gửi là `mylog <địa chỉ trong MYLOG_MAIL_FROM>`; tên hiển thị không che địa chỉ gửi. Với SMTP Gmail online không cần Mailpit. Redis online cũng không cần Compose; chỉ khởi động container Redis nếu chủ động dùng Redis local. Kiểm tra bằng luồng đăng ký/xác minh ở mục M1 và xem email nhận được (kể cả Spam). Nếu tài khoản Google không cho tạo mật khẩu ứng dụng, cần dùng dịch vụ SMTP khác hoặc cơ chế xác thực mà tài khoản đó hỗ trợ. Cấu hình trên dùng cổng 587 với STARTTLS và xác thực SMTP; tham khảo [hướng dẫn SMTP của Gmail](https://support.google.com/mail/answer/7104828) và [hướng dẫn mật khẩu ứng dụng](https://support.google.com/mail/answer/185833).
 
 Chạy ứng dụng:
 

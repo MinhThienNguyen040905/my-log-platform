@@ -56,7 +56,7 @@ Người dùng đã đăng nhập, tài khoản `ACTIVE`.
 ## 7. Giao diện web và mobile
 
 - **Web:** `features/user/components/StartOverCard.tsx` trong `SettingsView`; gọi qua route `app/api/me/data-reset/route.ts`.
-- **Mobile:** chưa có; chờ quyết định phát hành mobile.
+- **Mobile:** `src/features/user/start-over-card.tsx`, API `resetAccountData` trong `src/features/user/api.ts`, ghép trong màn Cài đặt. Có ô xác nhận, cụm từ, mật khẩu hoặc hướng dẫn đăng nhập gần đây với Google; dọn draft theo user và về Tổng quan. Đối chiếu source 2026-12-06; chưa kiểm chứng API thật từ UI mới.
 
 ## 8. Tiêu chí chấp nhận
 
@@ -71,7 +71,7 @@ Người dùng đã đăng nhập, tài khoản `ACTIVE`.
 |---|---|---|
 | Backend | đang làm | Luồng chính đã kiểm chứng; hàng đợi xóa file và xóa hồ sơ chưa làm |
 | Web | đã kiểm chứng | `data-reset.spec.ts` |
-| Mobile | chưa làm | Chờ quyết định phát hành mobile |
+| Mobile | đang làm | Có UI/API và dọn bản nháp theo user; ghi nhận 2026-12-02 mới qua tsc/lint/bundle, chưa kiểm chứng API thật từ UI. Đối chiếu source 2026-12-06; chưa coi là nghiệm thu luồng |
 
 ## 10. Câu hỏi mở
 

@@ -6,7 +6,7 @@ Các giai đoạn dự án theo thứ tự triển khai. File này là bản tó
 - Hành vi và trạng thái từng tính năng: [`spec/mucluc.md`](spec/mucluc.md), nguồn sự thật duy nhất về feature.
 - Lý do sản phẩm: [`mission.md`](mission.md). Lựa chọn kỹ thuật: [`tech-stack.md`](tech-stack.md).
 
-Trạng thái chụp ngày **2026-11-20**, tổng hợp từ checklist trong kế hoạch backend và việc đối chiếu code khi điền spec. Khi một giai đoạn đổi trạng thái, cập nhật file này cùng spec liên quan.
+Trạng thái đối chiếu source ngày **2026-12-06**; các kết quả kiểm thử trước đây giữ ngày và phạm vi trong spec. Xem [bảng tiến độ có bằng chứng](backend/docs/PROJECT_STATUS.md). Đợt cập nhật tài liệu này không chạy lại test hoặc kiểm tra dịch vụ online. Khi một giai đoạn đổi trạng thái, cập nhật file này cùng spec liên quan.
 
 ## Thứ tự ưu tiên
 
@@ -43,14 +43,14 @@ GĐ3 Phân tích AI bất đồng bộ
 | GĐ | Tên | Milestone | Ưu tiên | Trạng thái |
 |---|---|---|---|---|
 | 0 | Nền tảng | M0 | P0 | ✅ Xong |
-| 1 | Tài khoản và hồ sơ | M1 | P0 | ✅ Xong (mobile thiếu Google, đổi mật khẩu) |
+| 1 | Tài khoản và hồ sơ | M1 | P0 | 🟡 Backend/web có code; mobile có Google Android và đổi mật khẩu, còn kiểm chứng/iOS/email link |
 | 2 | Nhật ký, check-in, safety đầu vào | M2 | P0 | 🟡 Phần lõi xong; còn nội dung safety và eval |
 | 3 | Phân tích AI bất đồng bộ | M3 | P0 | 🟡 Có code, mặc định tắt; chờ duyệt provider |
 | 4 | Insight, dashboard, báo cáo | M4 | P0/P1 | 🟡 Có code; narrative AI và kiểu suy nghĩ còn là thử nghiệm |
 | 5 | Tự chăm sóc và companion | M5 | P1 | 🟡 Có code; companion mặc định tắt |
 | 6 | Kho kiến thức, RAG, quản trị | M6 | P0/P1 | 🟡 Có code; nội dung kiến thức chưa duyệt |
 | 7 | Quyền đối với dữ liệu | M7 | P0 | 🟡 Export, xóa, phản hồi có code; còn xóa dữ liệu ở dịch vụ ngoài |
-| 8 | Hoàn thiện client | — | P0 | 🟡 Web gần đủ; mobile chưa chạy thiết bị thật |
+| 8 | Hoàn thiện client | — | P0 | 🟡 Web nối API; mobile có kiểm tra Android emulator, còn thiết bị thật/iOS và một số nhánh |
 | 9 | Gia cố và phát hành | M8 | P0 | 🔴 Chưa đạt release gate |
 | 10 | Sau MVP | — | P2 | ⚪ Chưa bắt đầu |
 
@@ -74,7 +74,7 @@ GĐ3 Phân tích AI bất đồng bộ
 
 - Đăng ký 2 bước có xác minh email (link hoặc mã), đăng nhập, Google OAuth, refresh token xoay vòng, quên/đổi mật khẩu, quản lý phiên.
 - Hồ sơ, onboarding, consent có lịch sử.
-- **Còn mở:** thống nhất chính sách độ dài mật khẩu; mobile chưa có Google và đổi mật khẩu.
+- **Mobile đã có:** Google native gửi `idToken` (Android development build có ghi nhận kiểm tra tay 2026-12-02), đổi mật khẩu gọi `/me/password` (mới có kiểm tra tĩnh/bundle cho UI). Còn kiểm chứng iOS, email link và các nhánh lỗi/xung đột; câu hỏi chính sách mật khẩu giữ theo spec.
 
 ### GĐ2 — Nhật ký, check-in, safety đầu vào (M2) 🟡
 
@@ -96,23 +96,23 @@ GĐ3 Phân tích AI bất đồng bộ
 - **Còn mở:**
   - Duyệt provider: retention, không dùng để train, vùng dữ liệu, xác minh xóa; circuit breaker.
   - Kiểm tra an toàn cho **đầu ra** AI.
-  - Client: polling có backoff, phân biệt pending/failed/blocked, không spinner vô hạn.
+  - Client đã có polling với backoff và giới hạn khoảng 2 phút, phân biệt pending/failed/blocked trên web/mobile; còn kiểm chứng end-to-end với provider/policy được duyệt.
 
 ### GĐ4 — Insight, dashboard, báo cáo (M4) 🟡
 
 **Mục tiêu:** người dùng nhìn lại xu hướng dựa trên số liệu thật, có bằng chứng.
 **Spec:** [07-insights-reports](spec/07-insights-reports/README.md), [06-thinking-patterns](spec/06-thinking-patterns.md).
 
-- **Đã có:** tổng hợp theo ngày, insight có evidence, báo cáo tuần/tháng, dashboard.
+- **Đã có:** tổng hợp theo ngày, insight có evidence/ẩn/làm mới, báo cáo tuần/tháng và tạo lại, dashboard với so kỳ trước/phổ cảm xúc/chủ đề; mobile có UI và chia sẻ CSV/PDF báo cáo.
 - **Thử nghiệm (2026-11):** nhận diện kiểu suy nghĩ (V22) với consent `THINKING_PATTERNS` riêng. Việc trích tín hiệu hiện chỉ chạy qua endpoint dev ở profile `local`; cần cơ chế kích hoạt và extractor được duyệt cho môi trường thật.
-- **Còn mở:** narrative AI phải qua kiểm tra an toàn đầu ra; tiến bộ nhỏ (UC-19) và bản tóm tắt cho buổi tham vấn (UC-20) mới là đề xuất.
+- **Còn mở:** narrative AI đã có validator/sàng lọc đầu ra và fallback template trong luồng insight, nhưng còn eval/phê duyệt production; tiến bộ nhỏ (UC-19) và bản tóm tắt cho buổi tham vấn (UC-20) mới là đề xuất.
 
 ### GĐ5 — Tự chăm sóc và companion (M5) 🟡
 
 **Mục tiêu:** mục tiêu, thói quen, chuỗi ngày; đồng hành khi viết.
 **Spec:** [09-selfcare](spec/09-selfcare/README.md), [10-companion](spec/10-companion.md).
 
-- **Đã có:** mục tiêu, thói quen, hoàn thành, streak; công cụ giúp bình tĩnh; companion gợi ý khi viết và gợi ý thói quen (V21), mặc định tắt.
+- **Đã có:** mục tiêu, thói quen DAILY/WEEKLY, hoàn thành, streak; công cụ giúp bình tĩnh; companion gợi ý khi viết và gợi ý thói quen (V21) trên web/mobile, mặc định tắt trong cấu hình được commit.
 - **Còn mở:** policy và nội dung được duyệt để giữ mục tiêu trong phạm vi wellness (không thành kế hoạch điều trị); duyệt provider cho companion; lời nhắn cho bản thân tương lai (UC-18) mới là đề xuất.
 
 ### GĐ6 — Kho kiến thức, RAG, quản trị (M6) 🟡
@@ -120,7 +120,7 @@ GĐ3 Phân tích AI bất đồng bộ
 **Mục tiêu:** nội dung hỗ trợ được con người duyệt, gợi ý có trích nguồn; công cụ quản trị tối thiểu.
 **Spec:** [11-knowledge](spec/11-knowledge.md), [14-admin](spec/14-admin/README.md).
 
-- **Đã có:** quy trình biên tập/duyệt kiến thức, embedding vào pgvector, API gợi ý, RBAC quản trị, audit.
+- **Đã có:** quy trình biên tập/duyệt kiến thức, worker embedding và semantic retrieval pgvector có fallback catalog, generation câu hỏi bằng Gemini, RBAC quản trị theo `adminPermissions`, feedback và metadata audit. API xem audit và API/UI duyệt safety chưa có.
 - **Còn mở:** eval retrieval bằng bộ câu hỏi chọn sẵn; đánh giá grounding và an toàn đầu ra; duyệt provider embedding/generation; các knowledge card trong `recommend-model/` vẫn đang chờ duyệt.
 
 ### GĐ7 — Quyền đối với dữ liệu (M7) 🟡
@@ -135,11 +135,11 @@ GĐ3 Phân tích AI bất đồng bộ
 
 **Mục tiêu:** web và mobile dùng đủ các luồng P0/P1 với backend thật.
 
-- **Web:** đã nối hầu hết luồng; cần kiểm chứng trên môi trường triển khai.
-- **Mobile:** đã nối auth, onboarding, nhật ký văn bản, dashboard, insight, self-care, phiên, export. Còn mở:
+- **Web:** đã nối auth, journal/check-in, analysis/companion, dashboard/insight/report, self-care, export/reset và quản trị theo quyền; cần kiểm chứng trên môi trường triển khai.
+- **Mobile:** đã nối auth, onboarding, nhật ký rich text native/ảnh, dashboard, insight/report, self-care, phiên, companion, kiểu suy nghĩ và export. Có UI đổi mật khẩu, feedback, bắt đầu lại nhưng chưa kiểm chứng API thật cho các UI mới theo ghi nhận hiện có. Còn mở:
   - chạy trên Android/iOS thật (SecureStore, bàn phím, safe area, screen reader);
-  - rich text và ảnh trong nhật ký; Google; đổi mật khẩu; mở link email (Universal/App Links);
-  - đồng bộ và xung đột giữa web và mobile, mất mạng khi lưu; tải/chia sẻ file export native.
+  - iOS/điện thoại thật cho rich text, ảnh và Google; đổi mật khẩu/feedback/reset end-to-end; mở link email (Universal/App Links);
+  - xung đột hai phiên, mất mạng khi lưu và cursor nhiều trang; tải/chia sẻ export toàn bộ tài khoản. Ảnh sửa qua lại web/mobile và chia sẻ CSV/PDF báo cáo đã có kiểm tra tay Android emulator 2026-12-03, không thay thế kiểm chứng đầy đủ.
 
 ### GĐ9 — Gia cố và phát hành (M8) 🔴
 

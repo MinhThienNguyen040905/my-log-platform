@@ -10,7 +10,7 @@ mylog hỗ trợ ghi nhật ký, tự nhìn lại cảm xúc và chăm sóc bả
 - **Demo giao diện:** Giao diện web có tương tác mẫu, chưa kết nối đầy đủ với backend; dữ liệu trình duyệt không phải dữ liệu production.
 - **Dự kiến:** Ý tưởng hoặc công việc tiếp theo, chưa phải tính năng hoàn chỉnh.
 
-Trạng thái là ảnh chụp repository ngày 2026-10-07, không phải cam kết phát hành. Ứng dụng mobile hiện chủ yếu là scaffold.
+Các nhãn trạng thái trong catalog bên dưới là ảnh chụp ngày 2026-10-07, giữ để truy nguyên kế hoạch và mã UC; không dùng làm tiến độ hiện tại. [Spec](../../spec/mucluc.md) là nguồn sự thật về hành vi. Xem [tiến độ đối chiếu source 2026-12-06](PROJECT_STATUS.md): web/mobile đã nối các API chính; mobile có rich text/ảnh, companion, check-in, dashboard/report/kiểu suy nghĩ và Google Android, kèm giới hạn kiểm chứng. Mobile hiện không còn chủ yếu là scaffold. Các nhãn “demo giao diện” cũ không có nghĩa toàn bộ web hiện vẫn dùng dữ liệu mock.
 
 | Người tham gia | Điều họ cần làm |
 |---|---|

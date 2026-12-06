@@ -1,6 +1,6 @@
-# Mobile API contract inventory — phase 0
+# Mobile API inventory — source reconciliation 2026-12-06
 
-Verified against the current backend controllers and request/response records on 2026-10-13. Native mobile calls `${EXPO_PUBLIC_API_BASE_URL}/api/v1` directly; the Next.js `/api/*` routes belong to the web app. Auth, profile, onboarding, journal, dashboard, insight/report, self-care and session calls are implemented in source. The synthetic local API smoke test covers core endpoints; native device behavior remains unverified.
+Reconciled with backend controllers and mobile API modules on 2026-12-06; no API calls or tests were rerun for this documentation update. Feature behavior is governed by [spec](../../spec/mucluc.md); this inventory describes calls present in source. Native mobile calls `${EXPO_PUBLIC_API_BASE_URL}/api/v1` directly; Next.js `/api/*` routes are web-only. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for earlier smoke/Expo web results and Android emulator checks through 2026-12-03; full physical-device/iOS verification remains open.
 
 ## Auth — `/api/v1/auth`
 
@@ -11,6 +11,7 @@ Verified against the current backend controllers and request/response records on
 | `POST /email-verifications:confirm-code` | `{email, code}` where code has 8 digits | `204` | Verify by code. |
 | `POST /email-verifications:confirm` | `{token}` | `204` | Verify by link, user confirmation required. |
 | `POST /login` | `{email, password, deviceName?}` | `200` `{userId, accessToken, refreshToken, expiresInSeconds}` | Tokens are returned in JSON for native storage. |
+| `POST /google` | `{idToken, timezone, locale, deviceName}` from native Google Sign-In using the backend web client ID | `200` same token shape | Backend also accepts web `code` (exactly one of code/idToken). Mobile requires a development/release build with native module and configured client ID; hidden on Expo Go/web. Android sign-in recorded in UC-02; iOS still open. |
 | `POST /refresh` | `{refreshToken}` | `200` same token shape | Refresh token rotates; replace stored token atomically. |
 | `POST /logout` | Bearer access token | `204` | Clear local credentials even when network logout cannot complete. |
 | `POST /password-resets` | `{email}` | `202` | Same generic message whether or not the email exists. Added 2026-11-11. |
@@ -20,7 +21,7 @@ Verified against the current backend controllers and request/response records on
 
 | Operation | Request | Success | Notes |
 | --- | --- | --- | --- |
-| `GET /me` | — | `200` profile and `ETag` | Profile includes `userId`, names, goals, timezone, locale, `onboardingCompletedAt`, version. |
+| `GET /me` | — | `200` profile and `ETag` | Includes userId, names/goals, timezone/locale, mascot, onboardingCompletedAt, version, email, canChangePassword, isAdmin/adminPermissions. Admin fields are for the web console. |
 | `PATCH /me` | Profile fields plus `If-Match` version | `200` updated profile/ETag | Handle version conflict without silent overwrite. |
 | `POST /me/onboarding:complete` | `If-Match` version | `200` updated profile/ETag | No JSON body. |
 | `GET /me/consents` | — | `200` consent array | Each item has type, document version, granted state and time. |
@@ -28,6 +29,8 @@ Verified against the current backend controllers and request/response records on
 | `GET /me/sessions` | — | `200` session array | Account management slice. |
 | `DELETE /me/sessions/{sessionId}` | — | `204` | Account management slice. |
 | `DELETE /me/sessions?exceptCurrent=true` | — | `204` | Required query flag. |
+| `POST /me/password` | `{currentPassword, newPassword}` | `204` | Keeps current session, revokes others; mobile UI/API exist, earlier checks are static/bundle only. See UC-03 for validation/errors. |
+| `POST /me/data:reset` | `{password?, confirm: true}` | `204` | Password or Google session created within 10 minutes; mobile confirmation UI clears user drafts after success. API from the new UI remains unverified; required durable asset cleanup/profile reset are still missing in backend (UC-29). |
 
 ## Journal — `/api/v1` (Bearer)
 
@@ -45,7 +48,9 @@ Verified against the current backend controllers and request/response records on
 | `POST /journal-entries/{id}/analysis:retry` | — | `200` `{status}` | `409` without `AI_PROCESSING` consent or when safety does not permit analysis; `429` when retried too soon. |
 | `GET /safety/resources?locale=vi-VN&country=VN` | Public, no token | `200` array of approved resources | Only approved, verified resources with an HTTPS source. Mobile opens the safety screen when a saved entry has `riskLevel` `HIGH`/`CRITICAL`; no phone number is hard-coded in the app. Added 2026-11-11. |
 
-Backend journal create/update DTOs accept `title`, `contentJson`, `location`, `occurredAt`, `timezone`, `moodCode`, `moodScore`, `stressScore`, `energyScore`, and `sleepMinutes`; create requires `contentJson` and `timezone`. The current mobile editor sends plain paragraph Tiptap JSON. Web's editor, storage, and proxy code are not shared with native. Journal detail does not expose attached tag IDs; the backend now has `GET /journal-entries/{id}/tags` for that (planned as M1 in `backend/docs/WEB_MOBILE_GAP_IMPLEMENTATION_PLAN.md`).
+Backend journal create/update DTOs accept `title`, `contentJson`, `location`, `occurredAt`, `timezone`, `moodCode`, `moodScore`, `stressScore`, `energyScore`, and `sleepMinutes`; create requires `contentJson` and `timezone`. Native editor uses tentap rich text plus `prepareContent`; Expo web editor is plain text. Entries with `promptQuestion` are read-only on mobile. Web editor/storage/proxy code are not shared with native. Mobile tag picker already reads `GET /journal-entries/{id}/tags`; this is implemented, not a planned backend addition.
+
+Additional journal calls present in source: `/journal-entries/search`, `/journal-entries/daily-counts`, multipart `POST /journal-assets/upload`, batch `POST /journal-assets/urls`, `GET /journal-assets/{id}/url`, `POST /journal-writing-suggestions` and `GET /companion/title-suggestions`. Bodies/statuses and safety gates follow [journal spec](../../spec/03-journal/README.md) and [companion spec](../../spec/10-companion.md). Title suggestions are static catalog content, not AI output.
 
 ## Overview, self-care and data export — `/api/v1` (Bearer)
 
@@ -55,7 +60,7 @@ Backend journal create/update DTOs accept `title`, `contentJson`, `location`, `o
 | `GET /insights`, `GET /reports` | `cursor`, `limit` | `200` `{items,nextCursor}` | Empty state when backend has no result. |
 | `GET /reports/{id}` | — | `200` report detail | Detail screen. |
 | `GET/POST /self-care/goals` | POST `{category,title}` | `200` list / `201` goal | Category is one of `SLEEP`, `MINDFULNESS`, `EXERCISE`, `SOCIAL`, `CUSTOM`. |
-| `POST /self-care/goals/{id}/habits` | `{title,targetValue,unit,frequencyType}` | `201` habit | Current mobile UI creates daily habits with target 1. |
+| `POST /self-care/goals/{id}/habits` | `{title,targetValue,unit,frequencyType,daysOfWeek?,toolCode?}` | `201` habit | UI supports DAILY/WEEKLY; goal/habit PATCH sends If-Match, DELETE calls also exist. |
 | `PUT/DELETE /self-care/habits/{id}/completions/{localDate}` | PUT `{value}` | `200`/`204` | Uses profile timezone for the local date. |
 | `POST /exports`, `GET /exports/{id}` | POST `{format: CSV\|PDF}` | `202`/`200` export status | Last export ID is kept per user. |
 | `POST /exports/{id}:authorize-download` | `{password}` | `200` short-lived signed relative URL | Password is used only for reauthentication. |
@@ -63,10 +68,12 @@ Backend journal create/update DTOs accept `title`, `contentJson`, `location`, `o
 
 The account deletion API exists on the backend but is not exposed in mobile yet. It needs a reviewed request/status/cancel flow because requesting deletion disables the account before the scheduled purge.
 
+Further implemented calls: check-in GET/PUT/list under `/check-ins`; insight refresh/hide and `/insights/mascot`; report create/regenerate/allowance; patterns list/refresh/feedback/hide/start-plan under `/patterns`; feedback POST `/feedback`. See specs 04, 06, UC-15, UC-21 for contracts. The thinking-pattern UI grants/revokes `THINKING_PATTERNS`; new password/feedback/start-over screens have no recorded live-API verification yet. CSV/PDF sharing from report detail is created on-device (`insights/report-export.ts`) and is separate from account export `/exports`; Google account-export authorization remains unimplemented.
+
 ## Development connection
 
 - Set `EXPO_PUBLIC_API_BASE_URL` to a backend URL reachable **from the device**, without `/api/v1`. `localhost` on a physical phone is the phone itself. Android emulator, iOS simulator, and a phone may need different hostnames. Never put tokens or service keys in this public variable.
-- Run the backend local profile and verify `/actuator/health` from the same device/network before API integration. The development host was not reachable during this phase unless separately noted in the implementation report.
+- Run the backend and verify `/actuator/health` from the same device/network. Current development uses online database/Redis/email via backend configuration; Docker is optional for replacing dependencies locally, not required to launch the app.
 - Real user data requires HTTPS. HTTP is only for isolated local development with synthetic accounts and journal content.
 
 Sources: backend `IdentityController`, `UserController`, `JournalController`, `JournalTagController` and their request/response records; `backend/README.md` for validation and paging constraints.

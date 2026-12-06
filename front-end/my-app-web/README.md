@@ -2,6 +2,8 @@
 
 Giao diện Next.js App Router của MyLog. Ứng dụng web gọi backend qua các route `/api` của Next.js; nhật ký và dữ liệu tài khoản được lưu ở backend. Xem `AGENTS.md` để biết quy tắc kiến trúc chi tiết.
 
+Đối chiếu source ngày 2026-12-06: auth, journal/check-in, analysis, companion/công cụ dịu, dashboard/insight/report, self-care, export/reset, feedback và quản trị theo quyền đã có kết nối API. Mock companion chỉ được chọn chủ động trong dev bằng `NEXT_PUBLIC_COMPANION_MOCK=1`; mặc định gọi backend. Polling analysis có backoff và dừng sau khoảng 2 phút. Xem [tiến độ toàn dự án](../../backend/docs/PROJECT_STATUS.md) về giới hạn kiểm chứng và phần còn thiếu (export Google, xóa tài khoản, quản trị safety).
+
 ## Cấu trúc
 
 | Thư mục | Trách nhiệm |
@@ -40,6 +42,8 @@ Cài đặt → "Dữ liệu & quyền riêng tư" có thẻ "Bắt đầu hành
 Web không có chức năng xóa tài khoản. User gửi email cho admin; API xóa vẫn còn ở backend (xem [backend/README.md](../../backend/README.md)). Đặt địa chỉ admin vào `NEXT_PUBLIC_SUPPORT_EMAIL` trong `.env.local` để tab "Dữ liệu & quyền riêng tư" ở Cài đặt hiện dòng liên hệ; không đặt thì dòng này ẩn. Không commit địa chỉ thật.
 
 ## Chạy và kiểm tra
+
+Chạy backend trước từ `backend/` bằng `./mvnw.cmd spring-boot:run`. Môi trường hiện tại dùng dịch vụ database/Redis/email online, không cần Docker. Chạy web tại `http://127.0.0.1:3000`; URL backend trong cấu hình web phải khớp cổng backend.
 
 ```powershell
 cd front-end/my-app-web
