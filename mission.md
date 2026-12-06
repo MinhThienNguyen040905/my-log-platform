@@ -43,8 +43,11 @@ Danh sách đầy đủ và chi tiết từng tính năng nằm trong [`spec/muc
 - Mạng xã hội, chia sẻ nhật ký công khai.
 - Dùng nhật ký của người dùng để huấn luyện mô hình khi chưa có sự đồng ý rõ ràng và chính sách đã được duyệt.
 
-## Hiện trạng (2026-11-20)
+## Hiện trạng (đối chiếu code 2026-12-06)
 
-- Backend, web và mobile đã nối với nhau cho các luồng chính; mobile mới kiểm chứng trên Expo web, chưa chạy trên thiết bị thật.
-- Các tính năng AI mặc định **tắt** bằng cấu hình. Model safety mới là baseline, chưa được duyệt để xử lý dữ liệu thật; chưa có nguồn hỗ trợ an toàn nào được duyệt.
+- Backend, web và mobile đã nối API cho các luồng chính. Mobile có editor rich text native, ảnh, companion, dashboard và báo cáo; spec ghi nhận kiểm tra Android emulator đến 2026-12-03. Chưa có bằng chứng kiểm chứng đầy đủ trên điện thoại thật/iOS.
+- Các tính năng phân tích AI và companion mặc định **tắt** trong cấu hình được commit; môi trường chạy có thể ghi đè. Model safety mới là baseline; chưa có bằng chứng phê duyệt production cho classifier/provider/nội dung safety trong đợt đối chiếu này.
+- Tiến bộ nhỏ, tóm tắt tham vấn và thư cho bản thân tương lai ở phần định hướng trên vẫn là đề xuất, chưa có code. Xóa tài khoản có API backend nhưng chưa có UI tự phục vụ trên web/mobile.
 - Chưa đạt điều kiện phát hành: còn cần môi trường staging, kiểm thử khôi phục dữ liệu, duyệt provider AI và nội dung safety.
+
+Chi tiết và bằng chứng: [tiến độ hiện tại](backend/docs/PROJECT_STATUS.md). Việc đọc code không thay thế chạy test hoặc xác nhận môi trường triển khai.

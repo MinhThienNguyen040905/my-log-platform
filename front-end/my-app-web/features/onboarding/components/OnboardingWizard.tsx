@@ -41,7 +41,7 @@ export function OnboardingWizard() {
   return (
     <div className='min-h-screen bg-bg-canvas text-on-surface'>
       <header className='border-b-2 border-on-background px-4 sm:px-8 py-4 flex items-center justify-between'>
-        <Link href='/' aria-label='MyLog'><Image src='/logo.png' alt='MyLog' width={130} height={40} priority /></Link>
+        <Link href='/' aria-label='MyLog'><Image src='/logo.svg' alt='MyLog' width={143} height={56} priority className='h-auto w-[130px]' /></Link>
         <button type='button' disabled={form.submitting} onClick={() => void finish('/dashboard', true)} className='font-space font-bold text-sm underline disabled:opacity-50'>{t('onboarding.skip')}</button>
       </header>
 

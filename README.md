@@ -11,17 +11,16 @@
 
 ### Backend
 
-Cần Java 21 và Docker có Compose (đã có Maven Wrapper). Lệnh dưới dùng PostgreSQL/pgvector, Redis và Mailpit local; kiểm tra `.env` trước khi chạy.
+Cần Java 21 và cấu hình `backend/.env` (đã có Maven Wrapper). Môi trường phát triển hiện tại dùng database, Redis và email online theo xác nhận của người phụ trách ngày 2026-12-06; không cần khởi động Docker để chạy ứng dụng. Backend đọc `.env` khi chạy từ thư mục `backend/`.
 
 ```powershell
 cd backend
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-docker compose up -d
 ./mvnw.cmd spring-boot:run
 ```
 
 - API: `http://localhost:8080`, health: `/actuator/health`, Swagger (profile `local`): `/internal/swagger-ui`.
-- Dùng Supabase hoặc dịch vụ khác: xem [backend/README.md](backend/README.md). Không commit `.env` hoặc thông tin xác thực.
+- Docker Compose là lựa chọn khi muốn thay dịch vụ online bằng PostgreSQL/pgvector, Redis và Mailpit trên máy; integration test backend dùng Docker/Testcontainers. Xem [backend/README.md](backend/README.md). Không ghi đè `.env` đã cấu hình hoặc commit thông tin xác thực.
 
 ### Web
 
@@ -29,18 +28,18 @@ Cần Node.js và npm tương thích Next.js 16.
 
 ```powershell
 cd front-end/my-app-web
-npm install
+npm ci
 npm run dev
 ```
 
-- Mở `http://localhost:3000`; backend phải đang chạy.
+- Mở `http://127.0.0.1:3000` (`npm run dev` bind vào `127.0.0.1`); backend phải đang chạy. Chỉ cần cài dependencies ở lần đầu hoặc khi lockfile thay đổi.
 - `MYLOG_BACKEND_URL` (route API của Next.js) và `NEXT_PUBLIC_BACKEND_URL` (lấy nguồn hỗ trợ an toàn) đều mặc định `http://localhost:8080`. Backend phải cho phép origin của web.
 
 ### Mobile
 
 ```powershell
 cd front-end/my-app-mobile
-npm install
+npm ci
 npm run start
 ```
 
@@ -48,6 +47,7 @@ npm run start
 
 ## Tài liệu
 
+- [Tiến độ đối chiếu code ngày 2026-12-06](backend/docs/PROJECT_STATUS.md) — phạm vi đã có code, bằng chứng và giới hạn kiểm chứng.
 - [Spec feature — mục lục](spec/mucluc.md)
 - [Hướng dẫn làm việc trong repository (cho người và AI agent)](AGENTS.md)
 - [Backend: cấu hình, chạy local và API](backend/README.md)

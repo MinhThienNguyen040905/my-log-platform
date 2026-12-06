@@ -2,6 +2,8 @@
 
 Đọc nhanh: tìm feature hoặc UC cần làm, mở file tương ứng. Quy ước xem [README.md](README.md).
 
+Tiến độ tổng hợp đối chiếu code ngày 2026-12-06: [PROJECT_STATUS.md](../backend/docs/PROJECT_STATUS.md). Đây là tài liệu bổ trợ về mức hiện thực và kiểm chứng; không thay trạng thái xác nhận hoặc business rule của các spec bên dưới.
+
 ## Khách và tài khoản
 
 | # | Feature | UC | File | Mô tả |

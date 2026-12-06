@@ -109,7 +109,7 @@ Cho phép một người tạo tài khoản cá nhân, chứng minh sở hữu e
 |---|---|---|
 | Backend | đã kiểm chứng | `IdentityFlowIntegrationTest`, `GoogleAuthFlowTest`, `PasswordResetUnitTest`, `PasswordResetExpiryIntegrationTest`, `IdentityControllerPasswordResetTest`, `ChangePasswordIntegrationTest`, `IdentityJwtTest` |
 | Web | xong | Đủ luồng đăng ký, xác minh (link và mã), đăng nhập, Google, quên/đặt lại mật khẩu, đổi mật khẩu, phiên. Token lưu cookie `httpOnly` (`features/auth/api/session.ts`). Playwright: `password-reset.spec.ts`, `password-reset-rate-limit.spec.ts` |
-| Mobile | đang làm | Có đăng ký, xác minh bằng mã, đăng nhập, refresh, đăng xuất, quên/đặt lại bằng mã, phiên. Google: Android đã đăng nhập được trên development build (emulator, 2026-12-02, kiểm tra tay); iOS chưa làm. Chưa có xác minh bằng link, đổi mật khẩu. Chưa chạy trên thiết bị thật |
+| Mobile | đang làm | Có đăng ký, xác minh bằng mã, đăng nhập, refresh, đăng xuất, quên/đặt lại bằng mã, phiên. Google: Android đã đăng nhập được trên development build (emulator, 2026-12-02, kiểm tra tay); iOS chưa làm. Đổi mật khẩu có `change-password-card.tsx` và gọi `/me/password`; ghi nhận 2026-12-02 mới qua tsc/lint/bundle, chưa kiểm chứng API thật từ UI. Chưa có xác minh bằng link, chưa kiểm chứng đầy đủ trên thiết bị thật. Đối chiếu source 2026-12-06 |
 
 ## 8. Câu hỏi mở
 

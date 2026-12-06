@@ -1,6 +1,8 @@
 package com.mylog.journal.application;
 
 import com.mylog.platform.id.IdGenerator;
+import com.mylog.platform.image.ImageInspectionService;
+import com.mylog.platform.image.SanitizedImage;
 import com.mylog.platform.web.InvalidRequestException;
 import com.mylog.platform.web.ResourceNotFoundException;
 import org.slf4j.Logger;

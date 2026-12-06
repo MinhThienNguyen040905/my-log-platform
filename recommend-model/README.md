@@ -41,7 +41,9 @@ Kiểm thử local, không cần key:
 python -X utf8 -m unittest discover -s tests -v
 ```
 
-## Backend retrieval corpus
+## Importer corpus cũ còn trong source (không phải quy trình nhập hiện tại)
+
+Đối chiếu 2026-12-06: đoạn mô tả tiếng Anh bên dưới giải thích hành vi `EmbedAllDocsToPgvector.java` còn trong repository, không xác nhận ngoại lệ tự duyệt được phép áp dụng. Nó mâu thuẫn với yêu cầu người tạo/người duyệt riêng trong spec 11 và quy trình kho mới; giữ ghi nhận này để quyết định, không chạy importer hoặc đổi trạng thái duyệt trong đợt cập nhật tài liệu. Quy trình đang được tài liệu hướng dẫn là [`knowledge/README.md`](knowledge/README.md).
 
 `recommend-model/docs` is a repository-owned static corpus used by Journal Editor recommendations. The `EmbedAllDocsToPgvector.java` importer publishes these imported versions as `APPROVED` under a system audit event; no end-user or developer account is required. This exception is limited to the files in this importer feed. Knowledge content created through `/api/v1/admin/knowledge-items` still uses the normal submit and review permissions.
 

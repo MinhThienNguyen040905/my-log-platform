@@ -8,6 +8,7 @@ import { NeoButton } from '@/components/ui/NeoButton';
 import { useSettings } from '../hooks/useSettings';
 import { ConsentsPanel, SessionsPanel } from './AccountAccessPanel';
 import { ChangePasswordForm } from './ChangePasswordForm';
+import { ProfileAvatarCard } from './ProfileAvatarCard';
 import { StartOverCard } from './StartOverCard';
 import { AccountDataExport } from '@/features/export';
 import { UserFeedbackCard } from '@/features/feedback';
@@ -135,6 +136,7 @@ function ProfileTab({ settings, mascotPicker }: { settings: ReturnType<typeof us
   );
 
   return <>
+    <ProfileAvatarCard />
     <section className={`${card} flex flex-col gap-5`}>
       {mascotPicker}
     </section>

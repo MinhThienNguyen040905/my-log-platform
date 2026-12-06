@@ -9,7 +9,7 @@ Read [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for delivery phases, [STRU
 ```powershell
 cd front-end/my-app-mobile
 npm ci
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 npm run start
 ```
 
@@ -30,13 +30,13 @@ Set `EXPO_PUBLIC_API_BASE_URL` in `.env` to a backend address reachable from you
    Set-NetConnectionProfile -InterfaceAlias 'Wi-Fi' -NetworkCategory Private
    New-NetFirewallRule -DisplayName 'mylog-dev' -Direction Inbound -Protocol TCP -LocalPort 8080,8081 -Action Allow -Profile Private
    ```
-5. **Chạy backend** (mở Docker Desktop trước; chi tiết trong [backend/README.md](../../backend/README.md)):
+5. **Chạy backend** với `.env` đã cấu hình dịch vụ online (không cần Docker; chi tiết trong [backend/README.md](../../backend/README.md)):
    ```powershell
    cd backend
-   docker compose up -d redis mailpit
    ./mvnw.cmd spring-boot:run
    ```
    Kiểm tra từ trình duyệt điện thoại: `http://<IP-LAN>:8080/actuator/health` phải trả `"status":"UP"`.
+   Chỉ dùng Compose nếu chủ động đổi database/Redis/SMTP sang dịch vụ local; Mailpit là hộp thư local tùy chọn.
 6. **Chạy Expo** ở terminal khác:
    ```powershell
    cd front-end/my-app-mobile
@@ -75,6 +75,10 @@ Nút **"Tiếp tục với Google"** dùng Google Sign-In native (`@react-native
    ```
 
 Nếu Google báo `DEVELOPER_ERROR`, thường là package name hoặc SHA-1 không khớp client Android, hoặc `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` không phải client **web**.
+
+## Ảnh đại diện
+
+Tab Tôi có thẻ Ảnh đại diện: chọn ảnh thư viện, xem trước, lưu/hủy hoặc xóa về mặc định. Chọn ảnh dùng `expo-image-picker`, chuẩn hóa JPEG bằng `expo-image-manipulator`; không cần thư viện mới. Upload multipart `PUT /api/v1/me/avatar`/DELETE có `If-Match`, nhận hồ sơ mới và cập nhật session. Ảnh trả về là URL Cloudinary có chữ ký (`authenticated`), vẫn đọc data URL cũ trong giai đoạn chuyển đổi; khi xung đột version, tải lại hồ sơ và chọn lại ảnh. Đã kiểm tra TypeScript/lint và export web cho thay đổi này; kiểm chứng Android/iOS native vẫn cần thiết.
 
 ## Checks
 

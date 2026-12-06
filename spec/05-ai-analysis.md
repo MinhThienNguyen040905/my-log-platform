@@ -141,7 +141,7 @@ Xem mục 6 của UC-13 ở trên.
 |---|---|---|
 | Backend | đã kiểm chứng | Các test ở mục 8. Mặc định tắt (`MYLOG_JOBS_ENABLED=false`, `MYLOG_AI_PROVIDER=none`) |
 | Web | đã kiểm chứng | `entry-analysis.spec.ts` (một phần dùng phản hồi giả lập) |
-| Mobile | xong | Chưa kiểm tra polling có backoff |
+| Mobile | xong | Source `src/features/journal/analysis.ts` có polling 2/4/8/16/30/30/30 giây, dừng khi trạng thái cuối, hết khoảng 2 phút hoặc rời màn hình (đối chiếu 2026-12-06). Chưa chạy lại kiểm thử runtime trong đợt cập nhật tài liệu |
 
 ## 8. Câu hỏi mở
 

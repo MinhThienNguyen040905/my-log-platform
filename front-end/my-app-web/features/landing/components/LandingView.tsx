@@ -31,10 +31,10 @@ export function LandingView() {
           <Link href='/' className='flex items-center gap-3 group'>
             <div className='relative flex items-center justify-center h-10 sm:h-11 w-auto max-w-[140px] overflow-hidden'>
               <Image
-                src='/logo.png'
+                src='/logo.svg'
                 alt='MyLog Logo'
-                width={140}
-                height={44}
+                width={143}
+                height={56}
                 priority
                 className='h-10 sm:h-11 w-auto object-contain transition-transform duration-150 group-hover:scale-105'
               />
@@ -605,10 +605,10 @@ export function LandingView() {
             <Link href='/' className='flex items-center gap-3 group'>
               <div className='relative flex items-center justify-center h-10 sm:h-11 w-auto max-w-[140px] overflow-hidden'>
                 <Image
-                  src='/logo.png'
+                  src='/logo.svg'
                   alt='MyLog Logo'
-                  width={140}
-                  height={44}
+                  width={143}
+                  height={56}
                   priority
                   className='h-10 sm:h-11 w-auto object-contain transition-transform duration-150 group-hover:scale-105'
                 />

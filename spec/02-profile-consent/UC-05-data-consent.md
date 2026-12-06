@@ -69,7 +69,7 @@ Người dùng đã đăng nhập.
 |---|---|---|
 | Backend | đã kiểm chứng | |
 | Web | xong | |
-| Mobile | xong | Chưa có `THINKING_PATTERNS` |
+| Mobile | xong | Có cấp/thu hồi `THINKING_PATTERNS` trong `src/features/insights/thinking-patterns-section.tsx` và `user/api.ts` (đối chiếu source 2026-12-06); spec 06 ghi nhận tắt/bật lại consent trên Android emulator 2026-12-03. Không suy ra mọi consent tùy chọn đã được duyệt để bật |
 
 ## 10. Câu hỏi mở
 

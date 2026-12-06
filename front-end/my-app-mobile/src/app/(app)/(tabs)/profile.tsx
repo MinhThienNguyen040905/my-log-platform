@@ -6,6 +6,7 @@ import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { MascotPicker } from '@/features/mascot/mascot-picker';
 import { getConsents, revokeConsent, updateProfile, type Consent } from '@/features/user/api';
 import { Palette, Spacing } from '@/constants/theme';
+import { ProfileAvatarCard } from '@/features/user/profile-avatar-card';
 
 export default function ProfileScreen() {
   const session = useProtectedProfile();
@@ -54,6 +55,7 @@ export default function ProfileScreen() {
     onRetry={() => void session.reload()} /></Screen>;
   return <Screen edges={TAB_EDGES}>
     <ScreenHeader eyebrow="TÀI KHOẢN" title="Hồ sơ của bạn." />
+    <ProfileAvatarCard key={profile.userId} profile={profile} onChange={session.setProfile} disabled={busy} />
     <PaperCard style={styles.card}>
       <TextField label="Tên hiển thị" value={displayName} onChangeText={setDisplayName} maxLength={120} />
       <TextField label="Bút danh" value={penName} onChangeText={setPenName} maxLength={120} />

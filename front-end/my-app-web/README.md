@@ -2,7 +2,11 @@
 
 Giao diện Next.js App Router của MyLog. Ứng dụng web gọi backend qua các route `/api` của Next.js; nhật ký và dữ liệu tài khoản được lưu ở backend. Xem `AGENTS.md` để biết quy tắc kiến trúc chi tiết.
 
+Đối chiếu source ngày 2026-12-06: auth, journal/check-in, analysis, companion/công cụ dịu, dashboard/insight/report, self-care, export/reset, feedback và quản trị theo quyền đã có kết nối API. Mock companion chỉ được chọn chủ động trong dev bằng `NEXT_PUBLIC_COMPANION_MOCK=1`; mặc định gọi backend. Polling analysis có backoff và dừng sau khoảng 2 phút. Xem [tiến độ toàn dự án](../../backend/docs/PROJECT_STATUS.md) về giới hạn kiểm chứng và phần còn thiếu (export Google, xóa tài khoản, quản trị safety).
+
 ## Cấu trúc
+
+Logo thương hiệu dùng ảnh `public/logo.svg` (viewBox 143 × 56), sao chép từ `logo/logo.svg` ở gốc repository. Trang giới thiệu (header/footer), header xác thực, onboarding và thanh điều hướng sau đăng nhập dùng chung asset này, giữ tỷ lệ ảnh gốc khi hiển thị.
 
 | Thư mục | Trách nhiệm |
 | --- | --- |
@@ -23,6 +27,10 @@ Import theo chiều `app → features → components/providers/lib`. Bên trong 
 
 Onboarding đọc trạng thái đồng ý từ backend. `TERMS` và `PRIVACY` đã ghi nhận khi đăng ký. Các quyền tùy chọn `AI_PROCESSING`, `ANALYTICS`, `MODEL_TRAINING` mặc định chưa được cấp; trang hiển thị trạng thái vì chưa có tài liệu đồng ý công bố để bật quyền. Quyền đã được cấp từ trước có thể bỏ chọn để thu hồi.
 
+## Ảnh đại diện
+
+Cài đặt → Hồ sơ → Ảnh đại diện cho phép chọn JPEG/PNG ≤ 5 MB, xem trước, lưu, hủy chọn hoặc xóa. Ảnh thành công được cập nhật ở thanh điều hướng và giữ khi tải lại. Web dùng BFF `/api/me/avatar` (multipart PUT/DELETE, cookie httpOnly, If-Match); backend trả URL Cloudinary có chữ ký (`authenticated`), vẫn đọc data URL cũ trong giai đoạn chuyển đổi. Ảnh hồ sơ/thanh điều hướng dùng `unoptimized` để tải trực tiếp URL có chữ ký. Khi xung đột version, web tải lại hồ sơ và yêu cầu chọn lại ảnh, không tự ghi đè. Playwright: `tests/profile-avatar.spec.ts` chạy với API giả lập trên desktop và khổ điện thoại; backend phải khởi động lại để dùng API mới khi kiểm tra thật.
+
 ## Công cụ tài khoản local
 
 Khi thử nghiệm local, mở `http://localhost:3000/dev/users` để xem email của các tài khoản đang hoạt động. Cấu hình cùng giá trị `MYLOG_DEV_USERS_KEY` trong `backend/.env` và `front-end/my-app-web/.env.local`. Trang tự tải danh sách, chỉ hoạt động khi Next.js chạy `npm run dev` trên `127.0.0.1`; khóa chỉ được server web dùng để gọi backend. Backend phải chạy profile `local`. Xem [hướng dẫn backend](../../backend/README.md).
@@ -40,6 +48,8 @@ Cài đặt → "Dữ liệu & quyền riêng tư" có thẻ "Bắt đầu hành
 Web không có chức năng xóa tài khoản. User gửi email cho admin; API xóa vẫn còn ở backend (xem [backend/README.md](../../backend/README.md)). Đặt địa chỉ admin vào `NEXT_PUBLIC_SUPPORT_EMAIL` trong `.env.local` để tab "Dữ liệu & quyền riêng tư" ở Cài đặt hiện dòng liên hệ; không đặt thì dòng này ẩn. Không commit địa chỉ thật.
 
 ## Chạy và kiểm tra
+
+Chạy backend trước từ `backend/` bằng `./mvnw.cmd spring-boot:run`. Môi trường hiện tại dùng dịch vụ database/Redis/email online, không cần Docker. Chạy web tại `http://127.0.0.1:3000`; URL backend trong cấu hình web phải khớp cổng backend.
 
 ```powershell
 cd front-end/my-app-web

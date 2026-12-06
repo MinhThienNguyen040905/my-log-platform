@@ -133,6 +133,8 @@ V13 cho phép xóa tác giả khỏi phiên bản khi tài khoản bị xóa (gi
 | Mobile | chưa làm | |
 | Nội dung | chưa có | 42 card trong `recommend-model/` và bộ `tp-v1` đều đang chờ duyệt |
 
+Đối chiếu source 2026-12-06: có `KnowledgeEmbeddingWorker`, semantic retrieval/fallback catalog trong `ApprovedKnowledgeRetriever` và Gemini generation; không còn là phần “chưa nối”. Không gọi API hoặc truy vấn DB online trong đợt này nên dòng Nội dung ở trên là ghi nhận từ tài liệu, chưa được xác nhận lại. `EmbedAllDocsToPgvector.java` cũ vẫn có đường tự đặt `APPROVED`, khác quy trình người viết/người duyệt riêng trong spec này; chưa có quyết định để dùng lại đường nhập cũ, không tự sửa yêu cầu duyệt cho khớp importer.
+
 ## 8. Câu hỏi mở
 
 1. `journal_prompts` có trong schema nhưng không có code nào dùng. Giữ hay bỏ?

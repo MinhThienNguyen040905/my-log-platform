@@ -4,7 +4,7 @@
 > PostgreSQL 17 + pgvector + Flyway  
 > Phạm vi: MVP và đường mở rộng đã xác định trong kiến trúc backend
 
-Tài liệu này mô tả thiết kế schema; Flyway migration là nguồn schema thực thi. Repository hiện có V1–V22, tạo 50 bảng nghiệp vụ, không tính `flyway_schema_history`. Đọc [giải thích từng bảng Flyway](DATABASE_TABLES_EXPLAINED.md) để xem mục đích, khóa, dữ liệu và luồng sử dụng. Sơ đồ Mermaid bên dưới chỉ minh họa quan hệ chính; file `docs/database/mylog.dbml` được các tài liệu cũ nhắc tới hiện không có trong repository.
+Tài liệu này mô tả thiết kế schema; Flyway migration là nguồn schema thực thi. Repository hiện có V1–V23, tạo 51 bảng nghiệp vụ, không tính `flyway_schema_history`. Đọc [giải thích từng bảng Flyway](DATABASE_TABLES_EXPLAINED.md) để xem mục đích, khóa, dữ liệu và luồng sử dụng. Sơ đồ Mermaid bên dưới chỉ minh họa quan hệ chính; file `docs/database/mylog.dbml` được các tài liệu cũ nhắc tới hiện không có trong repository.
 
 ## 1. Mục tiêu thiết kế
 
@@ -142,7 +142,7 @@ Indexes:
 | Column | Type | Ghi chú |
 |---|---|---|
 | `user_id` | UUID | PK, FK users CASCADE |
-| `encrypted_profile` | BYTEA | display name, pen name và dữ liệu riêng tư |
+| `encrypted_profile` | BYTEA | display name, pen name, mascot và dữ liệu riêng tư; từ 2026-12-06 có tham chiếu `avatarAssetId` tới ảnh Cloudinary (ADR-0011), tương thích đọc data URL cũ |
 | `profile_iv`, `profile_wrapped_key` | BYTEA | nonce và wrapped DEK |
 | `profile_key_version` | VARCHAR(32) | key version |
 | `timezone` | VARCHAR(64) | IANA timezone, ví dụ `Asia/Ho_Chi_Minh` |
@@ -938,7 +938,7 @@ Quy tắc Flyway:
 - DDL mới có migration mới, kể cả sửa constraint/index.
 - V2 seed role `USER` tối thiểu để registration hoạt động; V12 bổ sung các admin role/permission. V13 cho phép null attribution FK khi xóa user; V14 thêm export/deletion/feedback; V15 khóa truy cập Data API trực tiếp.
 - V16 thêm mã xác minh; V17 tách đăng ký tạm; V18 thêm index embedding; V19 thêm Google OAuth; V20 mở rộng ảnh nháp; V21 nối công cụ với thói quen; V22 thêm bốn bảng nhận diện kiểu suy nghĩ và consent riêng.
-- Với cây migration hiện tại, thay đổi tiếp theo dùng V23 trở lên; kiểm tra lịch sử Flyway của đúng môi trường trước khi triển khai.
+- Với cây migration hiện tại, thay đổi tiếp theo dùng V24 trở lên; kiểm tra lịch sử Flyway của đúng môi trường trước khi triển khai.
 - Seed chỉ dành cho stable system codes/roles, không seed journal/user thật.
 - Index lớn production dùng kế hoạch online/concurrent riêng; `CREATE INDEX CONCURRENTLY` không chạy trong transaction Flyway mặc định.
 - Mỗi migration phải chạy được trên database rỗng và database có dữ liệu representative.
@@ -975,3 +975,8 @@ Quy tắc Flyway:
 - [ ] Insight/report có sample size và evidence.
 - [ ] Migration chạy qua PostgreSQL/pgvector Testcontainers.
 - [ ] Account deletion test xác nhận không còn dữ liệu ở DB, cache và Cloudinary.
+
+
+### V23 — ảnh đại diện Cloudinary
+
+`profile_avatar_assets` lưu UUID ảnh, owner nullable, public ID ngẫu nhiên unique, state `UPLOADING/ACTIVE/DELETE_PENDING/DELETING`, attempts và thời điểm lease/retry. Nội dung ảnh được chuẩn hóa rồi lưu Cloudinary `authenticated`; payload hồ sơ mã hóa giữ `avatarAssetId`. FK owner `ON DELETE SET NULL` giữ công việc cleanup khi tài khoản bị purge; có index owner/cleanup, bật RLS và thu hồi grant Data API. Không lưu URL có chữ ký trong DB. Xem [ADR-0011](adr/0011-cloudinary-profile-avatar.md). V23 mới có trong source; không suy ra database online đã được migrate.

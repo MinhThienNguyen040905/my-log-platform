@@ -19,6 +19,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
+import com.mylog.user.application.AvatarImageProcessor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -42,6 +46,26 @@ public class UserController {
 
     @GetMapping
     public ResponseEntity<ProfileResponse> me() { return etag(profiles.get(user())); }
+
+    @PutMapping(value = "/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ProfileResponse> uploadAvatar(@RequestParam("file") MultipartFile file,
+                                                       @RequestHeader("If-Match") String ifMatch) {
+        UUID userId = user();
+        long expectedVersion = version(ifMatch);
+        if (file.isEmpty() || file.getSize() > AvatarImageProcessor.MAX_INPUT_BYTES)
+            throw new InvalidRequestException("Chọn ảnh JPEG hoặc PNG không quá 5 MB.");
+        identity.checkWriteQuota(userId, "profile-avatar", 10, 3600);
+        try { return etag(profiles.updateAvatar(userId, file.getBytes(), file.getContentType(), expectedVersion)); }
+        catch (java.io.IOException exception) { throw new InvalidRequestException("Không thể đọc ảnh đại diện."); }
+    }
+
+    @DeleteMapping("/avatar")
+    public ResponseEntity<ProfileResponse> deleteAvatar(@RequestHeader("If-Match") String ifMatch) {
+        UUID userId = user();
+        long expectedVersion = version(ifMatch);
+        identity.checkWriteQuota(userId, "profile-avatar", 10, 3600);
+        return etag(profiles.updateAvatar(userId, null, null, expectedVersion));
+    }
 
     @PatchMapping
     public ResponseEntity<ProfileResponse> update(@Valid @RequestBody UpdateProfileRequest request,
@@ -119,7 +143,7 @@ public class UserController {
     }
     private ResponseEntity<ProfileResponse> etag(ProfileView p) {
         List<String> permissions = adminPermissions();
-        return ResponseEntity.ok().eTag("\"" + p.version() + "\"").body(ProfileResponse.from(p,
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).eTag("\"" + p.version() + "\"").body(ProfileResponse.from(p,
                 AdminAccess.canOpenConsole(permissions), permissions, identity.hasPassword(user()),
                 identity.exportEmail(user())));
     }

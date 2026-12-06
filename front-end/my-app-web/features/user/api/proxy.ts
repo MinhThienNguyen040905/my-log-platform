@@ -7,12 +7,14 @@ export async function accountProxy(request: Request, path: string) {
   try {
     let token = await accessToken() ?? await refreshSession();
     if (!token) return new Response(null, { status: 401 });
-    const body = request.method === 'PATCH' || request.method === 'PUT' || request.method === 'POST' ? await request.text() : undefined;
+    const body = request.method === 'PATCH' || request.method === 'PUT' || request.method === 'POST' ? await request.arrayBuffer() : undefined;
+    if (path === '/me/avatar' && body && body.byteLength > 6 * 1024 * 1024)
+      return Response.json({ detail: 'Ảnh đại diện không được vượt quá 5 MB.' }, { status: 400 });
     const send = (bearer: string) => authBackend(path, {
       method: request.method,
       headers: {
         Authorization: `Bearer ${bearer}`,
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(body !== undefined ? { 'Content-Type': request.headers.get('content-type') ?? 'application/json' } : {}),
         ...(request.headers.has('if-match') ? { 'If-Match': request.headers.get('if-match')! } : {}),
       },
       ...(body !== undefined ? { body } : {}),

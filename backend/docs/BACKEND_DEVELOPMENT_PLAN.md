@@ -4,6 +4,8 @@
 > Phạm vi: MVP backend có thể demo, kiểm thử và triển khai  
 > Kiến trúc: modular monolith, Java 21, Spring Boot 4.1.x, PostgreSQL/pgvector, Redis
 
+> Đối chiếu source 2026-12-06: [PROJECT_STATUS.md](PROJECT_STATUS.md) tổng hợp tiến độ hiện tại. Checklist và kết quả có ngày dưới đây giữ ý nghĩa acceptance/lịch sử; không đánh dấu đạt chỉ vì có code. Web/mobile đã tích hợp các API chính; mobile có kiểm tra Android emulator đến đầu tháng 12. Môi trường phát triển hiện tại dùng database/Redis/email online, Compose là tùy chọn local và Testcontainers phục vụ integration test. Đợt cập nhật này không chạy lại kiểm thử hay xác minh môi trường online.
+
 Tài liệu liên quan:
 
 - [Kiến trúc backend](BACKEND_ARCHITECTURE.md)
@@ -268,10 +270,10 @@ POST  /api/v1/me/onboarding:complete
 ### Bằng chứng và giới hạn M1 backend
 
 - Persistence M1 dùng JPA entity trong `identity`/`user` `infrastructure/persistence/entity`, adapter `EntityManager` trong `infrastructure/persistence`, với native SQL qua JPA cho rate-limit upsert và truy vấn consent mới nhất. Flyway V2–V4 vẫn là schema nguồn; Hibernate chỉ `validate`.
-- Flyway V2–V4, register → email verification → login → profile/consent → refresh/reuse chạy qua PostgreSQL Testcontainers. V16 bổ sung mã xác minh email; V17 chuyển đăng ký chưa xác minh sang bảng tạm, xác minh mới tạo user. Web đã xử lý liên kết và form nhập mã; mobile chưa nối. Test có registration race, account chưa xác minh/suspended, ownership session, ciphertext/tokens, log redaction và key rotation. OpenAPI artifact được xuất từ context bật M1, có các endpoint identity/profile.
+- Flyway V2–V4, register → email verification → login → profile/consent → refresh/reuse chạy qua PostgreSQL Testcontainers. V16 bổ sung mã xác minh email; V17 chuyển đăng ký chưa xác minh sang bảng tạm, xác minh mới tạo user. Web đã xử lý liên kết và form nhập mã; mobile đã nối xác minh bằng mã, chưa có email deep link. Test có registration race, account chưa xác minh/suspended, ownership session, ciphertext/tokens, log redaction và key rotation. OpenAPI artifact được xuất từ context bật M1, có các endpoint identity/profile.
 - BCrypt cost 12 được chọn sau benchmark local ngày 2026-09-30 (Java 25 trên máy phát triển): trung bình khoảng 264 ms cho một cặp encode + verify; cost 10 khoảng 70 ms, cost 11 khoảng 131 ms. Cần đo lại trên hạ tầng triển khai trước release.
-- Local email verification gửi đến Mailpit (`docker compose up -d mailpit`, UI cổng 8025). Production cần SMTP và khóa do secret manager cung cấp; không dùng fallback local.
-- Frontend chưa tích hợp các API M1; điều kiện frontend ở exit criteria cần được xác nhận khi tích hợp.
+- Có lựa chọn SMTP online hoặc Mailpit local (`docker compose up -d mailpit`, UI cổng 8025). Môi trường phát triển hiện tại dùng email online nên không cần Mailpit; production cần SMTP/secret manager phù hợp, không dùng fallback local.
+- Đối chiếu 2026-12-06: web/mobile đã tích hợp API M1. Mobile có Google native qua `idToken` (Android development build có ghi nhận kiểm tra tay), đổi mật khẩu có UI/API nhưng chưa kiểm chứng API thật từ UI mới; email deep link/iOS còn mở. Xem [tiến độ](PROJECT_STATUS.md) và spec identity, không coi mọi exit criteria client đã đạt.
 - M1 dùng `audit_logs` sớm trong V2 để audit session revoke. Khi viết V6, chỉ bổ sung outbox/idempotency và phần audit còn thiếu, không tạo lại bảng này.
 
 ## 8. M2 — Journal, check-in và safety đầu vào
@@ -361,7 +363,7 @@ Asset có thể chuyển P2 nếu demo MVP không cần upload ảnh thật.
 - Backend đã có journal CRUD/list/favorite/tag, daily check-in, encryption, idempotency, outbox và safety event trong cùng transaction. Flyway V5–V7 đã áp dụng lên Supabase PostgreSQL (schema version 7); ứng dụng khởi động và Hibernate validate thành công với schema này. `mvn verify` qua PostgreSQL Testcontainers.
 - Classifier mặc định trả `unavailable`: journal vẫn lưu; ordinary analysis bị chặn và tạo `SafetyRescreenRequested`. Kể cả khi cắm classifier, policy gate chỉ cho ordinary analysis nếu có policy `APPROVED` đang hiệu lực và khớp rule/provider/version/confidence. Rule tiếng Việt/Anh hiện là **draft**, không được coi là policy đã duyệt. Corpus synthetic ghi nhận false positive dự kiến ở câu phủ định/trích dẫn; chưa có đánh giá false negative đáng tin cậy. API safety resources công khai chỉ trả nguồn đã duyệt, xác minh và có nguồn HTTPS; safety modal gọi API nhưng chưa có hotline hoặc nguồn hỗ trợ thật nào được duyệt trong DB.
 - Web đã dùng auth M1 và API journal/check-in thật (không còn auth mock hay journal trong `localStorage`); safety modal đã bỏ số điện thoại chưa xác minh. Mobile còn thiếu một số luồng, xem `WEB_MOBILE_GAP_IMPLEMENTATION_PLAN.md`. Kiểm tra high-risk end-to-end với classifier/policy được duyệt vẫn còn mở.
-- Asset upload Cloudinary signed workflow vẫn mở và có thể chuyển P2 theo quy định ở trên. Dashboard ưu tiên check-in là quy tắc cho M4, chưa có dashboard query thực tế để xác nhận.
+- Asset upload Cloudinary/local có code, URL có chữ ký và xử lý ảnh; web có Playwright, mobile có ghi nhận kiểm tra tay Android emulator 2026-12-03. Dashboard ưu tiên check-in rồi journal fallback đã có query và `M4IntegrationTest`. Quét ảnh và kiểm chứng đầy đủ HTTP/storage production vẫn còn mở.
 
 ## 9. M3 — Outbox, jobs và AI analysis
 
@@ -424,7 +426,7 @@ Backend đã được kiểm thử với PostgreSQL Testcontainers cho fake prov
 consent lúc worker chạy, retry, lease recovery và kết quả cũ; `JournalEntryChanged`/`JournalEntryDeleted`
 đánh dấu kết quả cũ `STALE` qua outbox. Fake chỉ dùng local/test. M3 chưa đạt exit criteria
 production: classifier/policy/safety content của M2 chưa được duyệt, provider adapter chưa được
-phê duyệt theo điều khoản dữ liệu, output safety validator mới là baseline, frontend vẫn dùng mock.
+phê duyệt theo điều khoản dữ liệu, output safety validator mới là baseline. Web/mobile đã gọi API analysis với polling backoff, trạng thái failed/blocked và retry; test UI có dùng API mock, chưa thay thế luồng provider thật.
 ADR-0009 chốt kiến trúc lai: classifier nội bộ được train ngoài backend, journal analyzer có thể
 dùng API key trong worker. `CONSTRAIN` hiện bị chặn khỏi ordinary reflection tới khi có luồng riêng.
 `SafetyRescreenRequested` được retry có backoff khi classifier/policy chưa sẵn sàng,
@@ -539,7 +541,7 @@ DELETE /api/v1/self-care/habits/{habitId}/completions/{localDate}
 
 Backend M5 có API để tạo goal/habit, đánh dấu và bỏ completion, xem progress trong `GET /goals`.
 V10 đã áp dụng lên Supabase và Hibernate `ddl-auto=validate` khởi động thành công (2026-10-01).
-Frontend hiện chưa tích hợp các API này; vì vậy exit criterion end-to-end vẫn mở.
+Web/mobile đã tích hợp API self-care (mục tiêu, thói quen DAILY/WEEKLY, hoàn thành, sửa/xóa). Mobile có UI theo dõi tuần; các ghi nhận kiểm chứng khác nhau theo luồng, xem spec UC-16. Exit criterion end-to-end trên thiết bị thật vẫn mở.
 Completion dùng `UNIQUE(habit_id, local_date)` và `PUT` upsert; gọi lặp không tăng số lượng.
 Goal/habit của user khác trả 404 qua truy vấn theo `user_id` và ID.
 M5 dùng timezone snapshot khi tạo habit; đổi timezone profile sau đó không đổi lịch của habit đã tạo.

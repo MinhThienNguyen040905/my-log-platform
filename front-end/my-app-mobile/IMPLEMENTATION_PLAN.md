@@ -1,6 +1,6 @@
 # Kế hoạch thực thi MyLog mobile
 
-Trạng thái kiểm chứng ngày 2026-10-13: giai đoạn 0–3 có mã và luồng API/UI web chạy với backend local. Giai đoạn 4 có nhật ký văn bản, bản nháp, CRUD, yêu thích và thao tác nhãn; giai đoạn 5 có các lát cắt dashboard, lịch sử theo ngày, insight/report, self-care, phiên đăng nhập và xuất dữ liệu. Xem [PROJECT_STATUS.md](PROJECT_STATUS.md) để biết phần đã kiểm tra và phần còn mở. Chưa có kiểm thử Android/iOS native vì không có thiết bị hoặc emulator được kết nối.
+Đối chiếu source 2026-12-06: đây là thứ tự triển khai và tiêu chí nghiệm thu, không phải danh sách tính năng còn thiếu. Rich text native/ảnh, companion/công cụ dịu, check-in, Google Android, đổi mật khẩu/feedback/bắt đầu lại, insight/report/kiểu suy nghĩ đã có code. [PROJECT_STATUS.md](PROJECT_STATUS.md) ghi rõ phần nào mới qua kiểm tra tĩnh và phần nào đã thử Android emulator; chưa đủ kiểm chứng điện thoại thật/iOS. Cách chạy hiện tại dùng dịch vụ online, không bắt buộc Docker. Các bước và tiêu chí bên dưới giữ làm kế hoạch nghiệm thu.
 
 ## Cách triển khai
 

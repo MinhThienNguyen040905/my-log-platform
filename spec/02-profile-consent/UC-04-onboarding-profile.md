@@ -32,6 +32,10 @@ Người dùng đã đăng nhập.
 2. Client gọi `PATCH /me` với `If-Match` là version đang hiển thị.
 3. Backend kiểm tra và lưu (`UserProfileService.java:47-71`), trả hồ sơ cùng `ETag` mới.
 
+**Ảnh đại diện (bổ sung theo yêu cầu ngày 2026-12-06)**
+
+Người dùng chọn JPEG/PNG, xem trước rồi lưu hoặc xóa ảnh hiện có. Web/mobile dùng `PUT /me/avatar` multipart `file` hoặc `DELETE /me/avatar`, cùng `If-Match`. Quy tắc dữ liệu, quota, quyền riêng tư và lỗi xem [README mục 4](README.md#4-api-contract). Thành công cập nhật hồ sơ và ảnh trên thanh điều hướng; hủy chọn/đóng chọn ảnh không ghi dữ liệu. Khi `409`, tải lại hồ sơ và yêu cầu người dùng chọn lại, không tự ghi đè ảnh ở phiên khác.
+
 ## 4. Luồng phụ và ngoại lệ
 
 - `If-Match` không khớp version hiện tại (sửa ở thiết bị khác): `409`; client cần tải lại hồ sơ.
@@ -68,6 +72,8 @@ Người dùng đã đăng nhập.
 - [ ] Test backend riêng cho các ràng buộc `onboardingGoals`.
 
 ## 9. Trạng thái triển khai
+
+Ảnh đại diện (2026-12-06): backend có test xử lý/mã hóa/lifecycle/HTTP-security đạt; web có 6 case Playwright đạt (API giả lập); mobile đạt tsc/lint/export web và kiểm tra chọn/xem trước/lưu/xóa trên Expo web với API giả lập. 2 test PostgreSQL chưa chạy do thiếu Docker; chưa thử Android/iOS native. Chi tiết ở [README mục 7](README.md#7-trạng-thái-triển-khai); không thay trạng thái xác nhận của các phần spec cũ.
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|

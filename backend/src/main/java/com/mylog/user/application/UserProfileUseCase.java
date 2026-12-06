@@ -12,6 +12,8 @@ public interface UserProfileUseCase {
     void createDefault(UUID userId, String timezone, String locale, String termsVersion,
                        String privacyVersion, Instant now);
     ProfileView get(UUID userId);
+    /** Null image removes the avatar; bytes are always validated and normalized by the server. */
+    ProfileView updateAvatar(UUID userId, byte[] image, String mime, long expectedVersion);
     ProfileView update(UUID userId, String displayName, String penName, List<String> onboardingGoals, String timezone,
                        String locale, String mascot, long expectedVersion);
     ProfileView completeOnboarding(UUID userId, long expectedVersion);
