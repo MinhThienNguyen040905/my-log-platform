@@ -4,7 +4,7 @@
 > PostgreSQL 17 + pgvector + Flyway  
 > Phạm vi: MVP và đường mở rộng đã xác định trong kiến trúc backend
 
-Tài liệu này mô tả thiết kế schema; Flyway migration là nguồn schema thực thi. Repository hiện có V1–V23, tạo 51 bảng nghiệp vụ, không tính `flyway_schema_history`. Đọc [giải thích từng bảng Flyway](DATABASE_TABLES_EXPLAINED.md) để xem mục đích, khóa, dữ liệu và luồng sử dụng. Sơ đồ Mermaid bên dưới chỉ minh họa quan hệ chính; file `docs/database/mylog.dbml` được các tài liệu cũ nhắc tới hiện không có trong repository.
+Tài liệu này mô tả thiết kế schema; Flyway migration là nguồn schema thực thi. Repository hiện có V1–V24, tạo 52 bảng nghiệp vụ, không tính `flyway_schema_history`. Đọc [giải thích từng bảng Flyway](DATABASE_TABLES_EXPLAINED.md) để xem mục đích, khóa, dữ liệu và luồng sử dụng. Sơ đồ Mermaid bên dưới chỉ minh họa quan hệ chính; file `docs/database/mylog.dbml` được các tài liệu cũ nhắc tới hiện không có trong repository.
 
 ## 1. Mục tiêu thiết kế
 
@@ -938,7 +938,7 @@ Quy tắc Flyway:
 - DDL mới có migration mới, kể cả sửa constraint/index.
 - V2 seed role `USER` tối thiểu để registration hoạt động; V12 bổ sung các admin role/permission. V13 cho phép null attribution FK khi xóa user; V14 thêm export/deletion/feedback; V15 khóa truy cập Data API trực tiếp.
 - V16 thêm mã xác minh; V17 tách đăng ký tạm; V18 thêm index embedding; V19 thêm Google OAuth; V20 mở rộng ảnh nháp; V21 nối công cụ với thói quen; V22 thêm bốn bảng nhận diện kiểu suy nghĩ và consent riêng.
-- Với cây migration hiện tại, thay đổi tiếp theo dùng V24 trở lên; kiểm tra lịch sử Flyway của đúng môi trường trước khi triển khai.
+- Với cây migration hiện tại, thay đổi tiếp theo dùng V25 trở lên; kiểm tra lịch sử Flyway của đúng môi trường trước khi triển khai.
 - Seed chỉ dành cho stable system codes/roles, không seed journal/user thật.
 - Index lớn production dùng kế hoạch online/concurrent riêng; `CREATE INDEX CONCURRENTLY` không chạy trong transaction Flyway mặc định.
 - Mỗi migration phải chạy được trên database rỗng và database có dữ liệu representative.
@@ -977,6 +977,6 @@ Quy tắc Flyway:
 - [ ] Account deletion test xác nhận không còn dữ liệu ở DB, cache và Cloudinary.
 
 
-### V23 — ảnh đại diện Cloudinary
+### V24 — ảnh đại diện Cloudinary
 
-`profile_avatar_assets` lưu UUID ảnh, owner nullable, public ID ngẫu nhiên unique, state `UPLOADING/ACTIVE/DELETE_PENDING/DELETING`, attempts và thời điểm lease/retry. Nội dung ảnh được chuẩn hóa rồi lưu Cloudinary `authenticated`; payload hồ sơ mã hóa giữ `avatarAssetId`. FK owner `ON DELETE SET NULL` giữ công việc cleanup khi tài khoản bị purge; có index owner/cleanup, bật RLS và thu hồi grant Data API. Không lưu URL có chữ ký trong DB. Xem [ADR-0011](adr/0011-cloudinary-profile-avatar.md). V23 mới có trong source; không suy ra database online đã được migrate.
+`profile_avatar_assets` lưu UUID ảnh, owner nullable, public ID ngẫu nhiên unique, state `UPLOADING/ACTIVE/DELETE_PENDING/DELETING`, attempts và thời điểm lease/retry. Nội dung ảnh được chuẩn hóa rồi lưu Cloudinary `authenticated`; payload hồ sơ mã hóa giữ `avatarAssetId`. FK owner `ON DELETE SET NULL` giữ công việc cleanup khi tài khoản bị purge; có index owner/cleanup, bật RLS và thu hồi grant Data API. Không lưu URL có chữ ký trong DB. Xem [ADR-0011](adr/0011-cloudinary-profile-avatar.md). Ngày 2026-12-07 đã áp dụng V24 trên database đang cấu hình sau khi khôi phục nguyên bản V23 asset_deletion_queue; Flyway xác thực đủ 24 migration. Nhánh này chỉ khôi phục schema hàng đợi, chưa tích hợp worker/use case data-rights từ nhánh kia.
