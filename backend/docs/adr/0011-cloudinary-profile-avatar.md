@@ -20,3 +20,7 @@ Cần áp dụng V23 trước khi chạy backend mới; không sửa migration �
 ## Rollback
 
 Không rollback schema destructive. Giữ metadata cleanup để worker xử lý các file đã tải lên. Backend cũ theo ADR-0010 không hiểu tham chiếu Cloudinary và không được ghi đè payload hồ sơ mới; rollback ứng dụng cần bản vẫn hiểu `avatarAssetId`. Migration ảnh cũ chỉ thay tham chiếu sau upload thành công và kiểm tra version.
+
+## Đính chính số migration — 2026-12-07
+
+V23 đã được database áp dụng cho `asset_deletion_queue` từ nhánh data-rights (commit `28bb1154`), trước khi nhánh avatar được chạy. Giữ nguyên migration đã áp dụng; migration avatar chưa áp dụng được chuyển sang **V24**. Các tham chiếu V23 cho avatar trong quyết định gốc ở trên được hiểu là V24. Quyết định lưu trữ và lifecycle không thay đổi; không repair hoặc sửa checksum lịch sử.

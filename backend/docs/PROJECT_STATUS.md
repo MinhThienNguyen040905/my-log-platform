@@ -4,13 +4,19 @@ Tài liệu bổ trợ, tổng hợp những gì có trong repository; [spec](..
 
 ## Chạy phát triển
 
+**Sửa lỗi khởi động 2026-12-07:** Khôi phục nguyên bản V23 `asset_deletion_queue` đã áp dụng từ nhánh data-rights (commit `28bb1154`); chuyển migration avatar chưa áp dụng sang V24 để tránh trùng version. Không repair hoặc sửa checksum lịch sử. Flyway xác thực 24 migration và áp dụng V24 thành công trên database đang cấu hình; Hibernate validate và backend khởi động thành công, liveness/readiness HTTP 200 UP. Đã kiểm tra constraint/index/RLS và quyền Data API bảng avatar; chưa kiểm chứng lại luồng upload/cleanup Cloudinary. Nhánh này chỉ khôi phục schema hàng đợi xóa file, chưa tích hợp worker/use case của nhánh data-rights.
+
+Trong lần chạy này, cấu hình Redis thực tế trỏ localhost:6379; đã khởi động riêng service Compose `redis` và health tổng trả HTTP 200 UP. Không đổi `.env`. `check-migrations.ps1` đạt với 24 file. `ProfileAvatarIntegrationTest` chạy trên PostgreSQL/Testcontainers: 3/4 đạt, ca lease nhận một bản ghi còn lại từ ca khác; chạy riêng ca lease đạt (1/1). Đây là giới hạn cách ly dữ liệu test cần xử lý riêng, không phải lỗi checksum; chưa sửa logic avatar hoặc test trong đợt này.
+
+**Cập nhật Redis online 2026-12-07:** Sau khi người phụ trách bổ sung cấu hình Upstash, đã kiểm tra PING qua REST và Redis TCP/TLS, cập nhật riêng `.env` bị gitignore sang `MYLOG_REDIS_URL=rediss://...` và `MYLOG_REDIS_SSL_ENABLED=true`. Backend khởi động lại thành công; đã dừng container Redis local và kiểm tra health tổng vẫn trả HTTP 200 UP. Không ghi endpoint/token thực vào tài liệu hoặc thay client Redis của ứng dụng.
+
 Theo người phụ trách xác nhận ngày 2026-12-06, database, Redis và email đã chạy online. Backend chạy từ `backend/` bằng `./mvnw.cmd spring-boot:run`, web chạy từ `front-end/my-app-web/` bằng `npm run dev` (cài dependencies bằng `npm ci` ở lần đầu). Không cần Docker để chạy ứng dụng với cấu hình này. Compose dành cho dịch vụ local tùy chọn; integration test backend dùng Docker/Testcontainers. Không đọc hoặc sao chép giá trị secret từ `.env` trong đợt đối chiếu này.
 
 ## Phạm vi đã có code
 
 ### Bổ sung ảnh đại diện — 2026-12-06
 
-Theo yêu cầu bổ sung hồ sơ: PUT/DELETE `/me/avatar` có `If-Match`, quota và owner authorization; JPEG/PNG chuẩn hóa JPEG 256×256. Yêu cầu tiếp theo chuyển ảnh sang Cloudinary `authenticated` (ADR-0011 thay ADR-0010); V23 thêm metadata và cleanup có lease/retry, payload hồ sơ mã hóa giữ tham chiếu, worker chuyển ảnh base64 cũ qua CAS. Web/mobile dùng URL có chữ ký. Kết quả kiểm chứng và giới hạn xem [spec hồ sơ](../../spec/02-profile-consent/README.md#7-trạng-thái-triển-khai). Phần giới thiệu “chỉ đọc source” ở đầu tài liệu chỉ áp dụng đợt rà soát tài liệu trước bổ sung này.
+Theo yêu cầu bổ sung hồ sơ: PUT/DELETE `/me/avatar` có `If-Match`, quota và owner authorization; JPEG/PNG chuẩn hóa JPEG 256×256. Yêu cầu tiếp theo chuyển ảnh sang Cloudinary `authenticated` (ADR-0011 thay ADR-0010); V24 thêm metadata và cleanup có lease/retry, payload hồ sơ mã hóa giữ tham chiếu, worker chuyển ảnh base64 cũ qua CAS. Web/mobile dùng URL có chữ ký. Kết quả kiểm chứng và giới hạn xem [spec hồ sơ](../../spec/02-profile-consent/README.md#7-trạng-thái-triển-khai). Phần giới thiệu “chỉ đọc source” ở đầu tài liệu chỉ áp dụng đợt rà soát tài liệu trước bổ sung này.
 
 ### Các phần trước bổ sung ảnh đại diện
 
