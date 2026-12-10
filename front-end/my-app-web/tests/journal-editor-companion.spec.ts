@@ -30,7 +30,7 @@ test('trợ lý: consent → trả lời → chèn câu hỏi → Esc thu nhỏ 
   const firstTitle = panel.getByRole('list', { name: 'Tựa đề gợi ý' }).getByRole('listitem').first();
   const titleText = (await firstTitle.innerText()).trim();
   await firstTitle.click();
-  await expect(page.getByPlaceholder('Đặt một tựa đề cho hôm nay...')).toHaveValue(titleText);
+  await expect(page.getByPlaceholder('Tựa đề bài viết')).toHaveValue(titleText);
 
   await panel.getByRole('button', { name: 'Đồng ý cho phép trợ lý đọc bài đang viết' }).click();
 
