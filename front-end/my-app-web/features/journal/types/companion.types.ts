@@ -1,6 +1,9 @@
 /** Mirrors backend/docs/COMPANION_CHATBOT_PLAN.md mục 5 (contract) and WritingSuggestionRequest/Response. */
 export type CompanionIntent = 'OPEN' | 'FREE_TEXT' | 'TOOL_COMPLETED' | 'CLOSING';
-export type CompanionStatus = 'REPLY' | 'CONSENT_REQUIRED' | 'SAFETY_FLOW' | 'BLOCKED' | 'UNAVAILABLE';
+/** `DAILY_LIMIT`: hết lượt gợi ý AI hôm nay (spec 10-companion mục 3b) — chỉ có câu báo trong `reply`. */
+export type CompanionStatus = 'REPLY' | 'CONSENT_REQUIRED' | 'SAFETY_FLOW' | 'BLOCKED' | 'DAILY_LIMIT' | 'UNAVAILABLE';
+/** Vì sao panel chỉ còn công cụ dịu (khóa ô nhắn). */
+export type CompanionToolsOnlyReason = 'DECLINED' | 'UNAVAILABLE' | 'DAILY_LIMIT';
 /** Same fixed catalogue as backend's `CompanionActionCode` enum (journal/domain). Never extended client-side. */
 export type CompanionActionCode = 'BREATHING_2MIN' | 'AMBIENT' | 'VENT_PROMPT' | 'TITLE';
 

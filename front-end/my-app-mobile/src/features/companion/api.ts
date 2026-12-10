@@ -2,7 +2,8 @@ import { apiRequest, jsonBody } from '@/lib/api/client';
 
 /** Contract: spec/10-companion.md mục 4, spec UC-07 mục 6. Không lưu hội thoại ở máy hay máy chủ. */
 export type CompanionIntent = 'OPEN' | 'FREE_TEXT' | 'TOOL_COMPLETED' | 'CLOSING';
-export type CompanionStatus = 'REPLY' | 'CONSENT_REQUIRED' | 'SAFETY_FLOW' | 'BLOCKED' | 'UNAVAILABLE';
+/** `DAILY_LIMIT`: hết lượt gợi ý AI hôm nay (spec 10-companion mục 3b) — chỉ có câu báo trong `reply`. */
+export type CompanionStatus = 'REPLY' | 'CONSENT_REQUIRED' | 'SAFETY_FLOW' | 'BLOCKED' | 'DAILY_LIMIT' | 'UNAVAILABLE';
 /** Danh mục cố định của backend (`CompanionActionCode`); mỗi mã phải có widget đã duyệt ở client. */
 export type CompanionActionCode = 'BREATHING_2MIN' | 'AMBIENT' | 'VENT_PROMPT' | 'TITLE';
 export type CompanionHistoryTurn = { role: 'assistant' | 'user'; text: string };

@@ -65,10 +65,10 @@ Mobile (Expo) ──────────────────────
 | Kiến trúc | Lai (ADR-0009): classifier safety nội bộ + phân tích nhật ký qua provider API, chạy trong worker, không trên request path |
 | Safety | Nhiều lớp: validate → luật soạn sẵn → classifier → policy có phiên bản; lỗi thì chọn hướng an toàn (ADR-0003) |
 | Classifier | [`safety-model/`](safety-model/): Python, scikit-learn, FastAPI/uvicorn; baseline, chưa được duyệt cho dữ liệu thật |
-| Provider sinh nội dung | Phân tích nhật ký/companion dùng adapter OpenAI Chat Completions; RAG có `GeminiReflectiveQuestionGenerator`. Cờ mặc định và cổng duyệt khác nhau theo luồng, xem [tiến độ](backend/docs/PROJECT_STATUS.md); không suy ra mọi luồng đều có cổng giống journal analysis |
+| Provider sinh nội dung | Phân tích nhật ký/companion dùng adapter OpenAI Chat Completions (provider đang chọn: Cloudflare Workers AI); RAG chỉ truy xuất bài đã duyệt, không còn sinh câu hỏi bằng Gemini. Cờ mặc định và cổng duyệt khác nhau theo luồng, xem [tiến độ](backend/docs/PROJECT_STATUS.md); không suy ra mọi luồng đều có cổng giống journal analysis |
 | RAG | Embedding (mặc định Gemini) lưu trong pgvector; kho kiến thức phải qua bước duyệt của biên tập viên |
 | Consent | Kiểm tra consent (`AI_PROCESSING`, `THINKING_PATTERNS`) **tại lúc xử lý**, không chỉ lúc đưa vào hàng đợi |
-| Thử nghiệm nội dung | [`recommend-model/`](recommend-model/): công cụ biên tập và thử nghiệm knowledge card, không phải nguồn production |
+| Nội dung kiến thức | [`knowledge-content/`](knowledge-content/): bài nháp và script nhập qua admin API có bước duyệt; chưa phải nguồn production khi chưa được duyệt |
 
 ## Hạ tầng và vận hành
 

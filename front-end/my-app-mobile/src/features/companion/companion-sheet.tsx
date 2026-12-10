@@ -57,7 +57,7 @@ export function CompanionSheet({ visible, companion, moodCode, onClose, onInsert
       <AppButton title="Mở công cụ dịu" variant="secondary" onPress={onOpenTools} />
     </View> : null}
     {state === 'TOOLS_ONLY' ? <View style={styles.notice} accessibilityRole="alert">
-      <AppText style={styles.bold}>Trợ lý đang tạm nghỉ.</AppText>
+      <AppText style={styles.bold}>{companion.dailyLimit ? 'Đã hết lượt gợi ý hôm nay.' : 'Trợ lý đang tạm nghỉ.'}</AppText>
       <AppText variant="caption">Bạn vẫn có thể thở chậm, nghe âm thanh dịu hoặc viết xả ra trang.</AppText>
       <AppButton title="Mở công cụ dịu" variant="secondary" onPress={onOpenTools} />
     </View> : null}

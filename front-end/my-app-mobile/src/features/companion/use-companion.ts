@@ -35,6 +35,8 @@ export function useCompanion(options: Options) {
   const [typing, setTyping] = useState(false);
   const [habit, setHabit] = useState<CompanionHabitSuggestion | null>(null);
   const [inserted, setInserted] = useState<ReadonlySet<string>>(new Set());
+  /** Panel bị khóa vì hết lượt gợi ý hôm nay (khác "tạm nghỉ"). */
+  const [dailyLimit, setDailyLimit] = useState(false);
   const history = useRef<CompanionHistoryTurn[]>([]);
   const request = useRef(0);
   const habitDismissed = useRef(false);
@@ -45,7 +47,7 @@ export function useCompanion(options: Options) {
   const reset = useCallback(() => {
     request.current++;
     setMessages([]); setChips([]); setTyping(false); setHabit(null); setInserted(new Set());
-    history.current = []; habitDismissed.current = false; setStarted(false); setState('LISTENING');
+    history.current = []; habitDismissed.current = false; setStarted(false); setState('LISTENING'); setDailyLimit(false);
   }, []);
 
   const handle = useCallback((response: CompanionTurnResponse) => {
@@ -54,6 +56,11 @@ export function useCompanion(options: Options) {
       // Có dấu hiệu nguy cơ: không hiện trả lời, xóa hội thoại và mở màn hỗ trợ an toàn.
       case 'SAFETY_FLOW': reset(); opts.current.onSafetyFlow(); return;
       case 'UNAVAILABLE': setState('TOOLS_ONLY'); setChips([]); return;
+      // Hết lượt hôm nay: trợ lý tự báo trong khung chat rồi khóa ô nhắn (spec 10-companion mục 3b).
+      case 'DAILY_LIMIT':
+        setMessages((previous) => [...previous, { id: nextId('a'), role: 'assistant',
+          text: response.reply ?? 'Hôm nay bạn đã dùng hết lượt gợi ý.' }]);
+        setChips([]); setDailyLimit(true); setState('TOOLS_ONLY'); return;
       default: {
         // REPLY, hoặc BLOCKED với câu trung tính do backend trả về.
         const text = response.reply ?? '…';
@@ -111,7 +118,7 @@ export function useCompanion(options: Options) {
   const pendingQuestions = Array.from(new Set(messages.flatMap((message) => message.questions ?? [])))
     .filter((question) => !inserted.has(question));
 
-  return { started, state, messages, chips, typing, habit, inserted, pendingQuestions,
+  return { started, state, dailyLimit, messages, chips, typing, habit, inserted, pendingQuestions,
     open, send, toolCompleted, requestClosing, end: reset, markInserted, dismissHabit, clearHabit: () => setHabit(null) };
 }
 

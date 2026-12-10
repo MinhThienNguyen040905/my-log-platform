@@ -80,7 +80,7 @@ Giúp người dùng hiểu sự thay đổi của mình theo thời gian, dựa
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đã kiểm chứng | UC-15. Worker báo cáo và làm mới insight theo lịch mặc định **tắt** (`MYLOG_REPORTS_ENABLED`, `MYLOG_INSIGHTS_REFRESH_ENABLED`) |
+| Backend | đã kiểm chứng | UC-15. Worker báo cáo và làm mới insight theo lịch mặc định **tắt** (`MYLOG_REPORTS_ENABLED`, `MYLOG_INSIGHTS_REFRESH_ENABLED`). 2026-12-10: `NarrativeRewriter` dùng chung `mylog.ai.*` nên giờ gọi Cloudflare Workers AI (xem [05-ai-analysis](../05-ai-analysis.md)); schema gửi đi có thứ tự trường cố định và nhận tên model `@cf/...` (`InsightNarrativeTest`). Chưa gọi thật narrative qua Cloudflare |
 | Web | đã kiểm chứng | UC-15 |
 | Mobile | xong | UC-15: tab Tổng quan (số liệu, nhịp viết, cảm xúc, sắc thái, thẻ check-in, linh vật nói số liệu) và tab Góc thấu hiểu (bản nhìn lại tuần/tháng tự tạo, chi tiết có so sánh và tạo lại, nhịp 30 ngày có căn cứ SVG, kiểu suy nghĩ, linh vật nói điều AI nhận ra, tự chăm sóc); chuỗi lửa ở tab Nhật ký. UC-19, UC-20 chưa làm |
 | UC-19, UC-20 | chưa làm | Chỉ có đề xuất |

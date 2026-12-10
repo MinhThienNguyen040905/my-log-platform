@@ -66,9 +66,6 @@ mylog:
     provider-data-approved: ${MYLOG_AI_PROVIDER_DATA_APPROVED:false}
     output-safety-approved: ${MYLOG_AI_OUTPUT_SAFETY_APPROVED:false}
   rag:
-    generation:
-      model: ${MYLOG_RAG_GENERATION_MODEL:gemini-3.8-flash}
-      api-key: ${MYLOG_RAG_GENERATION_API_KEY:}
     embedding:
       enabled: ${MYLOG_RAG_EMBEDDING_ENABLED:false}
       provider: ${MYLOG_RAG_EMBEDDING_PROVIDER:gemini}
@@ -97,6 +94,8 @@ mylog:
       enabled: ${MYLOG_COMPANION_GENERATION_ENABLED:false}
       timeout-ms: ${MYLOG_COMPANION_TIMEOUT_MS:4000}
       outbound-safety-hard-block: ${MYLOG_COMPANION_OUTBOUND_SAFETY_HARD_BLOCK:true}
+      # AI-generated OPEN/FREE_TEXT turns per user per UTC day (spec 10-companion §3b); then DAILY_LIMIT.
+      daily-limit-per-user: ${MYLOG_COMPANION_DAILY_LIMIT_PER_USER:20}
   insights:
     minimum-samples: ${MYLOG_INSIGHTS_MINIMUM_SAMPLES:7}
     # AI rewording of pattern insight sentences (facts only, never journal text). Needs mylog.ai.* with

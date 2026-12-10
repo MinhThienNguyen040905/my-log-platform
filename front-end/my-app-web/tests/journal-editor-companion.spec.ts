@@ -30,7 +30,7 @@ test('trợ lý: consent → trả lời → chèn câu hỏi → Esc thu nhỏ 
   const firstTitle = panel.getByRole('list', { name: 'Tựa đề gợi ý' }).getByRole('listitem').first();
   const titleText = (await firstTitle.innerText()).trim();
   await firstTitle.click();
-  await expect(page.getByPlaceholder('Đặt một tựa đề cho hôm nay...')).toHaveValue(titleText);
+  await expect(page.getByPlaceholder('Tựa đề bài viết')).toHaveValue(titleText);
 
   await panel.getByRole('button', { name: 'Đồng ý cho phép trợ lý đọc bài đang viết' }).click();
 
@@ -110,4 +110,23 @@ test('trợ lý: SAFETY_FLOW đóng khung chat và mở SafetyModal', async ({ p
   await panel.getByRole('button', { name: 'Gửi tin nhắn' }).click();
   await expect(panel).toBeHidden();
   await expect(page.getByRole('dialog').first()).toBeVisible();
+});
+
+test('trợ lý: DAILY_LIMIT báo hết lượt trong chat và khóa ô nhắn', async ({ page }) => {
+  test.skip(!testAccount(), 'Cần PLAYWRIGHT_TEST_EMAIL/PLAYWRIGHT_TEST_PASSWORD và backend đang chạy.');
+  test.skip(process.env.COMPANION_E2E_MOCK !== '1', 'Đặt COMPANION_E2E_MOCK=1 khi dev server chạy với NEXT_PUBLIC_COMPANION_MOCK=1.');
+
+  await loginAsTestAccount(page);
+  await page.goto('/journal-editor');
+  await expect(page.locator('.ProseMirror[contenteditable="true"]')).toBeVisible();
+  await openToolsDrawerIfNeeded(page);
+  const panel = page.getByRole('complementary', { name: 'Trợ lý trang viết' });
+  await page.getByRole('button', { name: 'Trợ lý đồng hành' }).click();
+  await panel.getByRole('button', { name: 'Đồng ý cho phép trợ lý đọc bài đang viết' }).click();
+  await panel.getByLabel('Tin nhắn cho trợ lý').fill('test hết lượt');
+  await panel.getByRole('button', { name: 'Gửi tin nhắn' }).click();
+
+  await expect(panel.getByText('Hôm nay bạn đã dùng hết lượt gợi ý', { exact: false })).toBeVisible();
+  await expect(panel.getByRole('status')).toContainText('Đã hết lượt gợi ý hôm nay');
+  await expect(panel.getByLabel('Tin nhắn cho trợ lý')).toHaveCount(0);
 });

@@ -12,7 +12,7 @@ Danh sách được lập bằng cách đối chiếu controller backend với r
 | M2/M4/M5 | Reset bằng mã, analysis polling backoff/retry, màn hỗ trợ safety | Provider/policy được duyệt và các nhánh UI native |
 | M3/M10 | Đổi mật khẩu, feedback có UI/API | Ghi nhận mới qua kiểm tra tĩnh/bundle, chưa API thật từ UI |
 | M7/M9 | Companion/công cụ dịu, chèn câu hỏi companion, rich text tentap/ảnh | Có kiểm tra tay Android emulator đến 2026-12-03; iOS/điện thoại thật và một số nhánh còn mở |
-| M8 | Chưa có UI gọi `/recommendations` hoặc `/recommendations/questions` trên mobile | Chèn câu hỏi companion không thay thế hạng mục RAG riêng này |
+| M8 | Chưa có UI gọi `/recommendations` trên mobile | `/recommendations/questions` đã gỡ 2026-12-10; câu hỏi gợi mở do companion sinh |
 | M12 | Backend nhận Google idToken; mobile native dùng web client ID | UC-02 ghi nhận Android development build 2026-12-02; iOS, hủy/tài khoản mới chưa đủ kiểm chứng |
 | M11 | Chưa có UI xóa tài khoản; bắt đầu lại là UC-29 riêng đã có UI/API | Quyết định phát hành/xác nhận/hủy theo spec; không nhầm reset với xóa tài khoản |
 
@@ -255,8 +255,8 @@ M5 phải xong **trước hoặc cùng lúc** với M4 và M7, vì cả hai lu�
 
 ### M8. Câu hỏi gợi ý (P2)
 
-- `GET /api/v1/recommendations` và `POST /api/v1/recommendations/questions`.
-- Danh sách câu hỏi tự vấn, có nút chèn vào bài. Không thay thế màn safety.
+- `GET /api/v1/recommendations` (đoạn kiến thức đã duyệt). `POST /api/v1/recommendations/questions` đã gỡ 2026-12-10.
+- Câu hỏi tự vấn có nút chèn vào bài đã có qua companion (spec 10). Không thay thế màn safety.
 
 ### M9. Rich text và chèn ảnh (P1)
 

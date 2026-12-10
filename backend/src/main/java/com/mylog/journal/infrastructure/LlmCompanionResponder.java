@@ -1,5 +1,6 @@
 package com.mylog.journal.infrastructure;
 
+import com.mylog.journal.application.CompanionAiLimitReachedException;
 import com.mylog.journal.application.CompanionOutputValidator;
 import com.mylog.journal.application.CompanionResponder;
 import com.mylog.journal.application.command.CompanionTurnCommand;
@@ -15,7 +16,11 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -36,6 +41,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  *   <li>Validate generated copy via {@link CompanionOutputValidator}.</li>
  *   <li>Screen outbound copy via {@link SafetyScreeningUseCase} (tracking outbound blocks so stage 4a evaluation can measure false-positive rate).</li>
  *   <li>On any timeout, HTTP error, validation error, or outbound safety block, fall back to the {@code TemplateCompanionResponder} baseline.</li>
+ *   <li>Except when the provider says its daily allocation is used up: stop calling it until the next 00:00 UTC and
+ *       throw {@link CompanionAiLimitReachedException} so the turn ends as {@code DAILY_LIMIT} (spec 10-companion §3b).</li>
  * </ol>
  * Never logs draft text, user messages, history, or raw provider responses.
  */
@@ -73,7 +80,7 @@ public final class LlmCompanionResponder implements CompanionResponder {
     private static final Map<String, Object> SCHEMA = Map.of(
             "type", "object",
             "additionalProperties", false,
-            "properties", Map.of(
+            "properties", ordered(
                     "reply", Map.of("type", "string"),
                     "questions", Map.of("type", "array", "items", Map.of("type", "string")),
                     "suggestedTitle", Map.of("type", List.of("string", "null")),
@@ -82,6 +89,17 @@ public final class LlmCompanionResponder implements CompanionResponder {
                             Map.of("type", "string", "enum", HABIT_TEMPLATE_CODES),
                             Map.of("type", "null")))),
             "required", List.of("reply", "questions", "suggestedTitle", "actions", "habitTemplate"));
+
+    /**
+     * Schema properties in a fixed order. {@code Map.of} iterates in a per-JVM random order; providers that
+     * decode with a grammar (e.g. Cloudflare Workers AI) can then emit fields out of order and pad with
+     * whitespace until the token limit, so the response ends with finish_reason "length".
+     */
+    private static Map<String, Object> ordered(Object... keyValues) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        for (int i = 0; i < keyValues.length; i += 2) map.put((String) keyValues[i], keyValues[i + 1]);
+        return java.util.Collections.unmodifiableMap(map);
+    }
 
     @FunctionalInterface
     public interface HttpTransport {
@@ -103,6 +121,10 @@ public final class LlmCompanionResponder implements CompanionResponder {
     private final AtomicInteger validatorRejections = new AtomicInteger();
     private final AtomicInteger outboundSafetyBlocks = new AtomicInteger();
     private final AtomicInteger fallbackCount = new AtomicInteger();
+    private final AtomicInteger providerDailyLimitHits = new AtomicInteger();
+    private final Clock clock;
+    /** In-memory per instance: after a restart the instance tries the provider once more. */
+    private volatile Instant providerExhaustedUntil = Instant.MIN;
 
     public LlmCompanionResponder(String endpoint, String model, String apiKey, int timeoutMs,
                                  ObjectMapper mapper, TemplateCompanionResponder fallback,
@@ -133,14 +155,24 @@ public final class LlmCompanionResponder implements CompanionResponder {
                                  ObjectMapper mapper, HttpTransport transport,
                                  TemplateCompanionResponder fallback,
                                  SafetyScreeningUseCase outputScreening, boolean outboundSafetyHardBlock) {
+        this(endpoint, model, apiKey, timeoutMs, mapper, transport, fallback, outputScreening,
+                outboundSafetyHardBlock, Clock.systemUTC());
+    }
+
+    public LlmCompanionResponder(String endpoint, String model, String apiKey, int timeoutMs,
+                                 ObjectMapper mapper, HttpTransport transport,
+                                 TemplateCompanionResponder fallback,
+                                 SafetyScreeningUseCase outputScreening, boolean outboundSafetyHardBlock,
+                                 Clock clock) {
         URI uri = URI.create(endpoint);
         boolean localHttp = "http".equalsIgnoreCase(uri.getScheme())
                 && ("localhost".equalsIgnoreCase(uri.getHost()) || "127.0.0.1".equals(uri.getHost()));
         if (!("https".equalsIgnoreCase(uri.getScheme()) || localHttp) || uri.getHost() == null
                 || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null
-                || model == null || !model.matches("[A-Za-z0-9._:-]{1,120}")
+                || model == null || !model.matches("[A-Za-z0-9@/._:-]{1,120}")
                 || apiKey == null || apiKey.isBlank() || timeoutMs < 500 || timeoutMs > 30000
-                || mapper == null || transport == null || fallback == null || outputScreening == null) {
+                || mapper == null || transport == null || fallback == null || outputScreening == null
+                || clock == null) {
             throw new IllegalArgumentException("Invalid companion AI provider configuration");
         }
         this.endpoint = uri;
@@ -152,6 +184,12 @@ public final class LlmCompanionResponder implements CompanionResponder {
         this.fallback = fallback;
         this.outputScreening = outputScreening;
         this.outboundSafetyHardBlock = outboundSafetyHardBlock;
+        this.clock = clock;
+    }
+
+    @Override
+    public boolean generatesWithAi() {
+        return true;
     }
 
     @Override
@@ -159,6 +197,9 @@ public final class LlmCompanionResponder implements CompanionResponder {
         CompanionReply baseline = fallback.respond(command);
         if ("TOOL_COMPLETED".equals(command.intent()) || "CLOSING".equals(command.intent())) {
             return baseline;
+        }
+        if (clock.instant().isBefore(providerExhaustedUntil)) {
+            throw new CompanionAiLimitReachedException();
         }
         totalCalls.incrementAndGet();
         try {
@@ -175,6 +216,11 @@ public final class LlmCompanionResponder implements CompanionResponder {
 
             HttpTransport.Response response = transport.postJson(
                     endpoint, apiKey, timeout, mapper.writeValueAsString(requestBody));
+            if (response.statusCode() != 200 && isDailyAllocationUsedUp(response)) {
+                providerExhaustedUntil = nextUtcMidnight();
+                providerDailyLimitHits.incrementAndGet();
+                throw new CompanionAiLimitReachedException();
+            }
             if (response.statusCode() != 200 || response.body() == null || response.body().length() > 16384) {
                 fallbackCount.incrementAndGet();
                 return baseline;
@@ -206,6 +252,8 @@ public final class LlmCompanionResponder implements CompanionResponder {
             String reply = textOrNull(parsed, "reply");
             List<String> questions = stringList(parsed.get("questions"));
             String suggestedTitle = textOrNull(parsed, "suggestedTitle");
+            // A blank title means "no title": use the template's, rather than rejecting the whole reply.
+            if (suggestedTitle != null && suggestedTitle.isBlank()) suggestedTitle = null;
             List<CompanionActionCode> actions = allowedActions(parsed.get("actions"));
             String habitTemplate = allowedHabitTemplate(textOrNull(parsed, "habitTemplate"), command.moodCode());
 
@@ -241,6 +289,8 @@ public final class LlmCompanionResponder implements CompanionResponder {
                     "GENERATED",
                     PROMPT_VERSION,
                     habitTemplate);
+        } catch (CompanionAiLimitReachedException e) {
+            throw e;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             fallbackCount.incrementAndGet();
@@ -255,6 +305,34 @@ public final class LlmCompanionResponder implements CompanionResponder {
     public int validatorRejections() { return validatorRejections.get(); }
     public int outboundSafetyBlocks() { return outboundSafetyBlocks.get(); }
     public int fallbackCount() { return fallbackCount.get(); }
+
+    public int providerDailyLimitHits() { return providerDailyLimitHits.get(); }
+
+    /**
+     * Cloudflare Workers AI answers HTTP 429 with error code 3036 ("used up your daily free allocation of
+     * 10,000 neurons"). A plain rate-limit 429 is temporary and keeps the template fallback.
+     */
+    private boolean isDailyAllocationUsedUp(HttpTransport.Response response) {
+        String body = response.body();
+        if (body == null || body.length() > 16384) return false;
+        if (body.toLowerCase(java.util.Locale.ROOT).contains("daily free allocation")) return true;
+        try {
+            JsonNode errors = mapper.readTree(body).get("errors");
+            if (errors != null && errors.isArray()) {
+                for (JsonNode error : errors) {
+                    JsonNode code = error.get("code");
+                    if (code != null && code.asInt() == 3036) return true;
+                }
+            }
+        } catch (Exception notJson) {
+            return false;
+        }
+        return false;
+    }
+
+    private Instant nextUtcMidnight() {
+        return LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC).plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+    }
 
     private static Map<String, Object> buildUntrustedUserDataPayload(CompanionTurnCommand command) {
         Map<String, Object> payload = new LinkedHashMap<>();

@@ -10,5 +10,14 @@ import com.mylog.journal.application.result.CompanionReply;
  * an LLM adapter once approved).
  */
 public interface CompanionResponder {
+    /**
+     * @throws CompanionAiLimitReachedException when an AI provider reports its daily allocation is used up;
+     *         every other provider problem falls back to a template reply instead.
+     */
     CompanionReply respond(CompanionTurnCommand command);
+
+    /** Whether {@code OPEN}/{@code FREE_TEXT} turns call an AI provider and so count against the daily limit. */
+    default boolean generatesWithAi() {
+        return false;
+    }
 }

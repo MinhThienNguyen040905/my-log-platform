@@ -258,18 +258,6 @@ test.describe('Part 1 & Part 2 Web Features Verification (KT-03..KT-07)', () => 
       }),
     );
 
-    await page.route('**/api/backend/recommendations/questions', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          topicCode: 'SELF_CARE',
-          questions: ['Khoảnh khắc nào hôm nay giúp bạn thấy dễ thở hơn?'],
-          message: null,
-        }),
-      }),
-    );
-
     await page.goto('/insight');
     await page.getByRole('button', { name: /Nhịp sống & Thói quen|Evidence/i }).click();
 

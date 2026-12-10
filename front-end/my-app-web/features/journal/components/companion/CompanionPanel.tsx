@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { HeartHandshake, X } from 'lucide-react';
 import type { UseCompanionConversationReturn } from '../../hooks/useCompanionConversation';
+import type { CompanionToolsOnlyReason } from '../../types/companion.types';
 import { CompanionMessageList } from './CompanionMessageList';
 import { CompanionConsentCard } from './CompanionConsentCard';
 import { CompanionClosingCard } from './CompanionClosingCard';
@@ -14,9 +15,10 @@ interface CompanionPanelProps {
   conversation: UseCompanionConversationReturn;
 }
 
-const TOOLS_ONLY_NOTICE: Record<'DECLINED' | 'UNAVAILABLE', string> = {
+const TOOLS_ONLY_NOTICE: Record<CompanionToolsOnlyReason, string> = {
   DECLINED: 'Bạn đã chọn để sau. Khi sẵn sàng, bấm "Đồng ý" ở trên để trò chuyện tiếp.',
   UNAVAILABLE: 'Trợ lý đang tạm nghỉ. Bạn vẫn có thể dùng các công cụ dịu phía trên trang viết.',
+  DAILY_LIMIT: 'Đã hết lượt gợi ý hôm nay. Bạn vẫn có thể viết tiếp và dùng các công cụ dịu phía trên trang viết.',
 };
 
 /**
