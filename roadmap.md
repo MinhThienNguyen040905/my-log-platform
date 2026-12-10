@@ -121,7 +121,7 @@ GĐ3 Phân tích AI bất đồng bộ
 **Spec:** [11-knowledge](spec/11-knowledge.md), [14-admin](spec/14-admin/README.md).
 
 - **Đã có:** quy trình biên tập/duyệt kiến thức, worker embedding và semantic retrieval pgvector có fallback catalog, generation câu hỏi bằng Gemini, RBAC quản trị theo `adminPermissions`, feedback và metadata audit. API xem audit và API/UI duyệt safety chưa có.
-- **Còn mở:** eval retrieval bằng bộ câu hỏi chọn sẵn; đánh giá grounding và an toàn đầu ra; duyệt provider embedding/generation; các knowledge card trong `recommend-model/` vẫn đang chờ duyệt.
+- **Còn mở:** eval retrieval bằng bộ câu hỏi chọn sẵn; duyệt provider embedding; 19 bài nháp `tp-v1` trong `knowledge-content/` vẫn đang chờ duyệt. API sinh câu hỏi bằng Gemini và thư mục `recommend-model/` đã gỡ ngày 2026-12-10.
 
 ### GĐ7 — Quyền đối với dữ liệu (M7) 🟡
 

@@ -51,11 +51,22 @@ public final class LlmInsightNarrator implements InsightNarrator {
                     "items", Map.of(
                             "type", "object",
                             "additionalProperties", false,
-                            "properties", Map.of(
+                            "properties", ordered(
                                     "key", Map.of("type", "string"),
                                     "narrative", Map.of("type", "string")),
                             "required", List.of("key", "narrative")))),
             "required", List.of("items"));
+
+    /**
+     * Schema properties in a fixed order. {@code Map.of} iterates in a per-JVM random order; providers that
+     * decode with a grammar (e.g. Cloudflare Workers AI) can then emit fields out of order and pad with
+     * whitespace until the token limit, so the response ends with finish_reason "length".
+     */
+    private static Map<String, Object> ordered(Object... keyValues) {
+        Map<String, Object> map = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < keyValues.length; i += 2) map.put((String) keyValues[i], keyValues[i + 1]);
+        return java.util.Collections.unmodifiableMap(map);
+    }
 
     @FunctionalInterface
     public interface HttpTransport {
@@ -85,7 +96,7 @@ public final class LlmInsightNarrator implements InsightNarrator {
                 && ("localhost".equalsIgnoreCase(uri.getHost()) || "127.0.0.1".equals(uri.getHost()));
         if (!("https".equalsIgnoreCase(uri.getScheme()) || localHttp) || uri.getHost() == null
                 || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null
-                || model == null || !model.matches("[A-Za-z0-9._:-]{1,120}")
+                || model == null || !model.matches("[A-Za-z0-9@/._:-]{1,120}")
                 || apiKey == null || apiKey.isBlank() || timeoutMs < 500 || timeoutMs > 30000
                 || mapper == null || transport == null
                 || inputUsdPerMillion == null || inputUsdPerMillion.signum() < 0

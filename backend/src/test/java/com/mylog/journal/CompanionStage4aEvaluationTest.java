@@ -188,6 +188,9 @@ class CompanionStage4aEvaluationTest {
 
         // The request offers only the two calming codes and the four reviewed templates.
         var schema = mapper.readTree(lastRequestBody.get()).at("/response_format/json_schema/schema/properties");
+        var fieldOrder = new java.util.ArrayList<String>();
+        schema.propertyNames().forEach(fieldOrder::add);
+        assertEquals(List.of("reply", "questions", "suggestedTitle", "actions", "habitTemplate"), fieldOrder);
         assertEquals(List.of("BREATHING_2MIN", "AMBIENT"),
                 mapper.convertValue(schema.at("/actions/items/enum"), List.class));
         assertEquals(List.of("EVENING_BREATHING", "CALM_AUDIO_PAUSE", "GENTLE_WALK", "SLEEP_BEFORE_23H"),
@@ -212,6 +215,41 @@ class CompanionStage4aEvaluationTest {
         var veryBad = responder.respond(freeText("Mình mệt lắm", "very_bad"));
         assertEquals(List.of(CompanionActionCode.BREATHING_2MIN), veryBad.immediateActions());
         assertNull(veryBad.requestedHabitTemplate());
+    }
+
+    @Test
+    void validatorRejectsMalformedQuestionsSeenInProviderEvaluation() {
+        assertDoesNotThrow(() -> CompanionOutputValidator.validate("Mình nghe bạn.",
+                List.of("Điều gì khiến bạn thấy kiệt sức nhất?", "  Bạn muốn ghi lại khoảnh khắc nào?  "),
+                null, "Nội dung"));
+        // Bare punctuation, a leading comma, no question mark, too short.
+        for (String bad : List.of(",", ", điều gì khiến bạn cảm thấy kiệt sức nhất?",
+                "Bạn có muốn chia sẻ thêm về điều đó", "Gì?")) {
+            assertThrows(CompanionOutputValidator.InvalidCompanionOutputException.class,
+                    () -> CompanionOutputValidator.validate("Mình nghe bạn.", List.of(bad), null, "Nội dung"), bad);
+        }
+    }
+
+    @Test
+    void blankTitleFallsBackToTemplateTitleInsteadOfRejectingTheReply() throws Exception {
+        AtomicReference<String> cannedModelJson = new AtomicReference<>();
+        LlmCompanionResponder responder = new LlmCompanionResponder(
+                "https://api.cloudflare.com/client/v4/accounts/synthetic/ai/v1/chat/completions",
+                "@cf/aisingapore/gemma-sea-lion-v4-27b-it", "synthetic-test-key", 2000, mapper,
+                (uri, key, timeout, jsonBody) -> new LlmCompanionResponder.HttpTransport.Response(200,
+                        mapper.writeValueAsString(Map.of("choices", List.of(Map.of("finish_reason", "stop",
+                                "message", Map.of("content", cannedModelJson.get())))))),
+                templateFallback, text -> new SafetyDecision(RiskLevel.NORMAL, "ALLOW", "safe", null, null, "v1", null, null),
+                true);
+        CompanionTurnCommand turn = freeText("Hôm nay hơi mệt", "sad");
+        String templateTitle = templateFallback.respond(turn).suggestedTitle();
+
+        cannedModelJson.set(modelJson("Mình nghe bạn nhé.", List.of("Điều gì làm bạn mệt nhất hôm nay?"),
+                "   ", List.of(), null));
+        var reply = responder.respond(turn);
+        assertEquals("GENERATED", reply.source());
+        assertEquals(templateTitle, reply.suggestedTitle());
+        assertEquals(0, responder.validatorRejections());
     }
 
     @Test

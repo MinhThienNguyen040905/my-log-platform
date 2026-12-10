@@ -9,6 +9,9 @@ public final class AnalysisOutputValidator {
     private static final Set<String> EMOTIONS = Set.of("JOY", "SADNESS", "ANGER", "FEAR", "CALM", "HOPE", "ANXIETY");
     private static final Set<String> TOPICS = Set.of("WORK", "RELATIONSHIPS", "HEALTH", "SLEEP", "SELF_CARE", "OTHER");
 
+    /** Provider model id; '@' and '/' allow Cloudflare Workers AI names such as {@code @cf/author/model}. */
+    public static final String MODEL_ID = "[A-Za-z0-9@/._:-]{1,120}";
+
     private AnalysisOutputValidator() {}
 
     public static void validate(JournalAnalyzer.Result output) {
@@ -19,7 +22,7 @@ public final class AnalysisOutputValidator {
                 || output.inputTokens() < 0 || output.outputTokens() < 0
                 || output.estimatedCostUsd() == null || output.estimatedCostUsd().signum() < 0
                 || output.provider() == null || !output.provider().matches("[A-Za-z0-9._:-]{1,40}")
-                || output.model() == null || !output.model().matches("[A-Za-z0-9._:-]{1,120}")
+                || output.model() == null || !output.model().matches(MODEL_ID)
                 || output.promptVersion() == null || !output.promptVersion().matches("[A-Za-z0-9._:-]{1,40}"))
             throw new InvalidAnalysisOutputException();
         checkCodes(output.emotions(), EMOTIONS);

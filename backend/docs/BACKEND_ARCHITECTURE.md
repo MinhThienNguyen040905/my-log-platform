@@ -709,7 +709,7 @@ môi trường, safety policy, output eval và điều kiện dữ liệu/provid
 `MODERATE/CONSTRAIN` hiện bị chặn khỏi reflection thông thường cho tới khi có luồng riêng.
 `EmbeddingProvider` có Gemini adapter cho document/query embedding, mặc định tắt và cần cờ duyệt dữ liệu. `KnowledgeEmbeddingWorker` đã backfill chunk được duyệt theo model signature; `ApprovedKnowledgeRetriever` đã gọi vector search và fallback catalog khi không có match hoặc provider lỗi. Có code không đồng nghĩa đã duyệt provider hoặc corpus online.
 M6 đã có `KnowledgeRetriever` chỉ đọc chunk của version `APPROVED`, đúng locale và còn hiệu lực;
-`GET /recommendations` trả excerpt kèm citation; `POST /recommendations/questions` gọi `GeminiReflectiveQuestionGenerator` với topic và excerpt, key generation riêng và cờ duyệt RAG embedding. Luồng này không gửi journal text; chưa có bằng chứng eval đầy đủ grounding/safety. Không áp cổng journal analysis cho RAG chỉ dựa trên sơ đồ mục tiêu.
+`GET /recommendations` trả excerpt kèm citation. `POST /recommendations/questions` (`GeminiReflectiveQuestionGenerator`) đã gỡ ngày 2026-12-10; câu hỏi gợi mở do companion sinh. Không áp cổng journal analysis cho RAG chỉ dựa trên sơ đồ mục tiêu.
 Không đưa journal text vào retrieval request.
 
 ### 12.2 Structured output/provenance

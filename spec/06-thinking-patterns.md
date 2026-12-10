@@ -48,6 +48,7 @@ Chưa có UC trong catalog. Đề xuất bổ sung UC mới khi tính năng đư
   - thẻ không còn đủ điều kiện bị thay thế (`SUPERSEDED`), trừ khi đang có kế hoạch.
 - **Nếu trong 30 ngày có bài `HIGH`/`CRITICAL`:** mọi thẻ đang hiện bị thay thế và không hiện thẻ nào.
 - **Câu chữ thẻ** lấy từ template (`ThinkingPatternTexts.java`), không do AI viết. Nếu có bài kiến thức `TP_<CODE>` (tiếng Việt) đã duyệt thì thẻ gắn `knowledgeVersionId` và `contentReviewed = true`.
+- **Kế hoạch (chưa triển khai, 2026-12-10):** mã của thẻ đang hiện, ưu tiên thẻ `CONFIRMED`, được companion dùng để chọn bài `TP_<CODE>` đưa vào prompt. Thẻ `HIDDEN` hoặc `NOT_REALLY` không được dùng. Xem [10-companion](10-companion.md) mục 3a.
 - **Extractor** (`mylog.patterns.extractor`): `none` (mặc định), `fake` (luật từ khóa, chỉ profile `local`/`test`), `openai` (chỉ profile `local`, cấu hình riêng `mylog.patterns.ai.*`, không dùng chung phê duyệt của phân tích nhật ký).
 - Tắt consent `THINKING_PATTERNS` → `GET /patterns` trả rỗng ngay.
 - Quota: `patterns:refresh` 20 lần/giờ/user.

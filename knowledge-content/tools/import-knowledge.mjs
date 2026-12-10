@@ -4,11 +4,11 @@
  * goes through the normal review workflow: create DRAFT -> submit (chunk, IN_REVIEW) -> a different account
  * with knowledge:review approves it in the admin screen. This script never approves.
  *
- *   node recommend-model/tools/import-knowledge.mjs                      # dry run: validate + show chunks
- *   node recommend-model/tools/import-knowledge.mjs --apply              # create/revise + submit
- *   node recommend-model/tools/import-knowledge.mjs --archive-legacy legacy.csv --apply
+ *   node knowledge-content/tools/import-knowledge.mjs                      # dry run: validate + show chunks
+ *   node knowledge-content/tools/import-knowledge.mjs --apply              # create/revise + submit
+ *   node knowledge-content/tools/import-knowledge.mjs --archive-legacy legacy.csv --apply
  *
- * Options: --dir <folder> (repeatable; default knowledge/tp-v1 and knowledge/extra),
+ * Options: --dir <folder> (repeatable; default knowledge-content/tp-v1 and knowledge-content/extra),
  *          --env <file> (default backend/.env), --api <url> (default MYLOG_API_URL or http://localhost:8080).
  * Credentials (env file or process env): MYLOG_KNOWLEDGE_EDITOR_EMAIL / _PASSWORD for import,
  * MYLOG_KNOWLEDGE_APPROVER_EMAIL / _PASSWORD for --archive-legacy. Nothing secret is printed.
@@ -41,7 +41,7 @@ if (args['archive-legacy']) {
 // ---- import --------------------------------------------------------------------------------------
 
 async function importArticles() {
-  const dirs = (args.dir ?? ['recommend-model/knowledge/tp-v1', 'recommend-model/knowledge/extra'])
+  const dirs = (args.dir ?? ['knowledge-content/tp-v1', 'knowledge-content/extra'])
     .map((d) => resolve(ROOT, d)).filter(existsSync);
   const articles = dirs.flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.md') && f !== 'README.md')
     .map((f) => parseArticle(join(d, f))));

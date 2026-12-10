@@ -4,21 +4,21 @@
 
 > **Trạng thái spec:** điền từ code ngày 2026-11-20, **chờ xác nhận**.
 
-Biên tập, duyệt và phát hành nội dung hỗ trợ; truy xuất đoạn trích có trích nguồn (RAG); sinh câu hỏi gợi mở từ nội dung đã duyệt.
+Biên tập, duyệt và phát hành nội dung hỗ trợ; truy xuất đoạn trích có trích nguồn (RAG). Câu hỏi gợi mở do companion sinh ([10-companion](10-companion.md)), không còn API sinh câu hỏi riêng trong module này.
 
 - **Module backend:** `com.mylog.knowledge`
 - **API gốc:** `/api/v1/admin/knowledge-items`, `/api/v1/recommendations`
 - **Web:** [`features/knowledge`](../front-end/my-app-web/features/knowledge) (`AdminKnowledgePanel.tsx`), trang `app/(app)/admin`
 - **Mobile:** —
 - **Migration:** `V11`, `V13`, `V18` (trong [`db/migration`](../backend/src/main/resources/db/migration))
-- **Tài liệu bổ trợ:** [`KNOWLEDGE_M6_API.md`](../backend/docs/KNOWLEDGE_M6_API.md), [`recommend-model/README.md`](../recommend-model/README.md)
+- **Tài liệu bổ trợ:** [`KNOWLEDGE_M6_API.md`](../backend/docs/KNOWLEDGE_M6_API.md), [`knowledge-content/README.md`](../knowledge-content/README.md)
 
 ## 1. Mục tiêu và phạm vi
 
 Mọi nội dung hỗ trợ người dùng thấy phải do con người viết và duyệt, có nguồn rõ ràng. AI chỉ được dùng nội dung đã duyệt.
 
-- **Trong phạm vi:** quy trình nháp → duyệt → phát hành → lưu trữ có phiên bản; chia đoạn và embedding; truy xuất theo chủ đề; câu hỏi gợi mở.
-- **Ngoài phạm vi:** nguồn hỗ trợ khẩn cấp (thuộc [08-safety](08-safety/README.md)); công cụ chuẩn bị nội dung trong `recommend-model/` (chỉ là công cụ biên tập, không phải nguồn production).
+- **Trong phạm vi:** quy trình nháp → duyệt → phát hành → lưu trữ có phiên bản; chia đoạn và embedding; truy xuất theo chủ đề.
+- **Ngoài phạm vi:** nguồn hỗ trợ khẩn cấp (thuộc [08-safety](08-safety/README.md)); bài nháp và script nhập trong `knowledge-content/` (chỉ là công cụ biên tập; nội dung chỉ thành nguồn production sau khi được duyệt qua API).
 
 ## 2. Use case
 
@@ -73,7 +73,11 @@ Xem mục 4 bên dưới.
 - [x] Quy trình duyệt, truy xuất có trích nguồn, ma trận quyền quản trị (`M6IntegrationTest`).
 - [x] Cấu hình embedding đòi credentials, phê duyệt và số chiều hỗ trợ (`EmbeddingPropertiesTest`); provider Gemini chuẩn hóa vector, từ chối endpoint không TLS (`GeminiEmbeddingProviderTest`); vector hợp lệ (`JpaKnowledgeEmbeddingStoreTest`).
 - [ ] Eval truy xuất bằng bộ câu hỏi chọn sẵn.
-- [ ] Đánh giá grounding và an toàn đầu ra của câu hỏi gợi mở.
+
+### Nơi dùng kiến thức đã duyệt
+
+- Thẻ kiểu suy nghĩ đọc bài `TP_<CODE>` ([06-thinking-patterns](06-thinking-patterns.md)).
+- **Kế hoạch (chưa triển khai, 2026-12-10):** companion đưa bài `TP_<CODE>` của thẻ đang hiện vào prompt để định hướng câu hỏi gợi mở, chọn theo mã, **không dùng vector search** ([10-companion](10-companion.md) mục 3a). `POST /recommendations/questions` (sinh câu hỏi bằng Gemini chỉ từ chủ đề) đã được gỡ ngày 2026-12-10 vì trùng với hướng này.
 
 ## 3. Business rule và phân quyền chung
 
@@ -83,12 +87,8 @@ Xem mục 4 bên dưới.
 
 - Chỉ phiên bản `APPROVED` đang trong thời gian hiệu lực, đúng `topicCode` và `locale`; tối đa 10 đoạn (API gợi ý dùng 3).
 - Nếu bật embedding: tìm theo vector với truy vấn "recommendations for topic <topicCode>"; không có kết quả hoặc lỗi → **dự phòng** đọc thẳng từ danh mục đã duyệt.
-- `locale` lấy từ hồ sơ người dùng (riêng chủ đề `RECOMMEND_MODEL_DOCS` đổi `vi` thành `vi-VN`).
-
-**Câu hỏi gợi mở** (`GeminiReflectiveQuestionGenerator`)
-
-- Chỉ chạy khi `mylog.rag.embedding.provider=gemini`, có API key và cờ `provider-data-approved`; nếu không, không có bộ sinh và API trả `503`.
-- Đầu vào chỉ là đoạn trích đã duyệt (không có nhật ký người dùng); tối đa 3 câu, đầu ra phải đúng định dạng đánh số, ≤ 2.048 ký tự.
+- `locale` lấy từ hồ sơ người dùng. Chủ đề cũ `RECOMMEND_MODEL_DOCS` (locale `vi-VN`) không còn được đổi locale riêng từ 2026-12-10, nên không còn truy xuất được với hồ sơ `vi`; corpus này chờ archive.
+- `GET /recommendations` chưa có màn hình nào dùng; giữ lại vì chỉ đọc nội dung đã duyệt, không gọi AI (dự kiến cho thẻ "Đọc thêm" hoặc nguồn theo chủ đề ở [10-companion](10-companion.md) câu hỏi mở 5).
 
 ## 4. API contract
 
@@ -103,7 +103,6 @@ Xem mục 4 bên dưới.
 | POST | `.../versions/{version}:reject` | `knowledge:review` | `reasonCode` | `200` | 400, 403, 409 |
 | POST | `.../versions/{version}:archive` | `knowledge:review` | `reasonCode` | `200` | 400, 403 |
 | GET | `/recommendations` | đăng nhập | `topicCode` | `200 {topicCode, excerpts: [{text, citation: {itemId, versionId, version, chunkId, sourceName, sourceUrl}}]}` | 400 |
-| POST | `/recommendations/questions` | đăng nhập | `topicCode` | `200 {topicCode, questions[], message}` | 400, 503 |
 
 **Version:** `{itemId, versionId, version, slug, topicCode, locale, title, content, status, checksum, chunkStrategyVersion, effectiveFrom, effectiveTo}`. Đường dẫn tính từ `/api/v1`.
 
@@ -115,30 +114,30 @@ Xem mục 4 bên dưới.
 | `knowledge_versions` | Phiên bản: tiêu đề, nội dung, checksum, trạng thái, người tạo/duyệt, hiệu lực | V11, V13 |
 | `knowledge_chunks` | Đoạn đã chia của phiên bản | V11 |
 | `knowledge_embeddings` | Vector (pgvector) theo model/phiên bản/số chiều | V11, V18 |
-| `journal_prompts` | Câu gợi ý viết (`DRAFT`/`PUBLISHED`/`ARCHIVED`) | V11 |
+| `journal_prompts` | Câu gợi ý viết (`DRAFT`/`PUBLISHED`/`ARCHIVED`). **Không có code dùng**; entity JPA đã gỡ 2026-12-10, bảng giữ lại (có thể dùng cho câu hỏi mẫu theo chủ đề; drop cần migration mới) | V11 |
 
 V13 cho phép xóa tác giả khỏi phiên bản khi tài khoản bị xóa (giữ nội dung).
 
 ## 6. Safety, quyền riêng tư và consent
 
-- Nội dung kiến thức không chứa dữ liệu người dùng; gửi đoạn trích đã duyệt tới Gemini không làm lộ nhật ký.
-- Câu hỏi gợi mở do AI sinh **chưa qua sàng lọc an toàn đầu ra** và không được thay thế phản hồi safety.
+- Nội dung kiến thức không chứa dữ liệu người dùng; gửi đoạn đã duyệt tới provider embedding không làm lộ nhật ký.
+- Khi companion dùng bài kiến thức (mục 3a của [10-companion](10-companion.md)), đầu ra vẫn qua validator và sàng lọc an toàn của companion.
 
 ## 7. Trạng thái triển khai
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
 | Backend | đã kiểm chứng | `M6IntegrationTest` và các test embedding |
-| Web | đang làm | Có panel quản trị; API gợi ý có client nhưng chưa có màn hình người dùng |
+| Web | đang làm | Có panel quản trị; `getRecommendations` có client nhưng chưa có màn hình người dùng |
 | Mobile | chưa làm | |
-| Nội dung | chưa có | 42 card trong `recommend-model/` và bộ `tp-v1` đều đang chờ duyệt |
+| Nội dung | chưa có | 19 bài nháp `tp-v1` trong `knowledge-content/` đang chờ duyệt. 42 card nghiên cứu cũ và 3 PDF của `recommend-model/` đã gỡ khỏi repo ngày 2026-12-10 (còn trong lịch sử git); danh sách nguồn giữ ở `knowledge-content/reference/legacy-source-registry.json` |
 
-Đối chiếu source 2026-12-06: có `KnowledgeEmbeddingWorker`, semantic retrieval/fallback catalog trong `ApprovedKnowledgeRetriever` và Gemini generation; không còn là phần “chưa nối”. Không gọi API hoặc truy vấn DB online trong đợt này nên dòng Nội dung ở trên là ghi nhận từ tài liệu, chưa được xác nhận lại. `EmbedAllDocsToPgvector.java` cũ vẫn có đường tự đặt `APPROVED`, khác quy trình người viết/người duyệt riêng trong spec này; chưa có quyết định để dùng lại đường nhập cũ, không tự sửa yêu cầu duyệt cho khớp importer.
+Đối chiếu source 2026-12-06: có `KnowledgeEmbeddingWorker`, semantic retrieval/fallback catalog trong `ApprovedKnowledgeRetriever`; không còn là phần “chưa nối”. Gemini generation đã gỡ ngày 2026-12-10. Không gọi API hoặc truy vấn DB online trong đợt này nên dòng Nội dung ở trên là ghi nhận từ tài liệu, chưa được xác nhận lại. Importer cũ `EmbedAllDocsToPgvector.java` (tự đặt `APPROVED`, trái quy trình người viết/người duyệt riêng) đã gỡ ngày 2026-12-10.
 
 ## 8. Câu hỏi mở
 
-1. `journal_prompts` có trong schema nhưng không có code nào dùng. Giữ hay bỏ?
-2. Câu hỏi gợi mở RAG cần sàng lọc đầu ra trước khi hiển thị cho người dùng?
-3. Truy vấn vector luôn là "recommendations for topic X", không dựa vào ngữ cảnh người dùng, nên kết quả gần như cố định theo chủ đề. Đây có phải ý định?
-4. Chủ đề đặc biệt `RECOMMEND_MODEL_DOCS` (bộ cũ, sắp archive theo README của `recommend-model/`) còn được xử lý riêng trong `RecommendationService`. Gỡ khi archive?
-5. Ai sẽ dùng `recommend-model/tools/import-knowledge.mjs` để nhập nội dung, và quy trình duyệt nội dung chuyên môn (người có chuyên môn sức khỏe tinh thần) ra sao?
+1. ~~`journal_prompts` giữ hay bỏ?~~ Quyết định 2026-12-10: giữ bảng, gỡ entity không dùng.
+2. ~~Câu hỏi gợi mở RAG cần sàng lọc đầu ra?~~ API đó đã gỡ; câu hỏi chỉ còn do companion sinh, có sàng lọc đầu ra.
+3. Truy vấn vector luôn là "recommendations for topic X", không dựa vào ngữ cảnh người dùng, nên kết quả gần như cố định theo chủ đề. Hướng đã chọn cho câu hỏi gợi mở (2026-12-10) là chọn bài theo mã, không qua vector; còn giữ embedding và pgvector cho việc gì khác không? Quyết định 2026-12-10: giữ code embedding ở trạng thái tắt, dành cho khi kho kiến thức lên hàng trăm bài ([10-companion](10-companion.md) mục 3c).
+4. ~~Xử lý riêng `RECOMMEND_MODEL_DOCS` trong `RecommendationService`~~: đã gỡ 2026-12-10. Corpus cũ trong database vẫn cần archive bằng `knowledge-content/tools/import-knowledge.mjs --archive-legacy`.
+5. Ai sẽ dùng `knowledge-content/tools/import-knowledge.mjs` để nhập nội dung, và quy trình duyệt nội dung chuyên môn (người có chuyên môn sức khỏe tinh thần) ra sao?

@@ -33,6 +33,7 @@ Người dùng đang viết nhật ký.
    - tính năng tắt → `UNAVAILABLE`;
    - thiếu consent → `CONSENT_REQUIRED`;
    - sàng lọc an toàn trên **cả cửa sổ hội thoại** (bản nháp và các lượt trước của người dùng): nguy cơ cao → `SAFETY_FLOW`; cần hạn chế → `BLOCKED` kèm câu trả lời trung tính; lỗi → `UNAVAILABLE`;
+   - được phép nhưng đã hết lượt gợi ý AI hôm nay (trần mỗi người hoặc hạn mức chung của provider, [10-companion](../10-companion.md) mục 3b) → `DAILY_LIMIT` kèm câu báo hết lượt;
    - được phép → `REPLY` với câu trả lời, câu hỏi gợi mở, tiêu đề gợi ý, hành động tức thì (công cụ bình tĩnh), chips.
 
 ## 4. Luồng phụ và ngoại lệ
@@ -46,8 +47,7 @@ Người dùng đang viết nhật ký.
 
 - `text` ≤ 4.000 ký tự, `message` ≤ 300, `history` ≤ 8 lượt, `completedTool` ≤ 32.
 - Gọi chỉ với `text` (không `intent`) là contract cũ, vẫn được hỗ trợ và tính là `FREE_TEXT`.
-- `habitSuggestion` có thể có giá trị (gợi ý tạo thói quen từ mẫu hoặc ghi nhận thói quen đã có); quy tắc ở [10-companion](../10-companion.md). Javadoc của `WritingSuggestionResponse` ghi "luôn null" là đã cũ.
-
+- `habitSuggestion` có thể có giá trị (gợi ý tạo thói quen từ mẫu hoặc ghi nhận thói quen đã có); quy tắc ở [10-companion](../10-companion.md).
 ## 6. API liên quan
 
 | Method | Path | Request | Response | Lỗi |
@@ -63,6 +63,7 @@ Người dùng đang viết nhật ký.
   - `CONSENT_REQUIRED` → thẻ giải thích cần quyền "Xử lý bằng AI" (`AI_PROCESSING`), dẫn tới cài đặt trên web; **mobile không tự cấp consent** (khác web có nút "Đồng ý");
   - `SAFETY_FLOW` → không hiện trả lời, xóa hội thoại, mở màn hỗ trợ an toàn có sẵn của mobile;
   - `BLOCKED` → hiện câu trung tính backend trả về;
+  - `DAILY_LIMIT` → hiện câu báo hết lượt backend trả về như tin nhắn của trợ lý, rồi khóa ô nhắn và chips (lời nhắc "đã hết lượt gợi ý hôm nay"), chỉ còn công cụ dịu; web và mobile giống nhau;
   - `REPLY` → câu trả lời; câu hỏi gợi mở (chạm để chèn vào bài); tiêu đề gợi ý (chạm để dùng); chips (`EXIT` đóng panel); hành động tức thì; thẻ gợi ý thói quen ("Ghi nhận hôm nay" hoặc "Thêm thói quen" vào mục tiêu cùng nhóm, tạo mục tiêu mới nếu chưa có — qua API [09-selfcare](../09-selfcare/README.md)); "Tạm biệt trợ lý" gửi `CLOSING`; khi kết thúc có thể chèn các câu hỏi chưa chèn.
   - Gợi ý tiêu đề tĩnh (`/companion/title-suggestions`) hiện ở đầu panel, không cần consent.
   - Mã tâm trạng gửi cho companion đổi `very-bad` → `very_bad` (backend companion dùng gạch dưới); tâm trạng rất tệ thì không hiện gợi ý thói quen.
@@ -78,6 +79,7 @@ Người dùng đang viết nhật ký.
 - [x] Cửa sổ sàng lọc gồm cả các lượt trước (`WritingSuggestionServiceTest`).
 - [x] Cần đăng nhập và input hợp lệ; gợi ý tiêu đề tĩnh theo tâm trạng (`JournalCheckinIntegrationTest`).
 - [x] Web: `journal-editor-companion.spec.ts`.
+- [x] Hết lượt AI trong ngày → `DAILY_LIMIT`, không gọi provider; sàng lọc an toàn vẫn chạy trước (`WritingSuggestionServiceTest`, `CompanionDailyLimitTest`).
 
 ## 9. Trạng thái triển khai
 

@@ -1,15 +1,20 @@
-# Kho kiến thức mylog (bản làm lại)
+# Kho kiến thức mylog
 
-Thư mục này là nguồn nội dung cho kho kiến thức RAG từ tháng 11/2026, thay cho corpus cũ `RECOMMEND_MODEL_DOCS` (3 PDF + card JSON trong `../docs`, nhập bằng `../tools/EmbedAllDocsToPgvector.java`). Corpus cũ được **archive**, không xóa. **Không chạy lại `EmbedAllDocsToPgvector`**: importer đó tự đặt nội dung thành `APPROVED`, còn kho mới bắt buộc qua bước duyệt của người.
+Bài nháp và công cụ nhập cho kho kiến thức đã duyệt ([spec 11-knowledge](../spec/11-knowledge.md)). Nội dung ở đây **chưa phải nguồn production**: chỉ thành nguồn khi được nhập qua admin API và được người duyệt approve.
 
-Kế hoạch tính năng dùng kho này: [`backend/docs/THINKING_PATTERN_RECOGNITION_PLAN.md`](../../backend/docs/THINKING_PATTERN_RECOGNITION_PLAN.md).
+Nơi dùng: thẻ kiểu suy nghĩ ([spec 06](../spec/06-thinking-patterns.md)) và, theo kế hoạch, prompt của companion ([spec 10](../spec/10-companion.md) mục 3a). Kế hoạch gốc: [`backend/docs/THINKING_PATTERN_RECOGNITION_PLAN.md`](../backend/docs/THINKING_PATTERN_RECOGNITION_PLAN.md).
+
+> **Lịch sử (2026-12-10):** thư mục `recommend-model/` (demo Python, 42 card nghiên cứu, 3 PDF, importer `EmbedAllDocsToPgvector.java` tự đặt `APPROVED`) đã được gỡ; phần còn dùng được chuyển sang đây. Xem lại nội dung cũ bằng lịch sử git. Corpus cũ `RECOMMEND_MODEL_DOCS` trong database vẫn cần archive (mục 5 bên dưới).
 
 ## Cấu trúc
 
 | Thư mục | Nội dung |
 |---|---|
 | `tp-v1/` | 19 bài nháp, mỗi bài một kiểu suy nghĩ/thói quen trong danh mục `tp-v1`, `topicCode = TP_<MÃ>` |
-| `extra/` | Bài bổ sung từ tài liệu bạn cung cấp, viết lại theo cùng khuôn |
+| `extra/` | (tạo khi cần) bài bổ sung từ tài liệu bạn cung cấp, viết lại theo cùng khuôn |
+| `tools/import-knowledge.mjs` | Kiểm tra, nhập, gửi duyệt và archive corpus cũ qua admin API |
+| `eval/` | Năm tình huống giả định và hướng dẫn giọng văn của demo cũ; dùng làm dữ liệu mẫu cho eval câu hỏi tự vấn, không phải prompt production |
+| `reference/legacy-source-registry.json` | Danh sách nguồn của bộ card nghiên cứu cũ (link và trạng thái quyền), giữ để tra cứu |
 
 Mỗi file là markdown có front matter:
 
@@ -44,7 +49,7 @@ Chạy từ thư mục gốc repository.
 
 ### 1. Chuẩn bị hai tài khoản
 
-Backend yêu cầu **người tạo và người duyệt là hai tài khoản khác nhau** ([KNOWLEDGE_M6_API.md](../../backend/docs/KNOWLEDGE_M6_API.md)):
+Backend yêu cầu **người tạo và người duyệt là hai tài khoản khác nhau** ([KNOWLEDGE_M6_API.md](../backend/docs/KNOWLEDGE_M6_API.md)):
 
 - Tài khoản biên tập có role `CONTENT_EDITOR` (quyền `knowledge:write`).
 - Tài khoản duyệt có role `CONTENT_APPROVER` (quyền `knowledge:review`), lý tưởng là người có chuyên môn tâm lý.
@@ -61,7 +66,7 @@ MYLOG_KNOWLEDGE_APPROVER_PASSWORD=
 ### 2. Kiểm tra (không gọi API)
 
 ```powershell
-node recommend-model/tools/import-knowledge.mjs
+node knowledge-content/tools/import-knowledge.mjs
 ```
 
 Script kiểm tra front matter, đủ 6 mục, slug trùng, độ dài đoạn, và đánh dấu bài có nguồn chưa xác minh.
@@ -71,7 +76,7 @@ Script kiểm tra front matter, đủ 6 mục, slug trùng, độ dài đoạn, 
 Backend phải đang chạy (`MYLOG_API_URL`, mặc định `http://localhost:8080`).
 
 ```powershell
-node recommend-model/tools/import-knowledge.mjs --apply
+node knowledge-content/tools/import-knowledge.mjs --apply
 ```
 
 Mỗi bài được tạo ở trạng thái `DRAFT` rồi submit sang `IN_REVIEW` (backend cắt đoạn lúc submit). Script lưu `slug → itemId/version/checksum` ở `scratch/knowledge-import/state.json` (gitignored):
@@ -100,8 +105,8 @@ ORDER BY v.item_id;
 Lưu file vào `scratch/` (gitignored), rồi:
 
 ```powershell
-node recommend-model/tools/import-knowledge.mjs --archive-legacy scratch/legacy-knowledge.csv          # xem trước
-node recommend-model/tools/import-knowledge.mjs --archive-legacy scratch/legacy-knowledge.csv --apply  # archive
+node knowledge-content/tools/import-knowledge.mjs --archive-legacy scratch/legacy-knowledge.csv          # xem trước
+node knowledge-content/tools/import-knowledge.mjs --archive-legacy scratch/legacy-knowledge.csv --apply  # archive
 ```
 
 Archive dùng tài khoản duyệt, `reasonCode = RETIRED`, có ghi audit. Nội dung và chunk cũ vẫn nằm trong database để giữ lịch sử trích dẫn nhưng không còn được truy xuất. Nên archive **sau khi** các bài mới đã được duyệt, để kho không bị trống giữa chừng.

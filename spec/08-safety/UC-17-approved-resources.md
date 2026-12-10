@@ -29,13 +29,12 @@ Người dùng (nguồn hỗ trợ: cả khách chưa đăng nhập; nội dung 
 
 1. Client gọi `GET /recommendations?topicCode=...` (cần đăng nhập).
 2. Backend lấy tối đa 3 đoạn trích từ phiên bản kiến thức `APPROVED`, còn hiệu lực, đúng chủ đề và ngôn ngữ của hồ sơ; mỗi đoạn có trích nguồn (item, phiên bản, chunk, tên nguồn, URL).
-3. Tùy chọn: `POST /recommendations/questions {topicCode}` sinh tối đa 3 câu hỏi gợi mở từ các đoạn đó. Chi tiết ở [11-knowledge](../11-knowledge.md).
 
 ## 4. Luồng phụ và ngoại lệ
 
 - `locale` hoặc `country` sai định dạng: `400`.
-- Không có nguồn/đoạn trích phù hợp: danh sách rỗng; câu hỏi gợi mở trả `message` "Chưa đủ thông tin để tạo câu hỏi phù hợp."
-- Bộ sinh câu hỏi lỗi: `503`.
+- Không có nguồn/đoạn trích phù hợp: danh sách rỗng.
+- API sinh câu hỏi `POST /recommendations/questions` đã gỡ ngày 2026-12-10; câu hỏi gợi mở do companion sinh ([10-companion](../10-companion.md)).
 
 ## 5. Business rule
 
@@ -48,7 +47,6 @@ Người dùng (nguồn hỗ trợ: cả khách chưa đăng nhập; nội dung 
 |---|---|---|---|---|
 | GET | `/api/v1/safety/resources` | `locale`, `country` | `200 [Resource]` | 400 |
 | GET | `/api/v1/recommendations` | `topicCode` | `200 {topicCode, excerpts: [{text, citation}]}` | 400, 401 |
-| POST | `/api/v1/recommendations/questions` | `{topicCode}` | `200 {topicCode, questions[], message}` | 400, 401, 503 |
 
 ## 7. Giao diện web và mobile
 

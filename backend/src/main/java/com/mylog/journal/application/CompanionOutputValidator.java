@@ -18,6 +18,11 @@ public final class CompanionOutputValidator {
     private static final int MAX_QUESTIONS = 3;
     private static final int MAX_TITLE_LENGTH = 160;
 
+    /**
+     * A question starts with a letter, ends with '?', and has at least 8 characters. Catches broken
+     * output seen in provider evaluation, such as a question that is only "," or starts with ", ".
+     */
+    private static final Pattern WELL_FORMED_QUESTION = Pattern.compile("\\p{L}.{6,}\\?", Pattern.DOTALL);
     private static final Pattern SENTENCE_SPLIT = Pattern.compile("[.!?…]+(?:\\s+|$)");
     private static final Pattern QUOTED_EXCERPT = Pattern.compile("[\"\u201C]([^\"\u201D]{6,160})[\"\u201D]");
     /**
@@ -54,7 +59,8 @@ public final class CompanionOutputValidator {
             throw new InvalidCompanionOutputException();
         }
         for (String q : questions) {
-            if (q == null || q.isBlank() || q.length() > MAX_QUESTION_LENGTH || hasControlChars(q)) {
+            if (q == null || q.isBlank() || q.length() > MAX_QUESTION_LENGTH || hasControlChars(q)
+                    || !WELL_FORMED_QUESTION.matcher(q.strip()).matches()) {
                 throw new InvalidCompanionOutputException();
             }
             checkForbiddenContent(q);

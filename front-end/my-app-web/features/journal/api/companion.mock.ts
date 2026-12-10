@@ -6,7 +6,7 @@
  * features/journal/api/companion.ts. Deleted once Bước 3 wires the real endpoint for good.
  *
  * QA trigger words (type as the chat message, not case sensitive) to reach every status without a
- * backend: "test an toàn" → SAFETY_FLOW, "test chặn" → BLOCKED, "test lỗi" → UNAVAILABLE. Anything
+ * backend: "test an toàn" → SAFETY_FLOW, "test chặn" → BLOCKED, "test lỗi" → UNAVAILABLE, "test hết lượt" → DAILY_LIMIT. Anything
  * else gets a REPLY. Consent starts withheld; granting it (via the UI) calls `grantMockConsent()`.
  */
 import type {
@@ -84,6 +84,19 @@ export async function mockCompanionTurn(request: CompanionTurnRequest): Promise<
     };
   }
   if (probe === 'test lỗi') return empty('UNAVAILABLE');
+  if (probe === 'test hết lượt') {
+    return {
+      status: 'DAILY_LIMIT',
+      reply: 'Hôm nay bạn đã dùng hết lượt gợi ý. Vui lòng chờ tới ngày hôm sau nhé. Bạn vẫn có thể viết tiếp và dùng các công cụ dịu.',
+      questions: [],
+      suggestedTitle: null,
+      immediateActions: [],
+      chips: [],
+      nextState: 'LISTENING',
+      source: 'TEMPLATE',
+      promptVersion: 'companion-daily-limit-v1',
+    };
+  }
 
   if (request.intent === 'TOOL_COMPLETED') {
     const mood = request.context.moodCode ?? 'neutral';

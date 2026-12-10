@@ -12,6 +12,7 @@ import type {
   CompanionHistoryTurn,
   CompanionMessage,
   CompanionPanelState,
+  CompanionToolsOnlyReason,
   CompanionTurnRequest,
   CompanionTurnResponse,
 } from '../types/companion.types';
@@ -61,7 +62,7 @@ export function useCompanionConversation(options: UseCompanionConversationOption
   const [inputValue, setInputValue] = useState('');
   const [closingRating, setClosingRating] = useState<number | null>(null);
   const [pendingMessage, setPendingMessage] = useState<string | null>(null);
-  const [toolsOnlyReason, setToolsOnlyReason] = useState<'DECLINED' | 'UNAVAILABLE' | null>(null);
+  const [toolsOnlyReason, setToolsOnlyReason] = useState<CompanionToolsOnlyReason | null>(null);
   const [habitSuggestion, setHabitSuggestion] = useState<CompanionHabitSuggestion | null>(null);
   const [insertedQuestions, setInsertedQuestions] = useState<ReadonlySet<string>>(new Set());
 
@@ -117,6 +118,16 @@ export function useCompanionConversation(options: UseCompanionConversationOption
           return;
         case 'UNAVAILABLE':
           handleUnavailable();
+          return;
+        case 'DAILY_LIMIT':
+          // Trợ lý tự báo hết lượt trong khung chat, rồi khóa ô nhắn tới ngày hôm sau (spec 10-companion mục 3b).
+          setMessages((prev) => [
+            ...prev,
+            { id: nextId('assistant'), role: 'assistant', text: response.reply ?? 'Hôm nay bạn đã dùng hết lượt gợi ý.' },
+          ]);
+          setChips([]);
+          setPanelState('TOOLS_ONLY');
+          setToolsOnlyReason('DAILY_LIMIT');
           return;
         case 'BLOCKED':
         case 'REPLY':
@@ -243,10 +254,12 @@ export function useCompanionConversation(options: UseCompanionConversationOption
   /** JournalEditor gọi khi một tool bấm từ TRONG chat (không phải từ menu Công cụ dịu) kết thúc tự nhiên. */
   const notifyToolCompleted = useCallback(
     (tool: 'BREATHING' | 'AMBIENT') => {
+      // Panel đang khóa (hết lượt/tạm nghỉ): không gửi lượt mới, nếu không câu trả lời template sẽ mở khóa ô nhắn.
+      if (panelState === 'TOOLS_ONLY') return;
       const code: CompanionActionCode = tool === 'BREATHING' ? 'BREATHING_2MIN' : 'AMBIENT';
       void runTurn('TOOL_COMPLETED', '', code);
     },
-    [runTurn],
+    [panelState, runTurn],
   );
 
   const grantConsent = useCallback(async () => {

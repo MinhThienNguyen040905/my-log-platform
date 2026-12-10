@@ -80,7 +80,15 @@ Người dùng đã lưu một bài nhật ký.
   - `emotions` (≤ 5, không trùng): `JOY`, `SADNESS`, `ANGER`, `FEAR`, `CALM`, `HOPE`, `ANXIETY`;
   - `topics` (≤ 5, không trùng): `WORK`, `RELATIONSHIPS`, `HEALTH`, `SLEEP`, `SELF_CARE`, `OTHER`;
   - `reflection`: không rỗng, ≤ 2.000 ký tự, không chứa "hotline", "đường dây nóng", "chẩn đoán", "diagnos", "tự tử", "suicide".
-- **Provider:** `fake` (chỉ dev) hoặc `openai`. Bật `openai` bắt buộc cả hai cờ `mylog.ai.provider-data-approved` và `mylog.ai.output-safety-approved` = `true`, nếu không ứng dụng không khởi động (`JournalAnalyzerConfiguration.java`).
+- **Provider:** `fake` (chỉ dev) hoặc `openai`. `openai` là adapter theo chuẩn OpenAI Chat Completions, gửi tới `mylog.ai.endpoint` nên dùng được mọi provider có endpoint tương thích. Bật `openai` bắt buộc cả hai cờ `mylog.ai.provider-data-approved` và `mylog.ai.output-safety-approved` = `true`, nếu không ứng dụng không khởi động (`JournalAnalyzerConfiguration.java`).
+- **Tên model** (`mylog.ai.model` và trường `model` provider trả về) khớp `[A-Za-z0-9@/._:-]{1,120}`, để nhận tên dạng `@cf/<tác giả>/<model>` của Cloudflare.
+- **Cấu hình `mylog.ai.*` dùng chung** cho phân tích nhật ký, companion ([10-companion](10-companion.md)) và narrative insight ([07-insights-reports](07-insights-reports/README.md)). Đổi provider là đổi cho cả ba; extractor kiểu suy nghĩ dùng cấu hình riêng `mylog.patterns.ai.*`.
+- **Provider được chọn (quyết định 2026-12-10):** Cloudflare Workers AI, model `@cf/aisingapore/gemma-sea-lion-v4-27b-it`, endpoint `https://api.cloudflare.com/client/v4/accounts/<account-id>/ai/v1/chat/completions`.
+  - Lý do: Cloudflare cam kết không dùng nội dung khách hàng của Workers AI để train, áp dụng cả gói Free; không train model riêng cho tính năng này.
+  - Eval trên 14 tình huống synthetic: qua validator 14/14, 1,8–3 giây mỗi lượt, khoảng 27 Neurons mỗi lượt companion. `llama-3.3-70b` bị loại vì trả tiếng Việt lẫn tiếng Anh; `qwen3.8-27b` viết tốt nhưng mất 7–88 giây và tốn khoảng 10 lần Neurons.
+  - Chỉ dùng model `@cf/...` của Workers AI. Model bên ngoài đi qua cùng endpoint (ví dụ `openai/...`) theo điều khoản của bên đó, không thuộc cam kết trên.
+  - Không gửi nội dung người dùng tới gói miễn phí của provider có dùng dữ liệu để train (ví dụ gói free của Gemini API).
+- **Hạn mức gói Free của Workers AI:** 10.000 Neurons/ngày cho cả tài khoản, reset 00:00 UTC (7:00 giờ Việt Nam). Hết hạn mức thì provider trả lỗi: phân tích coi là lỗi tạm thời và thử lại theo backoff; companion và narrative quay về template. Model chỉ có trên gói trả phí trả `403`, được coi là lỗi cấu hình, không thử lại.
 - Payload job và outbox chỉ chứa id và `contentVersion`, không có nội dung.
 - Mỗi lần gọi provider ghi chi phí ước tính và số token vào `ai_usage_records`.
 
@@ -139,7 +147,7 @@ Xem mục 6 của UC-13 ở trên.
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đã kiểm chứng | Các test ở mục 8. Mặc định tắt (`MYLOG_JOBS_ENABLED=false`, `MYLOG_AI_PROVIDER=none`) |
+| Backend | đã kiểm chứng | Các test ở mục 8. Mặc định tắt (`MYLOG_JOBS_ENABLED=false`, `MYLOG_AI_PROVIDER=none`). 2026-12-10: nhận tên model `@cf/...`; prompt `journal-structured-v2` liệt kê mã cảm xúc/chủ đề của mục 5 trong prompt và `enum` của schema (bản v1 để model tự đặt mã như `TIREDNESS` và viết phản chiếu tiếng Anh); các trường của schema gửi đi theo thứ tự cố định (thứ tự ngẫu nhiên của `Map.of` làm Cloudflare sinh khoảng trắng tới giới hạn 2.000 token). Kiểm chứng: `OpenAiJournalAnalyzerTest`, `AnalysisOutputValidatorTest`, và một lần gọi thật adapter qua Cloudflare với văn bản synthetic (3,2 giây). Chưa chạy job phân tích đầy đủ (worker + database) qua Cloudflare |
 | Web | đã kiểm chứng | `entry-analysis.spec.ts` (một phần dùng phản hồi giả lập) |
 | Mobile | xong | Source `src/features/journal/analysis.ts` có polling 2/4/8/16/30/30/30 giây, dừng khi trạng thái cuối, hết khoảng 2 phút hoặc rời màn hình (đối chiếu 2026-12-06). Chưa chạy lại kiểm thử runtime trong đợt cập nhật tài liệu |
 
@@ -147,4 +155,5 @@ Xem mục 6 của UC-13 ở trên.
 
 1. Phản chiếu do AI viết chỉ được kiểm tra bằng danh sách từ cấm, **chưa** qua bộ sàng lọc an toàn đầu ra như narrative của insight (`NarrativeRewriter`). Có bắt buộc sàng lọc đầu ra trước khi bật provider thật?
 2. Khi `provider=none` nhưng job bật, mọi bài sẽ thất bại sau 5 lần thử và hiện "thất bại" cho người dùng. Có nên coi là "chưa bật" (`NOT_REQUESTED`) thay vì lỗi?
-3. Ai duyệt provider (retention, không dùng để train, vùng dữ liệu, xác minh xóa) và ghi lại ở đâu?
+3. Đã chọn Cloudflare Workers AI vì không train trên dữ liệu (2026-12-10). Phần còn lại của đánh giá ADR-0004 chưa làm: thời gian lưu thực tế, vùng xử lý dữ liệu, cách xác minh xóa. Ai duyệt và ghi lại ở đâu trước khi dùng nhật ký thật?
+4. Hết 10.000 Neurons trong ngày thì job phân tích thử lại tối đa 5 lần với backoff tối đa 1 giờ, nên có thể thành `ANALYSIS_FAILED` trước khi hạn mức reset. Có cần nâng lên gói trả phí, hoặc hoãn job tới lúc reset?
