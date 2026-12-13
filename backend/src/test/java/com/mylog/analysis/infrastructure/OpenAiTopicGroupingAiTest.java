@@ -40,6 +40,20 @@ class OpenAiTopicGroupingAiTest {
         assertFalse(ai(200, envelope(Map.of("assign", List.of()))).merge("p").succeeded());
     }
 
+    @Test void fadedCheckReturnsOneStrictAnswer() throws Exception {
+        var ok = ai(200, envelope(Map.of("kind", "ROUTINE", "still_mentioned", false))).faded("Nhóm: bơi");
+        assertTrue(ok.succeeded());
+        assertEquals(List.of(new com.mylog.analysis.application.TopicGroupingAi.Faded("ROUTINE", false)), ok.items());
+        assertEquals("jr-faded-v2", ok.version());
+        JsonNode body = mapper.readTree(sent.get());
+        assertEquals(com.mylog.analysis.application.FadedCheckPrompt.INSTRUCTIONS,
+                body.path("messages").path(0).path("content").asText());
+        assertFalse(body.path("store").asBoolean(true));
+        assertFalse(ai(200, envelope(Map.of("kind", "MAYBE", "still_mentioned", false))).faded("p").succeeded());
+        assertFalse(ai(200, envelope(Map.of("kind", "EVENT", "still_mentioned", "no"))).faded("p").succeeded());
+        assertFalse(ai(429, "{}").faded("p").succeeded());
+    }
+
     private OpenAiTopicGroupingAi ai(int status, String body) {
         return new OpenAiTopicGroupingAi("https://api.example.test/v1/chat/completions", "test-model", "key", 5000, mapper,
                 BigDecimal.ONE, BigDecimal.ONE, (uri, key, timeout, json) -> {

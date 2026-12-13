@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 
 /**
  * Deterministic grouping answers for local development and tests: each new topic takes its first candidate or
- * starts a group named after itself; no merges. Reads only the prompt lines it needs. No network.
+ * starts a group named after itself; no merges; FADED answers by keyword. Reads only the prompt lines it needs. No network.
  */
 final class FakeTopicGroupingAi implements TopicGroupingAi {
     static final String PROVIDER = "fake";
@@ -31,5 +31,21 @@ final class FakeTopicGroupingAi implements TopicGroupingAi {
     @Override
     public Result<Merge> merge(String prompt) {
         return new Result<>(true, List.of(), PROVIDER, MODEL, "fake-jr-merge-v3", 0, 0, BigDecimal.ZERO);
+    }
+
+    /**
+     * EVENT when the group name sounds like a one-off ("chuẩn bị", "chuyến", "ôn thi", "cưới"); still mentioned when
+     * a later entry contains the group name.
+     */
+    @Override
+    public Result<Faded> faded(String prompt) {
+        Matcher name = Pattern.compile("^Nhóm: (.+)$", Pattern.MULTILINE).matcher(prompt);
+        if (!name.find()) return Result.failed(PROVIDER, MODEL, "fake-jr-faded-v2");
+        String group = name.group(1).strip().toLowerCase(java.util.Locale.ROOT);
+        int later = prompt.indexOf("\nCác bài viết sau lần nhắc cuối:\n");
+        String laterText = later < 0 ? "" : prompt.substring(later).toLowerCase(java.util.Locale.ROOT);
+        boolean event = group.matches(".*(chuẩn bị|chuyến|ôn thi|cưới).*");
+        return new Result<>(true, List.of(new Faded(event ? "EVENT" : "ROUTINE", laterText.contains(group))),
+                PROVIDER, MODEL, "fake-jr-faded-v2", 0, 0, BigDecimal.ZERO);
     }
 }

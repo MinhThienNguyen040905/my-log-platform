@@ -240,6 +240,10 @@ class TopicGroupingServiceTest {
             mergePrompts.add(prompt);
             return failMerge ? Result.failed("test", "m", "v") : new Result<>(true, merge.apply(prompt), "test", "m", "v", 1, 1, BigDecimal.ZERO);
         }
+
+        @Override public Result<Faded> faded(String prompt) {
+            return Result.failed("test", "m", "v");
+        }
     }
 
     /** Bag of words: texts sharing words are similar. */

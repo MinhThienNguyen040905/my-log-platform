@@ -1,5 +1,6 @@
 package com.mylog.insight.application;
 
+import com.mylog.analysis.application.JourneyConsent;
 import com.mylog.analysis.application.ThinkingPatternTaxonomy;
 import com.mylog.insight.application.query.ThinkingPatternView;
 import com.mylog.insight.domain.ThinkingPatternRules;
@@ -8,6 +9,7 @@ import com.mylog.platform.web.InvalidRequestException;
 import com.mylog.platform.web.ResourceNotFoundException;
 import com.mylog.selfcare.application.SelfCareService;
 import com.mylog.user.application.UserProfileUseCase;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,10 +44,12 @@ public class ThinkingPatternService {
     private final UserProfileUseCase users;
     private final SelfCareService selfCare;
     private final Clock clock;
+    private final ObjectProvider<JourneyCardService> journey;
 
     public ThinkingPatternService(ThinkingPatternStore store, DailyAggregateSource source, UserProfileUseCase users,
-                                  SelfCareService selfCare, Clock clock) {
+                                  SelfCareService selfCare, Clock clock, ObjectProvider<JourneyCardService> journey) {
         this.store = store; this.source = source; this.users = users; this.selfCare = selfCare; this.clock = clock;
+        this.journey = journey;
     }
 
     @Transactional
@@ -55,9 +59,15 @@ public class ThinkingPatternService {
 
     private List<ThinkingPatternStore.Card> refreshCards(UUID userId) {
         if (!users.isConsentGranted(userId, CONSENT)) return List.of();
-        store.lock(userId);
         String timezone = source.timezone(userId);
         LocalDate to = LocalDate.now(clock.withZone(ZoneId.of(timezone)));
+        // Journey consent (jr-v1): every card type shares the journey display rules (spec/15 §4, §7.4).
+        JourneyCardService cards = journey.getIfAvailable();
+        if (cards != null && JourneyConsent.scope(users.consents(userId)) == JourneyConsent.Scope.JOURNEY) {
+            cards.refresh(userId, to);
+            return store.active(userId);
+        }
+        store.lock(userId);
         LocalDate from = to.minusDays(WINDOW_DAYS - 1L);
         Instant now = clock.instant();
         var existing = store.existing(userId, ThinkingPatternTaxonomy.VERSION);
