@@ -49,7 +49,7 @@ public final class PatternSignalValidator {
         return text == null ? "" : SPACES.matcher(text).replaceAll(" ").strip();
     }
 
-    private static String unwrap(String quote) {
+    static String unwrap(String quote) {
         String out = quote;
         while (out.length() >= 2 && WRAPPING_QUOTES.indexOf(out.charAt(0)) >= 0
                 && WRAPPING_QUOTES.indexOf(out.charAt(out.length() - 1)) >= 0)
@@ -57,7 +57,7 @@ public final class PatternSignalValidator {
         return out;
     }
 
-    private static String shorten(String quote) {
+    static String shorten(String quote) {
         return quote.length() <= MAX_QUOTE_LENGTH ? quote : quote.substring(0, MAX_QUOTE_LENGTH - 1).stripTrailing() + "…";
     }
 }

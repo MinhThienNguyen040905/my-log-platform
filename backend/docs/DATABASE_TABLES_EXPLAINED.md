@@ -386,7 +386,7 @@ Bảng vòng đời avatar Cloudinary thuộc module user: `id` UUIDv7, `user_id
 V25 thêm 6 bảng, thành 58 bảng; thiết kế ở [spec 15 §7.2](../../spec/15-reflection-journey.md). Chưa áp dụng lên database đang cấu hình; mới kiểm chứng bằng Testcontainers (`ReflectionJourneySchemaIntegrationTest`).
 
 - `topic_groups`: nhóm chủ đề lưu bền của một người, tên mã hóa; chỉ gộp (`MERGED` + `merged_into_id`), không tách.
-- `entry_topic_signals`: một chủ đề của một bài (vị trí, `valence`, chủ đề và câu trích mã hóa, `subject_hmac` để so trùng, nhóm gốc và nhóm hiện tại, `embedding vector(1024)`).
+- `entry_topic_signals`: một chủ đề của một bài (vị trí, `valence`, chủ đề mã hóa, câu trích mã hóa có thể trống, `subject_hmac` để so trùng, nhóm gốc và nhóm hiện tại, `embedding vector(1024)`).
 - `topic_group_events`: nhật ký gộp/đổi tên theo ngày địa phương, tên cũ mã hóa.
 - `faded_checks`: kết quả hỏi provider cho ứng viên FADED, khóa `(group_id, last_mention_on)`.
 - `pattern_recognition_topic_evidence`: thẻ ↔ tín hiệu chủ đề làm dẫn chứng.

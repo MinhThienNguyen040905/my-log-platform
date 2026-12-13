@@ -18,7 +18,7 @@ import java.util.Map;
 
 /**
  * LOCAL PROTOTYPE ONLY (see THINKING_PATTERN_RECOGNITION_PLAN.md §10.1): OpenAI-compatible Chat Completions
- * adapter that labels sentences of one entry with tp-v1 codes. {@link PatternExtractorConfiguration} refuses
+ * adapter that labels sentences of one entry with tp-v1 codes and, for the journey, its topics and mood. {@link PatternExtractorConfiguration} refuses
  * to create it outside the {@code local} profile. Sends title and plain text only (no IDs, email or metadata),
  * uses a strict JSON schema with {@code store: false}, never logs request or response bodies, and turns every
  * HTTP, parsing or shape problem into {@link Result#failed}.
@@ -26,6 +26,8 @@ import java.util.Map;
 final class OpenAiPatternExtractor implements PatternExtractor {
     static final String PROVIDER = "openai";
     static final String PROMPT_VERSION = "tp-v1-extract-v1";
+    /** Journey reader (spec/15 §3): the thinking-pattern prompt unchanged plus topics and mood. */
+    static final String READ_PROMPT_VERSION = "jr-read-v1";
     static final int MAX_TEXT_LENGTH = 12000;
 
     // Condensed from docs/THINKING_PATTERN_LABELING_GUIDE.md; keep the two in step.
@@ -61,20 +63,47 @@ final class OpenAiPatternExtractor implements PatternExtractor {
             - SOCIAL_WITHDRAWAL: rút khỏi kết nối xã hội kéo dài hoặc né tránh: không muốn gặp ai, không trả lời ai.
             """;
 
+    // Ported from pattern-lab/lab/read.py (UNIFIED_EXTRA); keep the two in step.
+    static final String READ_INSTRUCTIONS = INSTRUCTIONS + """
+
+            PHẦN 2: CHỦ ĐỀ VÀ CẢM XÚC (độc lập với phần kiểu suy nghĩ ở trên)
+            7. `topics`: 0–4 chủ đề chính của bài: sự việc, hoạt động, người hoặc nơi chốn CỤ THỂ người viết nhắc tới.
+               Cụm danh từ ngắn 1–6 chữ, chữ thường, ví dụ "họp với sếp", "chạy bộ buổi sáng", "thăm bà ở viện".
+            8. KHÔNG lấy cảm xúc hay tâm trạng làm chủ đề (sai: "tâm trạng chán", "lo lắng công việc"; đúng: "công việc").
+            9. Không ghi chủ đề về chuyện tình cảm yêu đương, bệnh của chính người viết, tôn giáo, chính trị, tiền bạc cá nhân.
+            10. Mỗi chủ đề có `valence`: cảm xúc người viết gắn với chủ đề đó TRONG BÀI NÀY, số nguyên -2 (rất tiêu cực)
+                đến 2 (rất tích cực), 0 là trung tính; và `quote`: một câu chép NGUYÊN VĂN từ bài có nhắc tới chủ đề.
+            11. `valence` ngoài cùng: cảm xúc chung của cả bài, cùng thang -2..2.
+            12. Buồn hay lo có lý do chính đáng, cân xứng với sự việc vẫn ghi valence âm, nhưng KHÔNG phải kiểu suy nghĩ.
+            """;
+
+    private static final Map<String, Object> SIGNAL = Map.of(
+            "type", "object",
+            "additionalProperties", false,
+            "properties", Map.of(
+                    "code", Map.of("type", "string", "enum", ThinkingPatternTaxonomy.CODES),
+                    "quote", Map.of("type", "string"),
+                    "confidence", Map.of("type", "number")),
+            "required", List.of("code", "quote", "confidence"));
     private static final Map<String, Object> SCHEMA = Map.of(
             "type", "object",
             "additionalProperties", false,
-            "properties", Map.of("signals", Map.of(
-                    "type", "array",
-                    "items", Map.of(
+            "properties", Map.of("signals", Map.of("type", "array", "items", SIGNAL)),
+            "required", List.of("signals"));
+    private static final Map<String, Object> VALENCE = Map.of("type", "integer", "enum", List.of(-2, -1, 0, 1, 2));
+    private static final Map<String, Object> READ_SCHEMA = Map.of(
+            "type", "object",
+            "additionalProperties", false,
+            "properties", Map.of(
+                    "topics", Map.of("type", "array", "items", Map.of(
                             "type", "object",
                             "additionalProperties", false,
-                            "properties", Map.of(
-                                    "code", Map.of("type", "string", "enum", ThinkingPatternTaxonomy.CODES),
-                                    "quote", Map.of("type", "string"),
-                                    "confidence", Map.of("type", "number")),
-                            "required", List.of("code", "quote", "confidence")))),
-            "required", List.of("signals"));
+                            "properties", Map.of("subject", Map.of("type", "string"), "valence", VALENCE,
+                                    "quote", Map.of("type", "string")),
+                            "required", List.of("subject", "valence", "quote"))),
+                    "valence", VALENCE,
+                    "signals", Map.of("type", "array", "items", SIGNAL)),
+            "required", List.of("topics", "valence", "signals"));
 
     @FunctionalInterface
     interface HttpTransport {
@@ -122,6 +151,16 @@ final class OpenAiPatternExtractor implements PatternExtractor {
 
     @Override
     public Result extract(String title, String plainText) {
+        return call(title, plainText, INSTRUCTIONS, "thinking_pattern_signals", SCHEMA, PROMPT_VERSION, false);
+    }
+
+    @Override
+    public Result read(String title, String plainText) {
+        return call(title, plainText, READ_INSTRUCTIONS, "journal_reading", READ_SCHEMA, READ_PROMPT_VERSION, true);
+    }
+
+    private Result call(String title, String plainText, String instructions, String schemaName,
+                        Map<String, Object> schema, String version, boolean withTopics) {
         try {
             String text = plainText == null ? "" : plainText;
             if (text.length() > MAX_TEXT_LENGTH) text = text.substring(0, MAX_TEXT_LENGTH);
@@ -129,41 +168,56 @@ final class OpenAiPatternExtractor implements PatternExtractor {
                     "model", model,
                     "store", false,
                     "messages", List.of(
-                            Map.of("role", "system", "content", INSTRUCTIONS),
+                            Map.of("role", "system", "content", instructions),
                             Map.of("role", "user", "content", mapper.writeValueAsString(
                                     Map.of("title", title == null ? "" : title, "journalText", text)))),
                     "response_format", Map.of("type", "json_schema", "json_schema",
-                            Map.of("name", "thinking_pattern_signals", "strict", true, "schema", SCHEMA)));
+                            Map.of("name", schemaName, "strict", true, "schema", schema)));
             HttpTransport.Response response = transport.postJson(endpoint, apiKey, timeout, mapper.writeValueAsString(body));
             if (response.statusCode() != 200 || response.body() == null || response.body().length() > 65536)
-                return failed();
+                return failed(version);
             JsonNode envelope = mapper.readTree(response.body());
             JsonNode choice = envelope.path("choices").path(0);
             JsonNode message = choice.path("message");
             if (!"stop".equals(choice.path("finish_reason").asText(null)) || message.hasNonNull("refusal")
-                    || !message.path("content").isTextual()) return failed();
-            JsonNode items = mapper.readTree(message.path("content").asText()).path("signals");
-            if (!items.isArray() || items.size() > 20) return failed();
+                    || !message.path("content").isTextual()) return failed(version);
+            JsonNode content = mapper.readTree(message.path("content").asText());
+            JsonNode items = content.path("signals");
+            if (!items.isArray() || items.size() > 20) return failed(version);
             List<Signal> signals = new ArrayList<>();
             for (JsonNode item : items) {
                 if (!item.path("code").isTextual() || !item.path("quote").isTextual() || !item.path("confidence").isNumber())
-                    return failed();
+                    return failed(version);
                 signals.add(new Signal(item.path("code").asText(), item.path("confidence").decimalValue(),
                         item.path("quote").asText()));
             }
+            List<Topic> topics = new ArrayList<>();
+            Integer entryValence = null;
+            if (withTopics) {
+                JsonNode rawTopics = content.path("topics");
+                if (!rawTopics.isArray() || rawTopics.size() > 20 || !content.path("valence").isInt()) return failed(version);
+                for (JsonNode item : rawTopics) {
+                    if (!item.path("subject").isTextual() || !item.path("quote").isTextual() || !item.path("valence").isInt())
+                        return failed(version);
+                    topics.add(new Topic(item.path("subject").asText(), item.path("valence").asInt(),
+                            item.path("quote").asText()));
+                }
+                entryValence = content.path("valence").asInt();
+            }
             int input = Math.max(0, envelope.path("usage").path("prompt_tokens").asInt(0));
             int output = Math.max(0, envelope.path("usage").path("completion_tokens").asInt(0));
-            return new Result(true, signals, PROVIDER, model, PROMPT_VERSION, input, output, cost(input, output));
+            return new Result(true, signals, topics, entryValence, PROVIDER, model, version, input, output,
+                    cost(input, output));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return failed();
+            return failed(version);
         } catch (Exception e) {
-            return failed();
+            return failed(version);
         }
     }
 
-    private Result failed() {
-        return Result.failed(PROVIDER, model, PROMPT_VERSION);
+    private Result failed(String version) {
+        return Result.failed(PROVIDER, model, version);
     }
 
     private BigDecimal cost(int input, int output) {

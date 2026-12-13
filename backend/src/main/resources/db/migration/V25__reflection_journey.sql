@@ -31,7 +31,8 @@ CREATE INDEX idx_topic_groups_merged_into ON topic_groups(merged_into_id) WHERE 
 
 -- One topic of one entry. subject_hmac is a keyed hash of the normalized subject for exact-match lookup without
 -- decrypting. origin_group_id is the group the topic was first placed in; group_id follows merges (null until
--- the weekly grouping run). The embedding is bge-m3 over "subject: quote".
+-- the weekly grouping run). The embedding is bge-m3 over "subject: quote". The quote is null when the reader's
+-- quote was not word for word in the entry: the topic still counts, there is just nothing to show.
 CREATE TABLE entry_topic_signals (
     id UUID PRIMARY KEY,
     extraction_id UUID NOT NULL REFERENCES entry_pattern_extractions(id) ON DELETE CASCADE,
@@ -44,15 +45,18 @@ CREATE TABLE entry_topic_signals (
     subject_wrapped_key BYTEA NOT NULL,
     subject_key_version VARCHAR(32) NOT NULL,
     subject_hmac BYTEA NOT NULL,
-    encrypted_quote BYTEA NOT NULL,
-    quote_iv BYTEA NOT NULL,
-    quote_wrapped_key BYTEA NOT NULL,
-    quote_key_version VARCHAR(32) NOT NULL,
+    encrypted_quote BYTEA,
+    quote_iv BYTEA,
+    quote_wrapped_key BYTEA,
+    quote_key_version VARCHAR(32),
     origin_group_id UUID REFERENCES topic_groups(id) ON DELETE SET NULL,
     group_id UUID REFERENCES topic_groups(id) ON DELETE SET NULL,
     embedding vector(1024),
     created_at TIMESTAMPTZ NOT NULL,
-    UNIQUE (extraction_id, position)
+    UNIQUE (extraction_id, position),
+    CHECK ((encrypted_quote IS NULL) = (quote_iv IS NULL)
+        AND (encrypted_quote IS NULL) = (quote_wrapped_key IS NULL)
+        AND (encrypted_quote IS NULL) = (quote_key_version IS NULL))
 );
 CREATE INDEX idx_entry_topic_signals_user_group ON entry_topic_signals(user_id, group_id);
 CREATE INDEX idx_entry_topic_signals_user_subject ON entry_topic_signals(user_id, subject_hmac);

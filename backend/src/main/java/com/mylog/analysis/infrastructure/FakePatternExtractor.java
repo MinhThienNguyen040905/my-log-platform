@@ -18,6 +18,7 @@ final class FakePatternExtractor implements PatternExtractor {
     static final String PROVIDER = "fake";
     static final String MODEL = "keyword-rules";
     static final String VERSION = "fake-tp-v1";
+    static final String READ_VERSION = "fake-jr-read-v1";
     private static final BigDecimal CONFIDENCE = new BigDecimal("0.7500");
     private static final Pattern SENTENCES = Pattern.compile("(?<=[.!?…])\\s+|\\n+");
 
@@ -43,6 +44,25 @@ final class FakePatternExtractor implements PatternExtractor {
         rule("SOCIAL_WITHDRAWAL", "không muốn gặp ai|chẳng muốn nói chuyện|không bắt máy|từ chối hết");
     }
 
+    // Journey topics: a fixed list of subjects found by keyword, with a crude mood from the same sentence.
+    private static final Map<String, Pattern> TOPICS = new LinkedHashMap<>();
+    static {
+        topic("họp với sếp", "họp|sếp");
+        topic("công việc", "công việc|dự án|deadline|báo cáo");
+        topic("chạy bộ", "chạy bộ");
+        topic("gia đình", "gia đình|bố mẹ|mẹ mình|bố mình");
+        topic("bạn bè", "bạn bè|cafe với bạn|đi chơi với");
+        topic("học bài", "học bài|ôn thi|bài tập");
+    }
+    private static final Pattern NEGATIVE = Pattern.compile("mệt|buồn|lo|căng|áp lực|tệ|chán|bực|sợ",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern POSITIVE = Pattern.compile("vui|thích|nhẹ nhõm|thoải mái|tuyệt|hạnh phúc|ổn",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
+    private static void topic(String subject, String regex) {
+        TOPICS.put(subject, Pattern.compile(regex, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE));
+    }
+
     private static void rule(String code, String regex) {
         RULES.put(code, Pattern.compile(regex, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE));
     }
@@ -59,5 +79,23 @@ final class FakePatternExtractor implements PatternExtractor {
             });
         }
         return new Result(true, signals, PROVIDER, MODEL, VERSION, 0, 0, BigDecimal.ZERO);
+    }
+
+    @Override
+    public Result read(String title, String plainText) {
+        List<Signal> signals = extract(title, plainText).signals();
+        Map<String, Topic> topics = new LinkedHashMap<>();
+        int mood = 0;
+        for (String sentence : SENTENCES.split((title == null ? "" : title) + "\n" + (plainText == null ? "" : plainText))) {
+            String trimmed = sentence.strip();
+            if (trimmed.isEmpty()) continue;
+            int valence = (POSITIVE.matcher(trimmed).find() ? 1 : 0) - (NEGATIVE.matcher(trimmed).find() ? 1 : 0);
+            mood += valence;
+            TOPICS.forEach((subject, pattern) -> {
+                if (pattern.matcher(trimmed).find()) topics.putIfAbsent(subject, new Topic(subject, valence, trimmed));
+            });
+        }
+        return new Result(true, signals, List.copyOf(topics.values()), Integer.signum(mood), PROVIDER, MODEL,
+                READ_VERSION, 0, 0, BigDecimal.ZERO);
     }
 }

@@ -218,17 +218,21 @@ class ReflectionJourneySchemaIntegrationTest {
     @Test void journeyScopeNeedsTheNewDocumentVersion() {
         UUID user = user();
         assertEquals(JourneyConsent.Scope.NONE, JourneyConsent.scope(users.consents(user)));
-        users.decideConsent(user, "THINKING_PATTERNS", "v1", true);
+        // Explicit, increasing times: decisions in the same millisecond have no defined order.
+        decide(user, "v1", true, "2099-01-01T00:00:00Z");
         assertEquals(JourneyConsent.Scope.THINKING_ONLY, JourneyConsent.scope(users.consents(user)),
                 "an agreement to the older wording keeps the thinking-pattern part only");
-        users.decideConsent(user, "THINKING_PATTERNS", JourneyConsent.DOCUMENT_VERSION, true);
+        decide(user, JourneyConsent.DOCUMENT_VERSION, true, "2099-01-02T00:00:00Z");
         assertEquals(JourneyConsent.Scope.JOURNEY, JourneyConsent.scope(users.consents(user)));
-        // Recorded after every other decision: decisions in the same millisecond have no defined order.
+        decide(user, JourneyConsent.DOCUMENT_VERSION, false, "2099-01-03T00:00:00Z");
+        assertEquals(JourneyConsent.Scope.NONE, JourneyConsent.scope(users.consents(user)));
+    }
+
+    private void decide(UUID user, String version, boolean granted, String at) {
         jdbc.update("""
                 insert into user_consents(id,user_id,consent_type,document_version,granted,source,decided_at)
-                values (?,?,'THINKING_PATTERNS',?,false,'SETTINGS',timestamptz '2099-01-01T00:00:00Z')
-                """, UUID.randomUUID(), user, JourneyConsent.DOCUMENT_VERSION);
-        assertEquals(JourneyConsent.Scope.NONE, JourneyConsent.scope(users.consents(user)));
+                values (?,?,'THINKING_PATTERNS',?,?,'SETTINGS',cast(? as timestamptz))
+                """, UUID.randomUUID(), user, version, granted, at);
     }
 
     // ---- fixtures ------------------------------------------------------------------------------
