@@ -112,6 +112,9 @@ class ProfileAvatarIntegrationTest {
     }
 
     @Test void leaseRecoveryFencesOldCompletionsAndOrphansRemainAvailableForCleanup() {
+        // claim() takes work of any user, as the real worker does; start from an empty queue so assets left by
+        // other tests in this shared database are not claimed here.
+        jdbc.update("DELETE FROM profile_avatar_assets");
         UUID owner=createUser(), id=UUID.randomUUID(); Instant now=Instant.now();
         transactions.executeWithoutResult(s -> assets.stage(id,owner,"test/"+id,now,now.minusSeconds(1)));
         var first=transactions.execute(s -> assets.claim(now).orElseThrow());
