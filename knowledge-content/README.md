@@ -11,7 +11,7 @@ Nơi dùng: thẻ kiểu suy nghĩ ([spec 06](../spec/06-thinking-patterns.md)) 
 | Thư mục | Nội dung |
 |---|---|
 | `tp-v1/` | 19 bài nháp, mỗi bài một kiểu suy nghĩ/thói quen trong danh mục `tp-v1`, `topicCode = TP_<MÃ>` |
-| `extra/` | (tạo khi cần) bài bổ sung từ tài liệu bạn cung cấp, viết lại theo cùng khuôn |
+| `extra/` | Bài bổ sung theo cùng khuôn. Hiện có 3 bài nháp `JR_*` (2026-12-13) cho thẻ hành trình của [spec 15](../spec/15-reflection-journey.md): `JR_NEG_TOPIC`, `JR_POS_KEEP`, `JR_FADED_POSITIVE` |
 | `tools/import-knowledge.mjs` | Kiểm tra, nhập, gửi duyệt và archive corpus cũ qua admin API |
 | `eval/` | Năm tình huống giả định và hướng dẫn giọng văn của demo cũ; dùng làm dữ liệu mẫu cho eval câu hỏi tự vấn, không phải prompt production |
 | `reference/legacy-source-registry.json` | Danh sách nguồn của bộ card nghiên cứu cũ (link và trạng thái quyền), giữ để tra cứu |

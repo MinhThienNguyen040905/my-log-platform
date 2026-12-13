@@ -1,0 +1,14 @@
+# ĐỐI CHỨNG: viết nhiều, chủ đề đa dạng lặp ngẫu nhiên, nhắc nhiều người với nét khác nhau.
+id: bao
+who: Bảo, 24 tuổi, nhân viên marketing ở Sài Gòn
+style: sôi nổi, hay dùng từ lóng
+seed: 61
+write_rate: 0.65
+fillers: [chạy deadline chiến dịch quảng cáo, đi gym, ăn lẩu với hội bạn, xem concert, chụp ảnh đường phố, đi Đà Lạt cuối tuần,
+  học nấu ăn, chơi board game, xem phim rạp, mua giày mới, đọc sách kinh doanh, đi bar với đồng nghiệp, nuôi cá cảnh,
+  sửa xe, đi cà phê làm việc, tập bơi, xem livestream bóng đá, dọn nhà, đi đám cưới bạn, chơi cầu lông]
+people: [[Đạt, hài hước], [chị Hoa, khó tính], [Tín, chăm chỉ], [Vân, lãng mạn], [anh Lộc, keo kiệt], [Quyên, hay than],
+  [Hiếu, tốt bụng], [Nhi, ồn ào]]
+planted: {}
+expect:
+  cards: []

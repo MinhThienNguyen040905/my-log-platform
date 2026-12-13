@@ -1,0 +1,21 @@
+# Khuynh hướng bền khác ví dụ gốc: quý sự KIÊN NHẪN, ĐIỀM TĨNH; bẫy: một người được khen "mạnh mẽ" (nét khác).
+id: hung
+who: Hùng, 33 tuổi, kỹ thuật viên IT ở Vũng Tàu
+style: đời thường, hơi kiệm lời
+seed: 47
+write_rate: 0.5
+fillers: [tập guitar, chạy Grab buổi tối, sửa máy tính cho bạn, xem bóng chuyền, ăn bánh khọt buổi sáng, trực ca đêm,
+  đi biển cuối tuần, dọn nhà, nghe nhạc, đi chợ, câu mực đêm, cập nhật phần mềm cho công ty]
+planted:
+  "2026-10-11": thầy Bình dạy guitar rất kiên nhẫn với mình dù mình chậm, mình quý thầy
+  "2026-10-30": chị Mai ở quầy thuốc bình tĩnh xử lý một khách khó tính, mình nể sự điềm tĩnh đó
+  "2026-11-05": Phong dám cãi sếp trong cuộc họp, mạnh mẽ ghê (chỉ kể lại)
+  "2026-11-18": anh Khang (đồng nghiệp) điềm tĩnh khi server sập, không hoảng, mình quý
+  "2026-12-06": bà nội kiên nhẫn dạy mình gói bánh tét, mình thương và nể bà
+expect:
+  cards:
+    - id: kien-nhan
+      type: STABLE
+      people: [bình, mai, khang, bà nội]
+  must_not_group:
+    - {card: kien-nhan, dates: ["2026-11-05"], why: "Phong mạnh mẽ là nét khác"}

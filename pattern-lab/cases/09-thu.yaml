@@ -1,0 +1,12 @@
+# ĐỐI CHỨNG: viết ÍT (khoảng 1/4 số ngày). Không được suy diễn pattern từ quá ít dữ liệu.
+id: thu
+who: Thu, 45 tuổi, chủ tiệm may nhỏ ở Nha Trang
+style: chậm rãi, giản dị
+seed: 73
+write_rate: 0.25
+fillers: [khách đặt may áo dài, đi chợ sớm, tưới cây, nấu canh chua, xem cải lương, đi biển buổi chiều, gặp bạn hàng xóm,
+  dạy con gái may vá, sửa máy may, trời nắng gắt]
+people: [[cô Ba, vui vẻ], [anh Tư, ít nói], [bé Na, lanh lợi]]
+planted: {}
+expect:
+  cards: []

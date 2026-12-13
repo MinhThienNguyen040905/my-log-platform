@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.IsoFields;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -18,13 +19,15 @@ import java.util.UUID;
 
 /**
  * When a thinking pattern becomes a card (THINKING_PATTERN_RECOGNITION_PLAN.md §5.2). A code needs at least
- * {@link #MIN_ENTRIES} different entries spread over {@link #MIN_WEEKS} ISO weeks with enough average
- * confidence, so one hard week is never presented as a habit. At most one new card a week and three live cards,
- * so the user feels helped rather than labelled. Pure functions; no Spring, no persistence.
+ * {@link #MIN_ENTRIES} different entries whose first and last are at least {@link #MIN_SPAN_DAYS} days apart,
+ * with enough average confidence, so one hard week is never presented as a habit. The span is counted in days,
+ * not calendar weeks: a Sunday-to-Tuesday streak touches two ISO weeks but is still one hard stretch.
+ * {@code weekCount} is kept for display only. At most one new card a week and three live cards, so the user
+ * feels helped rather than labelled. Pure functions; no Spring, no persistence.
  */
 public final class ThinkingPatternRules {
     public static final int MIN_ENTRIES = 3;
-    public static final int MIN_WEEKS = 2;
+    public static final int MIN_SPAN_DAYS = 7;
     public static final int MAX_QUOTES = 2;
     public static final int MAX_ACTIVE = 3;
     public static final Duration NEW_CARD_SPACING = Duration.ofDays(7);
@@ -68,7 +71,9 @@ public final class ThinkingPatternRules {
             }
             BigDecimal average = sum.divide(BigDecimal.valueOf(evidence.size()), 4, RoundingMode.HALF_UP);
             BigDecimal threshold = minConfidence.getOrDefault(code, DEFAULT_MIN_CONFIDENCE);
-            boolean eligible = evidence.size() >= MIN_ENTRIES && weeks.size() >= MIN_WEEKS
+            // evidence is sorted by date, so the span runs from the first to the last entry.
+            long spanDays = ChronoUnit.DAYS.between(evidence.getFirst().date(), evidence.getLast().date());
+            boolean eligible = evidence.size() >= MIN_ENTRIES && spanDays >= MIN_SPAN_DAYS
                     && average.compareTo(threshold) >= 0;
             List<UUID> quotes = evidence.stream()
                     .sorted(Comparator.comparing(SignalPoint::confidence).reversed()

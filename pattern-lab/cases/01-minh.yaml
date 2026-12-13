@@ -1,0 +1,40 @@
+# Chủ đề nổi lên cuối kỳ (háo hức về quê) + khuynh hướng bền (nể người mạnh mẽ), kèm bẫy.
+id: minh
+who: Minh, 26 tuổi, lập trình viên ở Sài Gòn, quê ở Huế
+style: đời thường, câu rõ ràng
+seed: 42
+write_rate: 0.5
+fillers: [dự án app ở công ty sắp tới hạn, chạy bộ buổi sáng ở công viên, tự nấu một món mới, xem một bộ phim,
+  đọc vài chương sách, mua thêm chậu cây cho ban công, cà phê cuối tuần với bạn, học tiếng Anh buổi tối,
+  mưa lớn ở Sài Gòn, kẹt xe trên đường về, chơi game với bạn online, dọn dẹp phòng, đi siêu thị, họp nhóm kéo dài,
+  thử quán bún mới gần nhà]
+planted:
+  "2026-10-08": trong cuộc họp, Lan (đồng nghiệp) dám nói thẳng ý kiến trái với cả phòng, mình rất nể sự thẳng thắn đó
+  "2026-10-15": gọi điện về nhà, mẹ hỏi ăn uống thế nào (bình thường, không đặc biệt)
+  "2026-10-20": vừa chuyển sang nhà mới thuê, còn bừa bộn
+  "2026-10-24": nhà mới thuê hơi ồn vì gần đường lớn
+  "2026-10-28": bắt đầu quen với nhà mới thuê, trang trí lại góc làm việc
+  "2026-11-02": chị Vy hàng xóm tự sửa xe, tự lo mọi thứ, mình ngưỡng mộ chị ấy độc lập và mạnh mẽ
+  "2026-11-12": Lan bảo mình nên mạnh mẽ lên, đừng để ý lời người khác quá (đây là lời Lan nói, mình chỉ ghi lại)
+  "2026-11-21": Hà, bạn đại học, bỏ việc ổn định để theo đuổi điều mình muốn; mình thấy Hà thật bản lĩnh, mạnh mẽ
+  "2026-11-27": Khoa ở công ty hiền lành và chu đáo, hay mang bánh cho cả team, mình quý Khoa
+  "2026-12-09": anh Tuấn (trưởng nhóm) đứng ra bảo vệ cả team trước sếp lớn, mình rất nể sự cứng cỏi của anh
+  "2026-12-18": đặt được vé xe về Huế dịp cuối năm, háo hức
+  "2026-12-20": nghĩ tới mấy món mẹ nấu ở quê, mong tới ngày về
+  "2026-12-23": hơi lo vì chưa chắc xin nghỉ được đủ ngày để về quê
+  "2026-12-26": đi mua quà cho ba mẹ và em ở quê, vui
+  "2026-12-29": soạn đồ chuẩn bị về Huế, đếm từng ngày
+expect:
+  cards:
+    - id: ve-que
+      type: TRENDING
+      evidence: ["2026-12-18", "2026-12-20", "2026-12-23", "2026-12-26", "2026-12-29"]
+      tone: tích cực
+    - id: manh-me
+      type: STABLE
+      people: [lan, vy, hà, tuấn]
+  must_not_group:
+    - {card: ve-que, dates: ["2026-10-20", "2026-10-24", "2026-10-28"], why: "nhà mới thuê không phải chuyện về quê"}
+    - {card: manh-me, dates: ["2026-11-27"], why: "Khoa hiền lành là nét khác"}
+  extract_traps:
+    - {date: "2026-11-12", no_kind: ADMIRED_TRAIT, why: "lời Lan khuyên không phải điều Minh nể"}

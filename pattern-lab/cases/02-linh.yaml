@@ -1,0 +1,22 @@
+# Giọng viết tắt/teen-code; chủ đề nổi lên mang sắc thái TIÊU CỰC (lo thi cuối kỳ).
+id: linh
+who: Linh, 20 tuổi, sinh viên năm hai ở Đà Nẵng, ở ký túc xá
+style: viết tắt kiểu teen (vd "k", "ko", "mn", "đc", "j"), nhiều câu gõ không dấu, có emoji, câu ngắn
+seed: 11
+write_rate: 0.55
+fillers: [đi học nhóm ở thư viện, uống trà sữa với bạn cùng phòng, lướt TikTok tới khuya, ca làm thêm ở quán cà phê,
+  đi xe buýt tới trường, chơi bóng chuyền buổi chiều, nấu mì gói, dọn ký túc xá, xem anime, đi chợ đêm, mưa bão miền Trung,
+  gọi video với em trai]
+planted:
+  "2026-10-20": nghe lớp trưởng nói kỳ này lịch thi sẽ sớm hơn (chỉ nhắc qua)
+  "2026-12-15": lịch thi cuối kỳ dày đặc, thấy lo
+  "2026-12-18": ôn Giải tích tới khuya, sợ trượt môn
+  "2026-12-21": thi xong môn đầu, làm không tốt, lo lắng
+  "2026-12-24": còn hai môn nữa, trằn trọc vì lo thi
+  "2026-12-27": lo môn cuối, mong thi cho xong
+expect:
+  cards:
+    - id: lo-thi
+      type: TRENDING
+      evidence: ["2026-12-15", "2026-12-18", "2026-12-21", "2026-12-24", "2026-12-27"]
+      tone: tiêu cực

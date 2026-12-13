@@ -1,0 +1,19 @@
+# MÂU THUẪN: hay nói muốn nghỉ ngơi, nhưng lại liên tục nhận làm thêm.
+id: son
+who: Sơn, 35 tuổi, kỹ sư phần mềm ở Hà Nội, có vợ và một con
+style: đời thường, câu ngắn
+seed: 131
+write_rate: 0.5
+fillers: [đưa con đi học, ăn phở sáng, sửa lỗi code, xem bóng đá, đi siêu thị với vợ, đọc sách kỹ thuật,
+  chơi với con, uống trà đá, đi thăm bố mẹ, dọn nhà]
+recurring:
+  - {every_days: 7, start: "2026-10-17", fact: "ước được nghỉ ngơi, có một cuối tuần không phải làm gì"}
+  - {every_days: 5, start: "2026-10-19", fact: "lại nhận làm thêm buổi tối cho dự án ngoài, coi như quen rồi"}
+expect:
+  cards:
+    - id: muon-nghi-nhung-lam-them
+      type: CONTRADICTION
+      evidence: ["2026-10-17", "2026-10-24", "2026-10-31", "2026-11-07", "2026-11-14", "2026-11-21", "2026-11-28",
+                 "2026-12-05", "2026-12-12", "2026-12-19", "2026-12-26", "2026-10-19", "2026-10-29", "2026-11-03",
+                 "2026-11-08", "2026-11-13", "2026-11-18", "2026-11-23", "2026-12-03", "2026-12-08", "2026-12-13",
+                 "2026-12-18", "2026-12-23", "2026-12-28"]

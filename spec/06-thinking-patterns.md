@@ -42,7 +42,8 @@ Chưa có UC trong catalog. Đề xuất bổ sung UC mới khi tính năng đư
   - Nhóm A, bẫy suy nghĩ: `CATASTROPHIZING`, `ALL_OR_NOTHING`, `OVERGENERALIZATION`, `MIND_READING`, `SHOULD_STATEMENTS`, `SELF_LABELING`, `PERSONALIZATION`, `DISCOUNTING_POSITIVE`, `EMOTIONAL_REASONING`.
   - Nhóm B, vòng lặp và thói quen: `RUMINATION`, `WORRY_LOOP`, `AVOIDANCE`, `PROCRASTINATION_GUILT`, `PERFECTIONISM`, `PEOPLE_PLEASING`, `HARSH_SELF_CRITICISM`, `SOCIAL_WITHDRAWAL`.
 - **Điều kiện hiện thẻ** (`ThinkingPatternRules.java`):
-  - ít nhất **3 bài khác nhau**, trải trên ít nhất **2 tuần ISO**, độ tin cậy trung bình ≥ **0,70**;
+  - ít nhất **3 bài khác nhau**, bài đầu và bài cuối cách nhau ít nhất **7 ngày**, độ tin cậy trung bình ≥ **0,70**. Tính theo khoảng cách ngày chứ không theo tuần lịch, để vài ngày khó khăn vắt qua cuối tuần (ví dụ Chủ nhật → thứ Ba) không bị coi là thói quen. Từ 2026-12-12; trước đó là "≥ 2 tuần ISO";
+  - `weekCount` trên thẻ vẫn là số tuần ISO có dẫn chứng, chỉ để hiển thị, không dùng làm điều kiện;
   - tối đa **3 thẻ** đang hiện; tối đa **1 thẻ mới mỗi 7 ngày**;
   - mã đã bị ẩn không hiện lại; mã bị chọn `NOT_REALLY` im lặng **60 ngày**;
   - thẻ không còn đủ điều kiện bị thay thế (`SUPERSEDED`), trừ khi đang có kế hoạch.
@@ -88,13 +89,14 @@ Chưa có UC trong catalog. Đề xuất bổ sung UC mới khi tính năng đư
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đã kiểm chứng | `ThinkingPatternRulesTest`, `ThinkingPatternIntegrationTest`, `ThinkingPatternSchemaIntegrationTest`, `ThinkingPatternTextsTest`, `PatternExtractionIntegrationTest`, `PatternSignalValidatorTest`, `FakePatternExtractorTest`, `OpenAiPatternExtractorTest` |
+| Backend | đã kiểm chứng | Điều kiện "cách nhau ≥ 7 ngày" thay "≥ 2 tuần ISO" từ 2026-12-12 (`ThinkingPatternRules.MIN_SPAN_DAYS`). `ThinkingPatternRulesTest`, `ThinkingPatternIntegrationTest`, `ThinkingPatternSchemaIntegrationTest`, `ThinkingPatternTextsTest`, `PatternExtractionIntegrationTest`, `PatternSignalValidatorTest`, `FakePatternExtractorTest`, `OpenAiPatternExtractorTest` |
 | Web | xong | `ThinkingPatternsPanel` có bật/tắt consent, thẻ, phản hồi, ẩn, kế hoạch; chưa có Playwright riêng |
 | Mobile | xong | Mục "Điều mình nhận ra" như `ThinkingPatternsPanel` của web: bật/tắt consent `THINKING_PATTERNS`, làm mới, thẻ có câu trích, "Đúng vậy"/"Không hẳn" (kèm lý do), ẩn, các bước 3 tuần và bắt đầu kế hoạch (phần mục tiêu tải lại). 2026-12-03, Android emulator với backend local (extractor `fake`, tài khoản synthetic riêng có câu cài sẵn): thẻ, câu trích, "Đúng vậy", bắt đầu kế hoạch, tắt rồi bật lại consent. Chưa thử "Không hẳn" và "Ẩn kiểu này" trên UI; chưa chạy iOS |
 
 ## 8. Câu hỏi mở
 
-1. **Việc trích tín hiệu chỉ được kích hoạt qua `POST /dev/pattern-signals:extract` (profile `local`).** Không có job hay lịch nào chạy nó, nên ở staging/prod sẽ không bao giờ có thẻ. Cần quyết định cách kích hoạt (job sau khi lưu bài, lịch đêm, hay khi người dùng bấm làm mới).
+1. **Việc trích tín hiệu chỉ được kích hoạt qua `POST /dev/pattern-signals:extract` (profile `local`).** Không có job hay lịch nào chạy nó, nên ở staging/prod sẽ không bao giờ có thẻ. Cần quyết định cách kích hoạt (job sau khi lưu bài, lịch đêm, hay khi người dùng bấm làm mới). Đề xuất 2026-12-13: job đêm theo giờ địa phương, chung với hành trình ở [15](15-reflection-journey.md) mục 7.1 (người phụ trách xác nhận 2026-12-13; chưa code).
 2. Extractor `openai` bị khóa ở profile `local`. Cần model hoặc provider nào được duyệt cho môi trường thật? (Tài liệu kế hoạch §7 nói về model tự fine-tune.)
 3. Kế hoạch 3 tuần chưa có bước so sánh tần suất trước/sau như tài liệu kế hoạch mô tả.
-4. Đề xuất UC chính thức cho catalog (ví dụ "Nhận ra kiểu suy nghĩ lặp lại" và "Bắt đầu kế hoạch 3 tuần").
+4. Hành trình mở rộng (chủ đề ↔ cảm xúc, theo dõi trước/sau) đang được đề xuất ở [15-reflection-journey](15-reflection-journey.md); bước "hiểu" của nó dùng lại taxonomy và validator của spec này.
+5. Đề xuất UC chính thức cho catalog (ví dụ "Nhận ra kiểu suy nghĩ lặp lại" và "Bắt đầu kế hoạch 3 tuần").

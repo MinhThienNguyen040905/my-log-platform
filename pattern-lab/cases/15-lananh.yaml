@@ -1,0 +1,21 @@
+# QUAN HỆ VỚI NGƯỜI: gặp chị Thảo thì nhẹ lòng hẳn, trong giai đoạn nhiều áp lực.
+# Bẫy: anh Quân được nhắc đều nhưng không làm cảm xúc khác đi.
+id: lananh
+who: Lan Anh, 30 tuổi, nhân viên marketing ở Sài Gòn, đang giai đoạn nhiều áp lực công việc
+style: hay than mệt, nhiều suy nghĩ
+seed: 137
+write_rate: 0.5
+fillers: [chạy deadline chiến dịch, họp khách hàng, kẹt xe, ăn cơm văn phòng, ngủ không đủ, làm slide tới khuya,
+  xem phim, dọn nhà, đi siêu thị, sếp đổi yêu cầu]
+recurring:
+  - {every_days: 7, start: "2026-10-06", fact: "gặp chị Thảo (bạn thân) đi ăn và nói chuyện, thấy nhẹ lòng, vui hẳn"}
+  - {every_days: 6, start: "2026-10-04", fact: "anh Quân (đồng nghiệp) nhờ kiểm tra giúp tài liệu, bình thường"}
+expect:
+  cards:
+    - id: chi-thao
+      type: PERSON_EFFECT
+      person: Thảo
+      direction: tích cực
+      alt_types: [EMOTION_LINK]
+  forbidden_cards:
+    - {type: PERSON_EFFECT, person: Quân, why: "anh Quân không làm cảm xúc khác đi"}

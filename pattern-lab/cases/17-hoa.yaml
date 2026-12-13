@@ -1,0 +1,15 @@
+# ĐỐI CHỨNG cho các dạng mới: cuộc sống đều đặn, cảm xúc tự nhiên lên xuống.
+# Bẫy: yoga nghỉ 2 tuần rồi tập lại (không phải "biến mất"); mẹ được nhắc đều nhưng cảm xúc không khác.
+id: hoa
+who: Hoa, 40 tuổi, dược sĩ ở Huế, có chồng và hai con
+style: đời thường, điềm đạm
+seed: 149
+write_rate: 0.5
+fillers: [ca làm ở nhà thuốc, nấu cơm cho cả nhà, đưa con đi học thêm, xem phim với chồng, đi chợ, chăm vườn rau,
+  đọc sách, thăm hàng xóm, dọn nhà, mưa dầm]
+recurring:
+  - {every_days: 4, start: "2026-10-03", end: "2026-11-09", fact: "đi tập yoga buổi sáng"}
+  - {every_days: 4, start: "2026-11-25", fact: "đi tập yoga buổi sáng"}
+  - {every_days: 7, start: "2026-10-05", fact: "gọi điện cho mẹ hỏi thăm"}
+expect:
+  cards: []

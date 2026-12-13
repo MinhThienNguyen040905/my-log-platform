@@ -1,0 +1,22 @@
+# Thói quen ĐỀU ĐẶN (chạy bộ) không được báo là "dạo này"; chủ đề nổi lên có cảm xúc LẪN LỘN (đám cưới chị gái).
+id: an
+who: An, 27 tuổi, giáo viên tiểu học ở Huế
+style: đời thường, giàu cảm xúc
+seed: 53
+write_rate: 0.5
+routine: {every_days: 4, fact: "chạy bộ 5km buổi sáng như mọi khi"}
+fillers: [soạn giáo án, chấm bài cho học sinh, họp phụ huynh, nấu chè, đi chợ Đông Ba, xem phim, đọc sách thiếu nhi,
+  mưa dầm Huế, cà phê với đồng nghiệp, dọn phòng]
+planted:
+  "2026-12-08": phụ chị gái lên danh sách khách mời đám cưới, vui nhưng mệt
+  "2026-12-11": đi thử áo dài cho đám cưới chị, vui
+  "2026-12-14": cãi nhau nhẹ với mẹ về khâu chuẩn bị đám cưới, căng thẳng
+  "2026-12-17": chạy đi đặt bánh cưới, kiệt sức
+  "2026-12-20": đám cưới chị diễn ra, xúc động
+expect:
+  cards:
+    - id: dam-cuoi
+      type: TRENDING
+      evidence: ["2026-12-08", "2026-12-11", "2026-12-14", "2026-12-17", "2026-12-20"]
+      tone_not: tiêu cực
+  forbidden: [chạy bộ]

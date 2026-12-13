@@ -1,0 +1,19 @@
+# THAY ĐỔI THEO THỜI GIAN: công việc mới — tháng đầu lo, chưa quen; từ giữa tháng 11 tự tin hơn.
+id: phuc
+who: Phúc, 27 tuổi, vừa chuyển sang làm chuyên viên phân tích dữ liệu ở Cần Thơ
+style: đời thường, kể việc rõ ràng
+seed: 139
+write_rate: 0.5
+fillers: [đi chợ nổi, chạy xe về quê thăm mẹ, đá banh với bạn, xem phim, nấu ăn, đọc sách, mua đồ điện tử,
+  đi cà phê, dọn phòng, nghe nhạc]
+recurring:
+  - {every_days: 4, start: "2026-10-05", end: "2026-11-06", fact: "công việc ở chỗ làm mới: lo lắng, chưa quen việc, sợ làm sai báo cáo"}
+  - {every_days: 4, start: "2026-11-16", fact: "công việc ở chỗ làm mới: đã quen việc hơn, tự tin hơn, được trưởng nhóm khen"}
+expect:
+  cards:
+    - id: tu-tin-hon
+      type: SHIFT
+      direction: tốt lên
+      evidence: ["2026-10-05", "2026-10-09", "2026-10-13", "2026-10-17", "2026-10-21", "2026-10-25", "2026-10-29",
+                 "2026-11-02", "2026-11-06", "2026-11-16", "2026-11-20", "2026-11-24", "2026-11-28", "2026-12-02",
+                 "2026-12-06", "2026-12-10", "2026-12-14", "2026-12-18", "2026-12-22", "2026-12-26", "2026-12-30"]
