@@ -50,6 +50,13 @@ public final class TopicValidator {
         return List.copyOf(out);
     }
 
+    /** A group name from the provider: 1–6 words and not a feeling (spec/15 §4, lab {@code _valid_name}). */
+    public static boolean isValidGroupName(String name) {
+        if (name == null || name.isBlank() || name.length() > MAX_SUBJECT_LENGTH) return false;
+        int words = name.strip().split("\\s+").length;
+        return words <= MAX_TOPIC_WORDS && EMOTION_HEADS.stream().noneMatch(h -> name.equals(h) || name.startsWith(h + " "));
+    }
+
     /** Whole-entry mood in -2..2, or null when the reader gave none or an invalid value. */
     public static Integer entryValence(Integer raw) {
         return raw != null && raw >= -2 && raw <= 2 ? raw : null;

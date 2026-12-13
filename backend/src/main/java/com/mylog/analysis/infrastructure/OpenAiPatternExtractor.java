@@ -226,7 +226,7 @@ final class OpenAiPatternExtractor implements PatternExtractor {
                 .divide(BigDecimal.valueOf(1_000_000), 6, RoundingMode.HALF_UP);
     }
 
-    private static HttpTransport defaultTransport(HttpClient client) {
+    static HttpTransport defaultTransport(HttpClient client) {
         return (uri, key, to, json) -> {
             HttpRequest request = HttpRequest.newBuilder(uri).timeout(to)
                     .header("Content-Type", "application/json")

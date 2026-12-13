@@ -41,7 +41,7 @@ Tiến độ tổng hợp đối chiếu code ngày 2026-12-06: [PROJECT_STATUS.
 | | | UC-16 | [`UC-16-goals-habits.md`](09-selfcare/UC-16-goals-habits.md) | Đặt mục tiêu và theo dõi thói quen tự chăm sóc |
 | | | UC-18 | [`UC-18-future-self-letter.md`](09-selfcare/UC-18-future-self-letter.md) | Viết lời nhắn cho chính mình trong tương lai |
 | 10 | **Companion** | — | [`10-companion.md`](10-companion.md) | Trợ lý đồng hành: gợi ý tiêu đề, gợi ý công cụ và thói quen. Chưa có UC trong catalog. |
-| 15 | **Hành trình "Điều mình nhận ra"** | — | [`15-reflection-journey.md`](15-reflection-journey.md) | Đã xác nhận: chủ đề ↔ cảm xúc, kiểu suy nghĩ, gợi ý từ kiến thức, theo dõi trước/sau. Đã thử xong trong `pattern-lab/`; thiết kế backend ở mục 7 đã xác nhận; backend đang làm (đợt 2/5: migration V25, consent `jr-v1`, bộ đọc B1). |
+| 15 | **Hành trình "Điều mình nhận ra"** | — | [`15-reflection-journey.md`](15-reflection-journey.md) | Đã xác nhận: chủ đề ↔ cảm xúc, kiểu suy nghĩ, gợi ý từ kiến thức, theo dõi trước/sau. Đã thử xong trong `pattern-lab/`; thiết kế backend ở mục 7 đã xác nhận; backend đang làm (đợt 3/5: migration V25, consent `jr-v1`, bộ đọc B1, gom nhóm B2). |
 | 12 | **Xuất dữ liệu, bắt đầu lại và xóa tài khoản** | — | [`12-export-deletion/`](12-export-deletion/README.md) | Quyền của người dùng đối với dữ liệu: xuất, xóa dữ liệu nhưng giữ tài khoản, xóa tài khoản. |
 | | | UC-22 | [`UC-22-export-data.md`](12-export-deletion/UC-22-export-data.md) | Xuất dữ liệu cá nhân |
 | | | UC-23 | [`UC-23-delete-account.md`](12-export-deletion/UC-23-delete-account.md) | Xóa tài khoản |

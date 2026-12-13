@@ -122,6 +122,13 @@ mylog:
       timeout-ms: ${MYLOG_PATTERNS_AI_TIMEOUT_MS:15000}
       input-usd-per-million: ${MYLOG_PATTERNS_AI_INPUT_USD_PER_MILLION:0}
       output-usd-per-million: ${MYLOG_PATTERNS_AI_OUTPUT_USD_PER_MILLION:0}
+  journey:
+    embedding:
+      # none | fake (local/test) | ollama (bge-m3 in the internal network); spec/15 §7.5
+      provider: ${MYLOG_JOURNEY_EMBEDDING_PROVIDER:none}
+      endpoint: ${MYLOG_JOURNEY_EMBEDDING_ENDPOINT:}
+      model: ${MYLOG_JOURNEY_EMBEDDING_MODEL:bge-m3}
+      timeout-ms: ${MYLOG_JOURNEY_EMBEDDING_TIMEOUT_MS:60000}
   reports:
     enabled: ${MYLOG_REPORTS_ENABLED:false}
     poll-delay-ms: ${MYLOG_REPORTS_POLL_DELAY_MS:5000}
