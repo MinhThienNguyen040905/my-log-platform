@@ -79,7 +79,7 @@ class JpaThinkingPatternStore implements ThinkingPatternStore {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("""
                 SELECT id, pattern_code, status, user_feedback, feedback_at, plan_goal_id IS NOT NULL, created_at
-                FROM pattern_recognitions WHERE user_id=?1 AND taxonomy_version=?2
+                FROM pattern_recognitions WHERE user_id=?1 AND taxonomy_version=?2 AND card_type='THINKING'
                 """).setParameter(1, userId).setParameter(2, taxonomyVersion).getResultList();
         List<ThinkingPatternRules.Existing> out = new ArrayList<>(rows.size());
         for (Object[] row : rows)
@@ -164,7 +164,7 @@ class JpaThinkingPatternStore implements ThinkingPatternStore {
     public List<Card> active(UUID userId) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("SELECT " + CARD_COLUMNS + """
-                 FROM pattern_recognitions WHERE user_id=?1 AND status='ACTIVE' ORDER BY created_at, id
+                 FROM pattern_recognitions WHERE user_id=?1 AND status='ACTIVE' AND card_type='THINKING' ORDER BY created_at, id
                 """).setParameter(1, userId).getResultList();
         return rows.stream().map(row -> card(userId, row)).toList();
     }
@@ -173,7 +173,7 @@ class JpaThinkingPatternStore implements ThinkingPatternStore {
     public Optional<Card> find(UUID userId, UUID cardId) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("SELECT " + CARD_COLUMNS + """
-                 FROM pattern_recognitions WHERE id=?1 AND user_id=?2
+                 FROM pattern_recognitions WHERE id=?1 AND user_id=?2 AND card_type='THINKING'
                 """).setParameter(1, cardId).setParameter(2, userId).getResultList();
         return rows.stream().findFirst().map(row -> card(userId, row));
     }
@@ -214,7 +214,7 @@ class JpaThinkingPatternStore implements ThinkingPatternStore {
         List<Object[]> rows = em.createNativeQuery("""
                 SELECT id, pattern_code, taxonomy_version, period_start, period_end, status, user_feedback, feedback_reason,
                     feedback_at, entry_count, week_count, plan_started_at, created_at
-                FROM pattern_recognitions WHERE user_id=?1 ORDER BY created_at, id
+                FROM pattern_recognitions WHERE user_id=?1 AND card_type='THINKING' ORDER BY created_at, id
                 """).setParameter(1, userId).getResultList();
         List<Map<String, Object>> out = new ArrayList<>(rows.size());
         String[] names = {"id", "code", "taxonomyVersion", "periodStart", "periodEnd", "status", "feedback",
