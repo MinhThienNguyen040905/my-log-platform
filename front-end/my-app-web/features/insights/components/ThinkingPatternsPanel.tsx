@@ -3,41 +3,43 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Brain, Check, EyeOff, Info, ListChecks, Power, Quote, RefreshCw, X } from 'lucide-react';
+import { Brain, Check, EyeOff, Info, ListChecks, Power, Quote, RefreshCw, Sparkles, TrendingDown, X } from 'lucide-react';
 import { WashiTape } from '@/components/ui/ScrapbookDecorations';
 import { formatDate, formatDateRange } from '@/lib/date/format-date';
 import { useAppLanguage } from '@/providers/AppLanguageProvider';
 import { getConsents, setConsent } from '@/features/user';
 import {
-  THINKING_PATTERNS_CONSENT, hideThinkingPattern, listThinkingPatterns, refreshThinkingPatterns, sendPatternFeedback,
-  startPatternPlan, type NotReallyReason, type ThinkingPattern,
+  JOURNEY_CONSENT_VERSION, THINKING_PATTERNS_CONSENT, hideThinkingPattern, listThinkingPatterns, refreshThinkingPatterns,
+  sendPatternFeedback, startPatternPlan, type NotReallyReason, type PatternList, type PatternProgress, type ThinkingPattern,
 } from '../api/thinking-patterns';
 
 const REASONS: NotReallyReason[] = ['NOT_LIKE_ME', 'DONT_WANT_TO_SEE', 'WRONG_QUOTE'];
+const primaryButton = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-black bg-primary-container shadow-neo-sm font-space text-xs font-extrabold disabled:opacity-60 cursor-pointer';
 
 /**
- * "Điều mình nhận ra": thinking-pattern cards (THINKING_PATTERN_RECOGNITION_PLAN.md §9). Off until the user opts
- * in; every card asks the user to confirm instead of asserting, and can be hidden without a second question.
+ * "Điều mình nhận ra về bạn" (spec/06, spec/15): thinking-habit cards plus topic cards (a topic that tends to come with
+ * heavy or light writing, a good thing that went quiet). Off until the user opts in; users who agreed to the old
+ * thinking-only text are asked once more before topic cards appear. Every card asks instead of asserting.
  */
 export function ThinkingPatternsPanel({ userId }: { userId: string | null }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const patternsKey = ['thinkingPatterns', userId] as const;
   const consents = useQuery({ queryKey: ['thinkingPatterns', userId, 'consents'], queryFn: getConsents });
-  const consent = consents.data?.find((c) => c.type === THINKING_PATTERNS_CONSENT);
-  const enabled = consent?.granted === true;
+  const enabled = consents.data?.find((c) => c.type === THINKING_PATTERNS_CONSENT)?.granted === true;
   const aiEnabled = consents.data?.find((c) => c.type === 'AI_PROCESSING')?.granted === true;
   const patterns = useQuery({ queryKey: patternsKey, queryFn: listThinkingPatterns, enabled });
 
   const decide = useMutation({
-    mutationFn: (granted: boolean) => setConsent(THINKING_PATTERNS_CONSENT, consent?.documentVersion ?? 'v1', granted),
+    mutationFn: (granted: boolean) => setConsent(THINKING_PATTERNS_CONSENT, JOURNEY_CONSENT_VERSION, granted),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['thinkingPatterns', userId] }),
   });
   const refresh = useMutation({
     mutationFn: refreshThinkingPatterns,
-    onSuccess: (items) => queryClient.setQueryData(patternsKey, items),
+    onSuccess: (list: PatternList) => queryClient.setQueryData(patternsKey, list),
   });
-  const items = patterns.data ?? [];
+  const items = patterns.data?.items ?? [];
+  const askAgain = patterns.data?.consentScope === 'THINKING_ONLY';
 
   return (
     <section className="bg-surface-card border-neo rounded-3xl p-6 shadow-neo relative flex flex-col gap-4" aria-labelledby="thinking-patterns-title">
@@ -48,8 +50,7 @@ export function ThinkingPatternsPanel({ userId }: { userId: string | null }) {
           <h2 id="thinking-patterns-title" className="font-space text-lg font-extrabold text-on-surface">{t('thinking.title')}</h2>
         </div>
         {enabled && (
-          <button type="button" onClick={() => refresh.mutate()} disabled={refresh.isPending}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-black bg-primary-container shadow-neo-sm font-space text-xs font-extrabold disabled:opacity-60 cursor-pointer">
+          <button type="button" onClick={() => refresh.mutate()} disabled={refresh.isPending} className={primaryButton}>
             <RefreshCw className={`w-3.5 h-3.5 ${refresh.isPending ? 'animate-spin' : ''}`} aria-hidden="true" />
             {refresh.isPending ? t('thinking.refreshing') : t('thinking.refresh')}
           </button>
@@ -70,8 +71,7 @@ export function ThinkingPatternsPanel({ userId }: { userId: string | null }) {
           <p>{t('thinking.introBody')}</p>
           {!aiEnabled && <p className="text-xs text-on-surface-variant flex gap-1.5"><Info className="w-4 h-4 shrink-0" aria-hidden="true" />{t('thinking.needsAi')}</p>}
           {decide.isError && <p role="alert" className="text-xs text-red-700">{t('thinking.enableError')}</p>}
-          <button type="button" onClick={() => decide.mutate(true)} disabled={decide.isPending}
-            className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-black bg-primary-container shadow-neo-sm font-space text-xs font-extrabold disabled:opacity-60 cursor-pointer">
+          <button type="button" onClick={() => decide.mutate(true)} disabled={decide.isPending} className={`self-start ${primaryButton}`}>
             <Power className="w-3.5 h-3.5" aria-hidden="true" />
             {decide.isPending ? t('thinking.enabling') : t('thinking.enable')}
           </button>
@@ -80,6 +80,16 @@ export function ThinkingPatternsPanel({ userId }: { userId: string | null }) {
 
       {enabled && (
         <>
+          {askAgain && (
+            <div className="p-4 bg-paper-warm rounded-2xl border border-dashed border-black flex flex-col gap-3 text-sm">
+              <strong className="font-space flex items-center gap-1.5"><Sparkles className="w-4 h-4" aria-hidden="true" />{t('thinking.upgradeTitle')}</strong>
+              <p>{t('thinking.upgradeBody')}</p>
+              {decide.isError && <p role="alert" className="text-xs text-red-700">{t('thinking.enableError')}</p>}
+              <button type="button" onClick={() => decide.mutate(true)} disabled={decide.isPending} className={`self-start ${primaryButton}`}>
+                {decide.isPending ? t('thinking.enabling') : t('thinking.upgrade')}
+              </button>
+            </div>
+          )}
           {refresh.isError && <p role="alert" className="text-sm text-red-700">{t('thinking.refreshError')}</p>}
           {patterns.isPending && <p role="status" className="text-sm">{t('common.loading')}</p>}
           {patterns.isError && (
@@ -122,17 +132,24 @@ function PatternCard({ pattern, userId }: { pattern: ThinkingPattern; userId: st
   });
   const busy = feedback.isPending || hide.isPending;
   const confirmed = pattern.feedback === 'CONFIRMED';
+  const thinking = pattern.type === 'THINKING';
+  const range = formatDateRange(pattern.from, pattern.to, locale);
 
   return (
     <article className="p-4 bg-paper-warm rounded-2xl border-neo-sm shadow-neo-sm flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-space text-sm font-bold">{t('thinking.cardTitle', { name: pattern.name })}</h3>
+        <h3 className="font-space text-sm font-bold">{thinking ? t('thinking.cardTitle', { name: pattern.name }) : pattern.name}</h3>
         {!pattern.contentReviewed && (
           <span className="px-2 py-0.5 rounded border border-black bg-white font-space text-[10px] font-bold" title={t('thinking.draftHint')}>
             {t('thinking.draftBadge')}
           </span>
         )}
       </div>
+      {pattern.topicLabel && (
+        <span className="self-start px-2 py-0.5 rounded-full border border-black bg-white font-space text-[11px] font-bold">
+          {t('thinking.topicLabel', { label: pattern.topicLabel })}
+        </span>
+      )}
 
       {pattern.quotes.length > 0 && (
         <figure className="flex flex-col gap-1.5">
@@ -148,13 +165,14 @@ function PatternCard({ pattern, userId }: { pattern: ThinkingPattern; userId: st
 
       <p className="font-sans text-sm leading-relaxed">{pattern.narrative}</p>
       <p className="text-xs text-gray-600">
-        {t('thinking.basis', { entries: pattern.entryCount, weeks: pattern.weekCount, range: formatDateRange(pattern.from, pattern.to, locale) })}
+        {thinking
+          ? t('thinking.basis', { entries: pattern.entryCount, weeks: pattern.weekCount, range })
+          : t('thinking.topicBasis', { entries: pattern.entryCount, range })}
       </p>
 
       {!confirmed && !choosingReason && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={() => feedback.mutate({ value: 'CONFIRMED' })}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-black bg-primary-container shadow-neo-sm font-space text-xs font-extrabold disabled:opacity-60 cursor-pointer">
+          <button type="button" disabled={busy} onClick={() => feedback.mutate({ value: 'CONFIRMED' })} className={primaryButton}>
             <Check className="w-3.5 h-3.5" aria-hidden="true" />{t('thinking.confirm')}
           </button>
           <button type="button" disabled={busy} onClick={() => setChoosingReason(true)}
@@ -163,7 +181,7 @@ function PatternCard({ pattern, userId }: { pattern: ThinkingPattern; userId: st
           </button>
           <button type="button" disabled={busy} onClick={() => hide.mutate()}
             className="inline-flex items-center gap-1 text-xs font-bold underline disabled:opacity-60 cursor-pointer">
-            <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />{t('thinking.hide')}
+            <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />{thinking ? t('thinking.hide') : t('thinking.hideCard')}
           </button>
         </div>
       )}
@@ -199,14 +217,41 @@ function PatternCard({ pattern, userId }: { pattern: ThinkingPattern; userId: st
           {pattern.planGoalId ? (
             <p className="text-xs text-green-800 font-bold">{t('thinking.planRunning')}</p>
           ) : (
-            <button type="button" onClick={() => plan.mutate()} disabled={plan.isPending}
-              className="self-start inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-black bg-primary-container shadow-neo-sm font-space text-xs font-extrabold disabled:opacity-60 cursor-pointer">
+            <button type="button" onClick={() => plan.mutate()} disabled={plan.isPending} className={`self-start ${primaryButton}`}>
               {plan.isPending ? t('thinking.startingPlan') : t('thinking.startPlan')}
             </button>
           )}
           {plan.isError && <p role="alert" className="text-xs text-red-700">{t('thinking.planError')}</p>}
         </div>
       )}
+
+      {pattern.progress && <ProgressNote progress={pattern.progress} />}
     </article>
+  );
+}
+
+/** Before/after follow-up of a plan (spec/15 §4). The server writes the message; it never claims the plan caused it. */
+function ProgressNote({ progress }: { progress: PatternProgress }) {
+  const { t } = useTranslation();
+  const { locale } = useAppLanguage();
+  return (
+    <section className="bg-white rounded-xl border border-black p-3 flex flex-col gap-1.5" aria-label={t('thinking.progressTitle')}>
+      <p className="font-space text-xs font-bold flex items-center gap-1.5">
+        <TrendingDown className="w-4 h-4" aria-hidden="true" />{t('thinking.progressTitle')}
+        <span className="px-2 py-0.5 rounded-full border border-black bg-paper-warm text-[10px]">{t(`thinking.verdict.${progress.verdict}`)}</span>
+      </p>
+      <p className="text-sm">{progress.message}</p>
+      {progress.verdict !== 'CHUA_DU' && (
+        <p className="text-xs text-gray-600">
+          {t('thinking.progressCounts', {
+            beforeHits: progress.before.hits, beforeTotal: progress.before.total,
+            afterHits: progress.after.hits, afterTotal: progress.after.total,
+          })}
+        </p>
+      )}
+      <p className="text-[11px] text-gray-600">
+        {progress.final ? t('thinking.progressFinal') : t('thinking.progressChecked', { date: formatDate(progress.checkedOn, locale) })}
+      </p>
+    </section>
   );
 }

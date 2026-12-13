@@ -1,30 +1,51 @@
 import { apiRequest, jsonBody } from '@/lib/api/client';
 
-/** Consent bật nhận diện kiểu suy nghĩ (spec 06); mặc định tắt, cần thêm `AI_PROCESSING`. */
+/** Consent bật "Điều mình nhận ra về bạn" (spec 06, 15); mặc định tắt, cần thêm `AI_PROCESSING`. */
 export const THINKING_PATTERNS_CONSENT = 'THINKING_PATTERNS';
+/** Bản đồng ý của hành trình (spec 15 §7.3): chủ đề, cảm xúc đi kèm và kiểu suy nghĩ. */
+export const JOURNEY_CONSENT_VERSION = 'jr-v1';
 
 export type PatternFeedback = 'CONFIRMED' | 'NOT_REALLY';
 export type NotReallyReason = 'NOT_LIKE_ME' | 'DONT_WANT_TO_SEE' | 'WRONG_QUOTE';
+export type PatternCardType = 'THINKING' | 'EMOTION_LINK' | 'FADED';
+/** `NONE`: tắt; `THINKING_ONLY`: đồng ý bản cũ (chỉ kiểu suy nghĩ); `JOURNEY`: đồng ý `jr-v1`. */
+export type ConsentScope = 'NONE' | 'THINKING_ONLY' | 'JOURNEY';
+export type ProgressVerdict = 'TOT_LEN' | 'CHUA_DOI' | 'CHUA_DU';
 
-/** Thẻ kiểu suy nghĩ: có ở ít nhất 3 bài trong 2 tuần trở lên. Không phải chẩn đoán. */
+export type PatternProgress = {
+  verdict: ProgressVerdict;
+  before: { hits: number; total: number };
+  after: { hits: number; total: number };
+  final: boolean;
+  checkedOn: string;
+  message: string;
+};
+
+/**
+ * Thẻ "Điều mình nhận ra": kiểu suy nghĩ lặp lại, chủ đề hay đi kèm lúc nặng lòng/nhẹ nhõm, hoặc điều tốt lâu rồi
+ * không nhắc. Không phải chẩn đoán; câu chữ do server dựng từ template.
+ */
 export type ThinkingPattern = {
-  id: string; code: string; name: string; narrative: string; explanation: string;
+  id: string; type: PatternCardType; direction: 'NEG' | 'POS' | null; topicLabel: string | null;
+  code: string | null; name: string; narrative: string; explanation: string | null;
   steps: string[]; quotes: { text: string; date: string }[];
   entryCount: number; weekCount: number; from: string; to: string;
+  stats: { hits: number | null; total: number; baseRate: number | null; silenceDays: number | null } | null;
+  progress: PatternProgress | null;
   feedback: PatternFeedback | null; planGoalId: string | null; planStartedAt: string | null;
   generatedBy: 'TEMPLATE' | 'AI_ASSISTED' | string;
   /** `false` khi phần giải thích và các bước còn là bản nháp chờ người có chuyên môn duyệt. */
   contentReviewed: boolean;
 };
 
-type PatternList = { items: ThinkingPattern[] };
+export type PatternList = { items: ThinkingPattern[]; consentScope: ConsentScope };
 
-export async function listThinkingPatterns(): Promise<ThinkingPattern[]> {
-  return ((await (await apiRequest('/patterns')).json()) as PatternList).items;
+export async function listThinkingPatterns(): Promise<PatternList> {
+  return (await (await apiRequest('/patterns?scope=journey')).json()) as PatternList;
 }
 /** Tính lại thẻ từ tín hiệu đã lưu (20 lần/giờ, không gọi AI). */
-export async function refreshThinkingPatterns(): Promise<ThinkingPattern[]> {
-  return ((await (await apiRequest('/patterns:refresh', { method: 'POST' })).json()) as PatternList).items;
+export async function refreshThinkingPatterns(): Promise<PatternList> {
+  return (await (await apiRequest('/patterns:refresh?scope=journey', { method: 'POST' })).json()) as PatternList;
 }
 export async function sendPatternFeedback(id: string, feedback: PatternFeedback, reason?: NotReallyReason) {
   await apiRequest(`/patterns/${encodeURIComponent(id)}`, { method: 'PATCH', ...jsonBody(reason ? { feedback, reason } : { feedback }) });

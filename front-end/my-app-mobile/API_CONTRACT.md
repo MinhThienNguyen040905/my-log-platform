@@ -70,7 +70,7 @@ Additional journal calls present in source: `/journal-entries/search`, `/journal
 
 The account deletion API exists on the backend but is not exposed in mobile yet. It needs a reviewed request/status/cancel flow because requesting deletion disables the account before the scheduled purge.
 
-Further implemented calls: check-in GET/PUT/list under `/check-ins`; insight refresh/hide and `/insights/mascot`; report create/regenerate/allowance; patterns list/refresh/feedback/hide/start-plan under `/patterns`; feedback POST `/feedback`. See specs 04, 06, UC-15, UC-21 for contracts. The thinking-pattern UI grants/revokes `THINKING_PATTERNS`; new password/feedback/start-over screens have no recorded live-API verification yet. CSV/PDF sharing from report detail is created on-device (`insights/report-export.ts`) and is separate from account export `/exports`; Google account-export authorization remains unimplemented.
+Further implemented calls: check-in GET/PUT/list under `/check-ins`; insight refresh/hide and `/insights/mascot`; report create/regenerate/allowance; patterns list/refresh/feedback/hide/start-plan under `/patterns`; feedback POST `/feedback`. See specs 04, 06, UC-15, UC-21 for contracts. The thinking-pattern UI lists and refreshes with `?scope=journey` (spec 15: card `type`, `topicLabel`, `stats`, `progress`; list `consentScope`) and grants `THINKING_PATTERNS` with document version `jr-v1` (revoke keeps the stored version); new password/feedback/start-over screens have no recorded live-API verification yet. CSV/PDF sharing from report detail is created on-device (`insights/report-export.ts`) and is separate from account export `/exports`; Google account-export authorization remains unimplemented.
 
 ## Development connection
 
