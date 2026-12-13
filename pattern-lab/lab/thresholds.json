@@ -1,0 +1,12 @@
+{
+  "gemini": {
+    "event": 0.84,
+    "trait": 0.9,
+    "source": "đo tay trên prototype (nhân vật Minh), 2026-12-04"
+  },
+  "ollama:bge-m3": {
+    "event": 0.7,
+    "trait": 0.65,
+    "source": "calibrate.py trên bộ luyện 10 nhân vật: đúng 6/7, thẻ thừa 11"
+  }
+}

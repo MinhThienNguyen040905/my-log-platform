@@ -30,6 +30,17 @@ class FakePatternExtractorTest {
         assertTrue(accepted.stream().allMatch(s -> text.contains(s.quote())));
     }
 
+    @Test void journeyReadFindsTopicsWithMoodAndPassesTheTopicValidator() {
+        String text = "Sáng họp với sếp, mệt quá. Chiều đi chạy bộ thấy thoải mái hẳn.";
+        var result = extractor.read("Thứ hai", text);
+        var topics = com.mylog.analysis.application.TopicValidator.accept(result.topics(), "Thứ hai", text);
+        assertEquals(List.of("họp với sếp", "chạy bộ"), topics.stream().map(t -> t.subject()).toList());
+        assertEquals(-1, topics.get(0).valence());
+        assertEquals(1, topics.get(1).valence());
+        assertTrue(topics.stream().allMatch(t -> text.contains(t.quote())));
+        assertEquals(FakePatternExtractor.READ_VERSION, result.version());
+    }
+
     @Test void evaluationFileUsesOnlyKnownCodesAndUniqueIds() throws Exception {
         var lines = evalLines();
         assertTrue(lines.size() >= 300, "eval set present");

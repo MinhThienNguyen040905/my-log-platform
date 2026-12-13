@@ -27,9 +27,11 @@ class JpaAccountDataReset implements AccountDataReset {
             "DELETE FROM safety_events WHERE user_id=:user OR journal_entry_id IN (" + ENTRIES + ")",
             "DELETE FROM reports WHERE user_id=:user",
             "DELETE FROM insights WHERE user_id=:user",
-            // Cards first (their evidence cascades), then extractions with their signals.
+            // Cards first (their evidence and follow-up cascade), then extractions with their pattern and topic
+            // signals, then topic groups with their events and FADED checks.
             "DELETE FROM pattern_recognitions WHERE user_id=:user",
             "DELETE FROM entry_pattern_extractions WHERE user_id=:user",
+            "DELETE FROM topic_groups WHERE user_id=:user",
             "DELETE FROM ai_jobs WHERE user_id=:user OR (aggregate_type='JOURNAL_ENTRY' AND aggregate_id IN (" + ENTRIES + "))",
             "DELETE FROM journal_assets WHERE user_id=:user",
             "DELETE FROM journal_entries WHERE user_id=:user",

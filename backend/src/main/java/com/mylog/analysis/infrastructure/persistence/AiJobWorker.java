@@ -65,9 +65,9 @@ class AiJobWorker {
         Instant now = clock.instant();
         @SuppressWarnings("unchecked")
         List<UUID> ids = em.createNativeQuery("""
-                SELECT id FROM ai_jobs WHERE
+                SELECT id FROM ai_jobs WHERE job_type='JOURNAL_ANALYSIS' AND (
                     (status IN ('PENDING','RETRY_WAIT') AND available_at<=?1)
-                    OR (status='PROCESSING' AND lease_expires_at<?1)
+                    OR (status='PROCESSING' AND lease_expires_at<?1))
                 ORDER BY priority, available_at, created_at FOR UPDATE SKIP LOCKED LIMIT 1
                 """, UUID.class).setParameter(1, now).getResultList();
         if (ids.isEmpty()) return null;

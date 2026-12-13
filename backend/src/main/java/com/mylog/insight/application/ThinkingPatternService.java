@@ -1,5 +1,6 @@
 package com.mylog.insight.application;
 
+import com.mylog.analysis.application.JourneyConsent;
 import com.mylog.analysis.application.ThinkingPatternTaxonomy;
 import com.mylog.insight.application.query.ThinkingPatternView;
 import com.mylog.insight.domain.ThinkingPatternRules;
@@ -8,6 +9,7 @@ import com.mylog.platform.web.InvalidRequestException;
 import com.mylog.platform.web.ResourceNotFoundException;
 import com.mylog.selfcare.application.SelfCareService;
 import com.mylog.user.application.UserProfileUseCase;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,10 +44,12 @@ public class ThinkingPatternService {
     private final UserProfileUseCase users;
     private final SelfCareService selfCare;
     private final Clock clock;
+    private final ObjectProvider<JourneyCardService> journey;
 
     public ThinkingPatternService(ThinkingPatternStore store, DailyAggregateSource source, UserProfileUseCase users,
-                                  SelfCareService selfCare, Clock clock) {
+                                  SelfCareService selfCare, Clock clock, ObjectProvider<JourneyCardService> journey) {
         this.store = store; this.source = source; this.users = users; this.selfCare = selfCare; this.clock = clock;
+        this.journey = journey;
     }
 
     @Transactional
@@ -55,9 +59,15 @@ public class ThinkingPatternService {
 
     private List<ThinkingPatternStore.Card> refreshCards(UUID userId) {
         if (!users.isConsentGranted(userId, CONSENT)) return List.of();
-        store.lock(userId);
         String timezone = source.timezone(userId);
         LocalDate to = LocalDate.now(clock.withZone(ZoneId.of(timezone)));
+        // Journey consent (jr-v1): every card type shares the journey display rules (spec/15 §4, §7.4).
+        JourneyCardService cards = journey.getIfAvailable();
+        if (cards != null && JourneyConsent.scope(users.consents(userId)) == JourneyConsent.Scope.JOURNEY) {
+            cards.refresh(userId, to);
+            return store.active(userId);
+        }
+        store.lock(userId);
         LocalDate from = to.minusDays(WINDOW_DAYS - 1L);
         Instant now = clock.instant();
         var existing = store.existing(userId, ThinkingPatternTaxonomy.VERSION);
@@ -77,6 +87,32 @@ public class ThinkingPatternService {
         return store.active(userId);
     }
 
+    /** NONE, THINKING_ONLY or JOURNEY (spec/15 §7.3). */
+    public String consentScope(UUID userId) {
+        return JourneyConsent.scope(users.consents(userId)).name();
+    }
+
+    /**
+     * {@code scope=journey} (spec/15 §7.4): every card type at journey consent, thinking cards only at the older
+     * consent, nothing without consent.
+     */
+    @Transactional(readOnly = true)
+    public List<ThinkingPatternView> listJourney(UUID userId) {
+        JourneyCardService cards = journey.getIfAvailable();
+        return switch (JourneyConsent.scope(users.consents(userId))) {
+            case JOURNEY -> cards == null ? list(userId) : cards.list(userId);
+            case THINKING_ONLY -> list(userId);
+            case NONE -> List.of();
+        };
+    }
+
+    /** Refresh, then the journey list. */
+    @Transactional
+    public List<ThinkingPatternView> refreshJourney(UUID userId) {
+        refreshCards(userId);
+        return listJourney(userId);
+    }
+
     @Transactional(readOnly = true)
     public List<ThinkingPatternView> list(UUID userId) {
         if (!users.isConsentGranted(userId, CONSENT)) return List.of();
@@ -90,7 +126,8 @@ public class ThinkingPatternService {
                 card.quotes().stream().map(q -> new ThinkingPatternView.Quote(q.text(), q.date())).toList(),
                 card.entryCount(), card.weekCount(), card.periodStart(), card.periodEnd(), card.feedback(),
                 card.planGoalId(), card.planStartedAt(), card.generatedBy(), card.knowledgeVersionId(),
-                card.knowledgeVersionId() != null, card.createdAt(), card.updatedAt());
+                card.knowledgeVersionId() != null, card.createdAt(), card.updatedAt(), "THINKING", null, null,
+                new ThinkingPatternView.Stats(card.entryCount(), card.entryCount(), null, null), null);
     }
 
     @Transactional
@@ -109,17 +146,30 @@ public class ThinkingPatternService {
     /** Creates a three-week goal with a daily habit for the first step; calling again returns the same goal. */
     @Transactional
     public PlanStarted startPlan(UUID userId, UUID cardId) {
-        var card = store.find(userId, cardId).filter(c -> "ACTIVE".equals(c.status())).orElseThrow(this::notFound);
-        if (card.planGoalId() != null) return new PlanStarted(card.planGoalId(), false);
-        var text = ThinkingPatternTexts.of(card.code());
-        var steps = ThinkingPatternTexts.steps(card.code());
+        String title, description, habit;
+        var card = store.find(userId, cardId).filter(c -> "ACTIVE".equals(c.status()));
+        if (card.isPresent()) {
+            if (card.get().planGoalId() != null) return new PlanStarted(card.get().planGoalId(), false);
+            var text = ThinkingPatternTexts.of(card.get().code());
+            var steps = ThinkingPatternTexts.steps(card.get().code());
+            title = "Thử từng bước: " + text.name();
+            // One line: self-care text rejects control characters, including line breaks.
+            description = "Tuần 1: " + steps.get(0) + " Tuần 2: " + steps.get(1) + " Tuần 3: " + steps.get(2);
+            habit = "Ghi lại khi nhận ra mình đang " + text.name();
+        } else {
+            // Emotion and FADED cards (spec/15 §7.4), only while journey consent is on.
+            JourneyCardService cards = journey.getIfAvailable();
+            if (cards == null || JourneyConsent.scope(users.consents(userId)) != JourneyConsent.Scope.JOURNEY)
+                throw notFound();
+            var plan = cards.planText(userId, cardId).orElseThrow(this::notFound);
+            if (plan.existingGoal() != null) return new PlanStarted(plan.existingGoal(), false);
+            title = plan.goalTitle();
+            description = plan.goalDescription();
+            habit = plan.habit();
+        }
         LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(source.timezone(userId))));
-        var goal = selfCare.createGoal(userId, "MINDFULNESS", "Thử từng bước: " + text.name(),
-                // One line: self-care text rejects control characters, including line breaks.
-                "Tuần 1: " + steps.get(0) + " Tuần 2: " + steps.get(1) + " Tuần 3: " + steps.get(2),
-                today, today.plusDays(20));
-        selfCare.createHabit(userId, goal.id(), "Ghi lại khi nhận ra mình đang " + text.name(),
-                BigDecimal.ONE, "times", "DAILY", List.of());
+        var goal = selfCare.createGoal(userId, "MINDFULNESS", title, description, today, today.plusDays(20));
+        selfCare.createHabit(userId, goal.id(), habit, BigDecimal.ONE, "times", "DAILY", List.of());
         if (!store.attachPlan(userId, cardId, goal.id(), clock.instant()))
             throw new ConflictException("Kế hoạch đã được tạo ở nơi khác.");
         return new PlanStarted(goal.id(), true);

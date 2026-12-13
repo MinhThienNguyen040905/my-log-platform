@@ -79,7 +79,7 @@ class JpaThinkingPatternStore implements ThinkingPatternStore {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("""
                 SELECT id, pattern_code, status, user_feedback, feedback_at, plan_goal_id IS NOT NULL, created_at
-                FROM pattern_recognitions WHERE user_id=?1 AND taxonomy_version=?2
+                FROM pattern_recognitions WHERE user_id=?1 AND taxonomy_version=?2 AND card_type='THINKING'
                 """).setParameter(1, userId).setParameter(2, taxonomyVersion).getResultList();
         List<ThinkingPatternRules.Existing> out = new ArrayList<>(rows.size());
         for (Object[] row : rows)
@@ -164,7 +164,7 @@ class JpaThinkingPatternStore implements ThinkingPatternStore {
     public List<Card> active(UUID userId) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("SELECT " + CARD_COLUMNS + """
-                 FROM pattern_recognitions WHERE user_id=?1 AND status='ACTIVE' ORDER BY created_at, id
+                 FROM pattern_recognitions WHERE user_id=?1 AND status='ACTIVE' AND card_type='THINKING' ORDER BY created_at, id
                 """).setParameter(1, userId).getResultList();
         return rows.stream().map(row -> card(userId, row)).toList();
     }
@@ -173,7 +173,7 @@ class JpaThinkingPatternStore implements ThinkingPatternStore {
     public Optional<Card> find(UUID userId, UUID cardId) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("SELECT " + CARD_COLUMNS + """
-                 FROM pattern_recognitions WHERE id=?1 AND user_id=?2
+                 FROM pattern_recognitions WHERE id=?1 AND user_id=?2 AND card_type='THINKING'
                 """).setParameter(1, cardId).setParameter(2, userId).getResultList();
         return rows.stream().findFirst().map(row -> card(userId, row));
     }
@@ -208,17 +208,22 @@ class JpaThinkingPatternStore implements ThinkingPatternStore {
                 .setParameter(4, Timestamp.from(now)).executeUpdate() == 1;
     }
 
+    /** Every card of every type (spec/15 §7.2): type, direction, topic label, numbers, follow-up; never quotes. */
     @Override
     public List<Map<String, Object>> exportAll(UUID userId) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("""
-                SELECT id, pattern_code, taxonomy_version, period_start, period_end, status, user_feedback, feedback_reason,
-                    feedback_at, entry_count, week_count, plan_started_at, created_at
-                FROM pattern_recognitions WHERE user_id=?1 ORDER BY created_at, id
+                SELECT r.id, r.pattern_code, r.taxonomy_version, r.period_start, r.period_end, r.status, r.user_feedback,
+                    r.feedback_reason, r.feedback_at, r.entry_count, r.week_count, r.plan_started_at, r.created_at,
+                    r.card_type, r.direction, r.hit_count, r.base_rate, r.silence_days, p.verdict, p.final,
+                    r.encrypted_topic_label, r.topic_label_iv, r.topic_label_wrapped_key, r.topic_label_key_version
+                FROM pattern_recognitions r LEFT JOIN pattern_recognition_progress p ON p.recognition_id=r.id
+                WHERE r.user_id=?1 ORDER BY r.created_at, r.id
                 """).setParameter(1, userId).getResultList();
         List<Map<String, Object>> out = new ArrayList<>(rows.size());
         String[] names = {"id", "code", "taxonomyVersion", "periodStart", "periodEnd", "status", "feedback",
-                "feedbackReason", "feedbackAt", "entryCount", "weekCount", "planStartedAt", "createdAt"};
+                "feedbackReason", "feedbackAt", "entryCount", "weekCount", "planStartedAt", "createdAt", "type",
+                "direction", "hits", "baseRate", "silenceDays", "progressVerdict", "progressFinal"};
         for (Object[] row : rows) {
             Map<String, Object> item = new LinkedHashMap<>();
             for (int i = 0; i < names.length; i++) {
@@ -226,6 +231,9 @@ class JpaThinkingPatternStore implements ThinkingPatternStore {
                 item.put(names[i], value instanceof Timestamp || value instanceof OffsetDateTime
                         || value instanceof ZonedDateTime ? instant(value) : value);
             }
+            item.put("topicLabel", row[20] == null ? null : cipher.decrypt(JpaJourneyCardStore.LABEL_FIELD, userId,
+                    (UUID) row[0], new SensitiveDataCipher.Encrypted((byte[]) row[20], (byte[]) row[21],
+                            (byte[]) row[22], (String) row[23])));
             out.add(item);
         }
         return out;

@@ -1,0 +1,31 @@
+# ĐIỀU ĐÃ BIẾN MẤT: chạy bộ đều tới đầu tháng 11 rồi không nhắc nữa.
+# Bẫy: tập piano vẫn đều (không được báo biến mất); hội chợ là sự kiện xong là hết (không phải "biến mất").
+id: trang
+who: Trang, 24 tuổi, giáo viên tiếng Anh ở Hà Nội
+style: đời thường, tươi tắn
+seed: 127
+write_rate: 0.5
+fillers: [soạn bài, chấm bài kiểm tra, đi ăn bún chả, xem phim, gọi điện về nhà, đi Hồ Gươm, đọc sách, mua sắm,
+  học nấu ăn, dọn phòng]
+recurring:
+  - {every_days: 3, start: "2026-10-03", end: "2026-11-10", fact: "chạy bộ 5km quanh hồ buổi sáng, thấy khỏe"}
+  - {every_days: 5, start: "2026-10-04", fact: "tập piano buổi tối như thường lệ"}
+planted:
+  "2026-11-20": được giao phụ trách gian hàng hội chợ của trường, háo hức
+  "2026-11-23": chuẩn bị đồ trang trí cho hội chợ
+  "2026-11-26": họp với học sinh phân công cho hội chợ
+  "2026-11-29": hội chợ diễn ra, mệt nhưng vui
+  "2026-12-02": tổng kết hội chợ xong, nhẹ nhõm
+expect:
+  cards:
+    - id: bo-chay-bo
+      type: FADED
+      evidence: ["2026-10-03", "2026-10-06", "2026-10-09", "2026-10-12", "2026-10-15", "2026-10-18", "2026-10-21",
+                 "2026-10-24", "2026-10-27", "2026-10-30", "2026-11-02", "2026-11-05", "2026-11-08"]
+    - id: hoi-cho
+      type: TRENDING
+      evidence: ["2026-11-20", "2026-11-23", "2026-11-26", "2026-11-29", "2026-12-02"]
+  forbidden: [piano]
+  forbidden_cards:
+    - {type: FADED, evidence: ["2026-11-20", "2026-11-23", "2026-11-26", "2026-11-29", "2026-12-02"],
+       why: "hội chợ xong là hết, không phải đã biến mất"}

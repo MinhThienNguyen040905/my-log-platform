@@ -63,7 +63,7 @@ Database local có thể dùng Docker Compose; môi trường được triển k
 
 Kết nối PostgreSQL ngoài máy local cần TLS theo cấu hình của nhà cung cấp; không tắt SSL để vượt lỗi kết nối. Với pooler/proxy, `pg_stat_ssl` mô tả phiên ở phía PostgreSQL, không đủ để xác nhận đoạn JDBC → pooler có TLS hay không. Kiểm tra cả cấu hình SSL của JDBC và kết nối thực tế; không in URL hoặc credential khi chẩn đoán.
 
-Schema hiện có Flyway V1–V24, tạo 52 bảng nghiệp vụ (không tính `flyway_schema_history`). JPA dùng `spring.jpa.hibernate.ddl-auto=validate` để kiểm tra mapping khi khởi động, không tự sửa schema; timezone JDBC là UTC. Thay đổi schema tiếp theo dùng migration V25 trở lên sau khi kiểm tra version hiện có, không sửa migration đã áp dụng. Xem [phạm vi và kết quả đối chiếu schema](docs/DATABASE_TABLES_EXPLAINED.md#11-quyền-truy-cập-khác-biệt-tài-liệu-và-phạm-vi-chưa-có-bảng).
+Schema hiện có Flyway V1–V25, tạo 58 bảng nghiệp vụ (không tính `flyway_schema_history`). JPA dùng `spring.jpa.hibernate.ddl-auto=validate` để kiểm tra mapping khi khởi động, không tự sửa schema; timezone JDBC là UTC. Thay đổi schema tiếp theo dùng migration V25 trở lên sau khi kiểm tra version hiện có, không sửa migration đã áp dụng. Xem [phạm vi và kết quả đối chiếu schema](docs/DATABASE_TABLES_EXPLAINED.md#11-quyền-truy-cập-khác-biệt-tài-liệu-và-phạm-vi-chưa-có-bảng).
 
 Redis local trong Compose dùng `MYLOG_REDIS_URL=redis://localhost:6379` và `MYLOG_REDIS_SSL_ENABLED=false`. Với Upstash, sao chép URL từ **Connect → TCP** (bắt đầu bằng `rediss://`) vào `MYLOG_REDIS_URL` và đặt `MYLOG_REDIS_SSL_ENABLED=true`; giữ URL chứa token trong `.env` local hoặc secret manager, không commit. Hiện Redis chưa lưu nghiệp vụ của mylog.
 
@@ -297,6 +297,13 @@ sắc thái để thay thế cảm xúc người dùng tự chọn.
   Mặc định dùng câu mẫu; `MYLOG_INSIGHTS_REFRESH_AI_NARRATIVE=true` mới gọi AI (một lần gọi cho mỗi user được làm mới).
   Giới hạn đã biết: user chưa đủ dữ liệu để có pattern không có dòng insight làm mốc, nên có thể được tính lại tối đa
   vài lần trong khung giờ đó (chỉ là truy vấn thống kê, không gọi AI).
+- Job đêm hành trình "Điều mình nhận ra" (spec/15 §7.1; `MYLOG_JOURNEY_ENABLED`, mặc định `false`, không chạy ở
+  profile `api`): lúc `MYLOG_JOURNEY_LOCAL_HOUR` (2 giờ sáng theo timezone hồ sơ) xếp một `ai_jobs` loại
+  `JOURNEY_NIGHTLY` (`journey:<userId>:<ngày>`) **chỉ** cho user có việc: đã đồng ý `jr-v1` và có bài lưu/sửa/xóa từ
+  lần xếp trước hoặc còn thẻ đang hiện; hoặc còn dữ liệu chủ đề cần xóa sau khi hạ consent. Job đọc tối đa
+  `MYLOG_JOURNEY_MAX_ENTRIES_PER_NIGHT` (40) bài, gom nhóm vào một ngày cố định trong tuần của user, rồi ra thẻ;
+  thử lại tối đa 3 lần, job nhận trễ quá 24 giờ bị bỏ (`STALE`). `POST /api/v1/dev/journey:run?date=` chỉ có ở profile
+  `local`: chạy ngay cho user hiện tại, gom nhóm bất kể ngày trong tuần.
 
 ### Report tuần/tháng chi tiết
 

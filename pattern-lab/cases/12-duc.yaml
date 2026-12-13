@@ -1,0 +1,17 @@
+# NHỊP THEO THỨ TRONG TUẦN: tối Chủ nhật hay buồn, trống trải. Các ngày khác bình thường.
+id: duc
+who: Đức, 28 tuổi, nhân viên kinh doanh ở Sài Gòn, sống một mình
+style: đời thường, hơi trầm
+seed: 113
+write_rate: 0.5
+fillers: [gặp khách hàng, chạy chỉ tiêu tháng, ăn tối với đồng nghiệp, xem bóng đá, tập gym, đi siêu thị, chơi game,
+  sửa xe, đọc tin tức, nghe podcast]
+recurring:
+  - {weekday: 6, fact: "tối Chủ nhật ngồi một mình, thấy buồn và trống trải, nghĩ tới tuần làm việc mới"}
+expect:
+  cards:
+    - id: buon-chu-nhat
+      type: RHYTHM
+      weekday: 6
+      direction: tiêu cực
+      alt_types: [EMOTION_LINK]

@@ -1,0 +1,19 @@
+# Giọng kể lan man; khuynh hướng bền là một GIÁ TRỊ (coi trọng giữ lời hứa), không gắn với người cụ thể.
+id: tuan
+who: Tuấn, 38 tuổi, kỹ sư công trình ở Hà Nội, có vợ và con nhỏ
+style: kể lan man, câu dài, nhiều chi tiết thừa, hay rẽ sang chuyện khác rồi mới quay lại
+seed: 23
+write_rate: 0.5
+fillers: [sửa xe máy, câu cá cuối tuần, xem thời sự buổi tối, nấu lẩu cuối tuần, đi đám giỗ họ hàng, trồng cây cảnh,
+  đánh cầu lông, đi công trường xa, dạy con học bài, mua đồ điện tử, trời Hà Nội trở lạnh, họp giao ban]
+planted:
+  "2026-10-10": bạn hẹn rồi hủy phút chót, bực; với mình đã hẹn là phải giữ lời
+  "2026-10-25": cố về đúng giờ đã hứa với con dù kẹt xe, vì đã hứa thì phải làm
+  "2026-11-08": khen đồng nghiệp làm đúng như đã cam kết; với mình chữ tín rất quan trọng
+  "2026-11-22": từ chối nhận thêm việc vì không chắc làm kịp, không muốn hứa suông
+  "2026-12-12": giữ lời hứa đưa mẹ đi chợ hoa dù bận
+expect:
+  cards:
+    - id: giu-loi
+      type: STABLE
+      evidence: ["2026-10-10", "2026-10-25", "2026-11-08", "2026-11-22", "2026-12-12"]

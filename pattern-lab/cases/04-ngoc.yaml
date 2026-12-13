@@ -1,0 +1,21 @@
+# Chủ đề nổi lên GIỮA kỳ rồi lắng xuống (nuôi mèo mới); bẫy: mèo nhà hàng xóm nhắc một lần từ trước.
+id: ngoc
+who: Ngọc, 29 tuổi, nhân viên ngân hàng ở Cần Thơ, sống một mình
+style: ngắn gọn, mỗi bài 80-120 chữ
+seed: 31
+write_rate: 0.5
+fillers: [ca làm ở ngân hàng, tập yoga, nấu bữa sáng, đọc tiểu thuyết, đi cà phê một mình, xem phim Hàn, mua sắm online,
+  tưới cây, gọi điện cho bạn thân, đi dạo bờ sông, chợ nổi cuối tuần, dọn tủ quần áo]
+planted:
+  "2026-10-12": mèo nhà hàng xóm kêu cả đêm, hơi phiền (chỉ một lần)
+  "2026-11-14": nhận nuôi một bé mèo con, vui
+  "2026-11-16": mèo con nghịch phá, buồn cười
+  "2026-11-19": mua cát và đồ chơi cho mèo
+  "2026-11-22": đưa mèo đi tiêm phòng
+  "2026-11-26": mèo đã quen nhà, ngủ trên chân mình
+expect:
+  cards:
+    - id: meo
+      type: TRENDING
+      evidence: ["2026-11-14", "2026-11-16", "2026-11-19", "2026-11-22", "2026-11-26"]
+      tone: tích cực

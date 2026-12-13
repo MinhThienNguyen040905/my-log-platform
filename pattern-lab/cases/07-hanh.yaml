@@ -1,0 +1,14 @@
+# ĐỐI CHỨNG: không cài pattern. Mọi thẻ đều là báo sai.
+id: hanh
+who: Hạnh, 31 tuổi, kế toán ở Hà Nội, sống cùng gia đình
+style: đời thường
+seed: 7
+write_rate: 0.5
+fillers: [công việc kế toán cuối tháng, đi bơi, học vẽ màu nước, nấu cơm cho cả nhà, xem bóng đá, đi dạo với chó,
+  đọc truyện tranh, cà phê với đồng nghiệp, sửa lại kệ sách, nghe podcast, đi chợ cuối tuần, trời trở lạnh, làm thêm giờ,
+  gặp lại bạn cấp ba, trồng rau ngoài ban công]
+people: [[Nam, vui tính], [chị Thảo, cẩn thận], [Quân, hay đi trễ], [Mai, nấu ăn ngon], [anh Phúc, nói nhiều], [Trang, thích du lịch]]
+planted:
+  "2026-11-10": cuối tuần về quê thăm ông bà một hôm (bình thường)
+expect:
+  cards: []

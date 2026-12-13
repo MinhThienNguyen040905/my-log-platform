@@ -380,3 +380,16 @@ daily_checkins + journal_entries + active ai_analyses → insights/reports + evi
 Phần đối chiếu 50 bảng/V22 ngày 2026-11-22 ở trên là lịch sử kiểm chứng. Source hiện có V23 hàng đợi xóa file (khôi phục nguyên bản từ nhánh data-rights) và V24 avatar, thành 52 bảng. Ngày 2026-12-07: Flyway xác thực 24 migration, áp dụng V24 trên database đang cấu hình; đã kiểm tra constraint/index/RLS và không có grant cho PUBLIC/anon/authenticated của bảng avatar.
 
 Bảng vòng đời avatar Cloudinary thuộc module user: `id` UUIDv7, `user_id` FK nullable `ON DELETE SET NULL`, `public_id` unique (không mang email), `state`, `attempts`, `available_at`, `created_at`, `updated_at`. Metadata được commit trước upload. Ảnh mới được gắn hồ sơ bằng tham chiếu trong payload mã hóa sau khi upload thành công và version còn khớp. Worker claim `FOR UPDATE SKIP LOCKED`, lease 5 phút và attempt fencing; retry xóa thất bại, recover staging sau một giờ, không bỏ metadata orphan. RLS và grant theo ADR-0008. Account reset giữ avatar; account deletion dọn provider trước purge. Chi tiết [ADR-0011](adr/0011-cloudinary-profile-avatar.md).
+
+## Bổ sung V25 (2026-12-13): hành trình "Điều mình nhận ra"
+
+V25 thêm 6 bảng, thành 58 bảng; thiết kế ở [spec 15 §7.2](../../spec/15-reflection-journey.md). Chưa áp dụng lên database đang cấu hình; mới kiểm chứng bằng Testcontainers (`ReflectionJourneySchemaIntegrationTest`).
+
+- `topic_groups`: nhóm chủ đề lưu bền của một người, tên mã hóa; chỉ gộp (`MERGED` + `merged_into_id`), không tách.
+- `entry_topic_signals`: một chủ đề của một bài (vị trí, `valence`, chủ đề mã hóa, câu trích mã hóa có thể trống, `subject_hmac` để so trùng, nhóm gốc và nhóm hiện tại, `embedding vector(1024)`).
+- `topic_group_events`: nhật ký gộp/đổi tên theo ngày địa phương, tên cũ mã hóa.
+- `faded_checks`: kết quả hỏi provider cho ứng viên FADED, khóa `(group_id, last_mention_on)`.
+- `pattern_recognition_topic_evidence`: thẻ ↔ tín hiệu chủ đề làm dẫn chứng.
+- `pattern_recognition_progress`: kết quả theo dõi trước/sau mới nhất của thẻ có kế hoạch.
+
+Sửa bảng cũ: `entry_pattern_extractions` thêm `entry_valence`, `topics_stored`; `pattern_recognitions` thêm `card_type`, `direction`, `topic_group_id` (`ON DELETE SET NULL`), nhãn chủ đề mã hóa, `hit_count`, `base_rate`, `silence_days`; `pattern_code`/`average_confidence` cho phép null theo loại thẻ; unique index cũ được thay bằng hai index một phần (một thẻ sống mỗi mã, một thẻ sống mỗi nhóm). Mọi bảng mới cascade theo user, thu hồi grant `PUBLIC`/`anon`/`authenticated` và bật RLS. Account reset xóa cả nhóm chủ đề.

@@ -23,7 +23,25 @@ class ThinkingPatternRulesTest {
     static final LocalDate TODAY = LocalDate.of(2026, 11, 19);
     static final Instant NOW = Instant.parse("2026-11-19T10:00:00Z");
 
-    @Test void needsThreeEntriesOverTwoWeeksWithEnoughConfidence() {
+    @Test void aShortStreakAcrossAWeekendIsNotAHabit() {
+        // Sunday 15 Nov (W46), Monday 16 and Tuesday 17 Nov (W47): two ISO weeks, but only two days apart.
+        var weekend = ThinkingPatternRules.stats(List.of(point("CATASTROPHIZING", LocalDate.of(2026, 11, 15), "0.9"),
+                point("CATASTROPHIZING", LocalDate.of(2026, 11, 16), "0.9"),
+                point("CATASTROPHIZING", LocalDate.of(2026, 11, 17), "0.9")), Map.of()).getFirst();
+        assertEquals(2, weekend.weekCount(), "weekCount is still reported for display");
+        assertFalse(weekend.eligible(), "three days across a weekend are one hard stretch");
+    }
+
+    @Test void firstAndLastEntryMustBeAtLeastSevenDaysApart() {
+        assertFalse(ThinkingPatternRules.stats(List.of(point("RUMINATION", TODAY, "0.9"),
+                point("RUMINATION", TODAY.minusDays(3), "0.9"), point("RUMINATION", TODAY.minusDays(6), "0.9")),
+                Map.of()).getFirst().eligible(), "six days apart");
+        assertTrue(ThinkingPatternRules.stats(List.of(point("RUMINATION", TODAY, "0.9"),
+                point("RUMINATION", TODAY.minusDays(3), "0.9"), point("RUMINATION", TODAY.minusDays(7), "0.9")),
+                Map.of()).getFirst().eligible(), "seven days apart");
+    }
+
+    @Test void needsThreeEntriesOverAWeekWithEnoughConfidence() {
         var stats = byCode(ThinkingPatternRules.stats(List.of(
                 point("CATASTROPHIZING", TODAY, "0.9"), point("CATASTROPHIZING", TODAY.minusDays(8), "0.8"),
                 point("CATASTROPHIZING", TODAY.minusDays(15), "0.8"),

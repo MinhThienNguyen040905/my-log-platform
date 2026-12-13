@@ -280,7 +280,7 @@ const ACTIVITIES = {
 
 // Thinking-pattern prototype (tp-v1): labelled synthetic sentences planted into the last 30 days so the
 // extractor and the 30-day card rules have a known answer. A code becomes a card only with >= 3 entries
-// spread over >= 2 calendar weeks; MIND_READING (one week) and SHOULD_STATEMENTS (two entries) must not.
+// whose first and last are >= 7 days apart; MIND_READING (one week) and SHOULD_STATEMENTS (two entries) must not.
 // Different sentences from src/test/resources/thinking-patterns/eval-tp-v1.jsonl on purpose.
 const PLANTED_PATTERNS = [
   { code: 'CATASTROPHIZING', expect: 'ELIGIBLE', daysAgo: [2, 9, 16, 23], sentences: [
@@ -689,13 +689,15 @@ async function plantPatterns() {
   const key = {
     taxonomyVersion: 'tp-v1',
     window: { from, to },
-    rule: '>= 3 entries over >= 2 ISO weeks',
+    rule: '>= 3 entries, first and last >= 7 days apart',
     generatedAt: new Date().toISOString(),
     patterns: PLANTED_PATTERNS.map((p) => {
       const items = plan.filter((x) => x.code === p.code)
         .map((x) => ({ entryId: x.id, localDate: details.get(x.id).localDate, sentence: x.sentence }));
+      const dates = items.map((x) => Date.parse(`${x.localDate}T00:00:00Z`));
+      const spanDays = dates.length ? Math.round((Math.max(...dates) - Math.min(...dates)) / 86400000) : 0;
       return { code: p.code, expect: p.expect, entries: items.length,
-        weeks: new Set(items.map((x) => isoWeek(x.localDate))).size, items };
+        weeks: new Set(items.map((x) => isoWeek(x.localDate))).size, spanDays, items };
     }),
     hardNegatives: plan.filter((x) => x.kind === 'HARD_NEGATIVE')
       .map((x) => ({ confusableWith: x.confusableWith, entryId: x.id, localDate: details.get(x.id).localDate, sentence: x.sentence })),
@@ -705,8 +707,8 @@ async function plantPatterns() {
   writeFileSync(out, JSON.stringify(key, null, 2));
   console.log(`Đã cài ${plan.length} câu. Đáp án: backend/scratch/planted-patterns.json`);
   for (const p of key.patterns) {
-    console.log(`  ${p.code}: ${p.entries} bài / ${p.weeks} tuần → ${p.expect}`);
-    if (p.expect === 'ELIGIBLE' && (p.entries < 3 || p.weeks < 2))
+    console.log(`  ${p.code}: ${p.entries} bài / cách nhau ${p.spanDays} ngày → ${p.expect}`);
+    if (p.expect === 'ELIGIBLE' && (p.entries < 3 || p.spanDays < 7))
       console.log(`    Cảnh báo: dữ liệu seed thiếu ngày nên ${p.code} không còn đủ điều kiện; đáp án này không đúng nữa.`);
   }
   // Planting bumps contentVersion, so earlier synthetic analyses of those entries are stale now.

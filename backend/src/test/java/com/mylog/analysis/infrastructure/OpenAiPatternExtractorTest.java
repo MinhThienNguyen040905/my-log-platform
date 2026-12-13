@@ -43,6 +43,35 @@ class OpenAiPatternExtractorTest {
         assertEquals(List.of("journalText", "title"), iterate(user));
     }
 
+    @Test void journeyReadAsksForTopicsAndMoodInOneCall() throws Exception {
+        var extractor = extractor(200, envelope("stop", Map.of(
+                "topics", List.of(Map.of("subject", "họp với sếp", "valence", -1, "quote", "Họp với sếp lại căng.")),
+                "valence", -1,
+                "signals", List.of())));
+        var result = extractor.read("Thứ hai", "Họp với sếp lại căng.");
+
+        assertTrue(result.succeeded());
+        assertEquals(OpenAiPatternExtractor.READ_PROMPT_VERSION, result.version());
+        assertEquals(-1, result.entryValence());
+        assertEquals("họp với sếp", result.topics().getFirst().subject());
+        assertEquals(-1, result.topics().getFirst().valence());
+
+        JsonNode body = mapper.readTree(sent.get());
+        JsonNode schema = body.path("response_format").path("json_schema").path("schema");
+        assertEquals(List.of("topics", "valence", "signals"), mapper.convertValue(schema.path("required"), List.class));
+        String system = body.path("messages").path(0).path("content").asText();
+        assertTrue(system.startsWith(OpenAiPatternExtractor.INSTRUCTIONS), "thinking-pattern part kept unchanged");
+        assertTrue(system.contains("PHẦN 2: CHỦ ĐỀ VÀ CẢM XÚC"));
+        assertFalse(body.path("store").asBoolean(true));
+    }
+
+    @Test void journeyReadWithoutTopicsOrMoodFails() {
+        assertFalse(extractor(200, envelope("stop", Map.of("signals", List.of()))).read("t", "text").succeeded());
+        assertFalse(extractor(200, envelope("stop", Map.of("topics", List.of(Map.of("subject", "x")), "valence", 0,
+                "signals", List.of()))).read("t", "text").succeeded());
+        assertEquals(OpenAiPatternExtractor.READ_PROMPT_VERSION, extractor(500, "{}").read("t", "text").version());
+    }
+
     @Test void providerProblemsBecomeAFailedResult() {
         assertFalse(extractor(500, "{}").extract("t", "text").succeeded());
         assertFalse(extractor(200, envelope("length", Map.of("signals", List.of()))).extract("t", "text").succeeded());
