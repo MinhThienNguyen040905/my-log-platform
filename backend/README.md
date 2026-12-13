@@ -297,6 +297,13 @@ sắc thái để thay thế cảm xúc người dùng tự chọn.
   Mặc định dùng câu mẫu; `MYLOG_INSIGHTS_REFRESH_AI_NARRATIVE=true` mới gọi AI (một lần gọi cho mỗi user được làm mới).
   Giới hạn đã biết: user chưa đủ dữ liệu để có pattern không có dòng insight làm mốc, nên có thể được tính lại tối đa
   vài lần trong khung giờ đó (chỉ là truy vấn thống kê, không gọi AI).
+- Job đêm hành trình "Điều mình nhận ra" (spec/15 §7.1; `MYLOG_JOURNEY_ENABLED`, mặc định `false`, không chạy ở
+  profile `api`): lúc `MYLOG_JOURNEY_LOCAL_HOUR` (2 giờ sáng theo timezone hồ sơ) xếp một `ai_jobs` loại
+  `JOURNEY_NIGHTLY` (`journey:<userId>:<ngày>`) **chỉ** cho user có việc: đã đồng ý `jr-v1` và có bài lưu/sửa/xóa từ
+  lần xếp trước hoặc còn thẻ đang hiện; hoặc còn dữ liệu chủ đề cần xóa sau khi hạ consent. Job đọc tối đa
+  `MYLOG_JOURNEY_MAX_ENTRIES_PER_NIGHT` (40) bài, gom nhóm vào một ngày cố định trong tuần của user, rồi ra thẻ;
+  thử lại tối đa 3 lần, job nhận trễ quá 24 giờ bị bỏ (`STALE`). `POST /api/v1/dev/journey:run?date=` chỉ có ở profile
+  `local`: chạy ngay cho user hiện tại, gom nhóm bất kể ngày trong tuần.
 
 ### Report tuần/tháng chi tiết
 

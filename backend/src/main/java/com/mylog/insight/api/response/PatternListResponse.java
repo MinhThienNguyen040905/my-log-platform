@@ -4,8 +4,9 @@ import com.mylog.insight.application.query.ThinkingPatternView;
 
 import java.util.List;
 
-public record PatternListResponse(List<PatternResponse> items) {
-    public static PatternListResponse from(List<ThinkingPatternView> views) {
-        return new PatternListResponse(views.stream().map(PatternResponse::from).toList());
+/** {@code consentScope}: NONE, THINKING_ONLY or JOURNEY (spec/15 §7.3), so the client can ask for the new consent. */
+public record PatternListResponse(List<PatternResponse> items, String consentScope) {
+    public static PatternListResponse from(List<ThinkingPatternView> views, String consentScope) {
+        return new PatternListResponse(views.stream().map(PatternResponse::from).toList(), consentScope);
     }
 }

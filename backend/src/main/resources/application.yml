@@ -123,6 +123,12 @@ mylog:
       input-usd-per-million: ${MYLOG_PATTERNS_AI_INPUT_USD_PER_MILLION:0}
       output-usd-per-million: ${MYLOG_PATTERNS_AI_OUTPUT_USD_PER_MILLION:0}
   journey:
+    # Nightly journey job (spec/15 §7.1); off by default and never on API-only nodes.
+    enabled: ${MYLOG_JOURNEY_ENABLED:false}
+    local-hour: ${MYLOG_JOURNEY_LOCAL_HOUR:2}
+    max-entries-per-night: ${MYLOG_JOURNEY_MAX_ENTRIES_PER_NIGHT:40}
+    poll-delay-ms: ${MYLOG_JOURNEY_POLL_DELAY_MS:900000}
+    worker-delay-ms: ${MYLOG_JOURNEY_WORKER_DELAY_MS:30000}
     embedding:
       # none | fake (local/test) | ollama (bge-m3 in the internal network); spec/15 §7.5
       provider: ${MYLOG_JOURNEY_EMBEDDING_PROVIDER:none}

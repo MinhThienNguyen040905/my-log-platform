@@ -48,6 +48,9 @@ public class JourneyCardService {
         static Summary of(String status) { return new Summary(status, 0, 0, 0, 0, 0); }
     }
 
+    /** Texts of the three-week plan started from a card (spec/15 §5); {@code existingGoal} when already started. */
+    public record PlanText(String goalTitle, String goalDescription, String habit, UUID existingGoal) {}
+
     private final JourneyCardStore store;
     private final DailyAggregateSource source;
     private final UserProfileUseCase users;
@@ -61,6 +64,46 @@ public class JourneyCardService {
                               TransactionTemplate transactions, Clock clock) {
         this.store = store; this.source = source; this.users = users; this.ai = ai; this.journal = journal;
         this.transactions = transactions; this.clock = clock;
+    }
+
+    /** Live cards of every type as the API shows them (spec/15 §7.4). Callers check the consent scope. */
+    public List<com.mylog.insight.application.query.ThinkingPatternView> list(UUID userId) {
+        return store.active(userId).stream().map(JourneyCardService::view).toList();
+    }
+
+    /** Plan texts for a live card of the user, if it exists. */
+    public java.util.Optional<PlanText> planText(UUID userId, UUID cardId) {
+        return store.findActive(userId, cardId).map(card -> {
+            List<String> steps = JourneyCardTexts.steps(card.type(), card.code());
+            // One line: self-care text rejects control characters, including line breaks.
+            return new PlanText(JourneyCardTexts.planGoal(card.type(), card.label(), card.code()),
+                    "Tuần 1: " + steps.get(0) + " Tuần 2: " + steps.get(1) + " Tuần 3: " + steps.get(2),
+                    JourneyCardTexts.planHabit(card.code()), card.planGoalId());
+        });
+    }
+
+    static com.mylog.insight.application.query.ThinkingPatternView view(JourneyCardStore.CardRow card) {
+        Type type = card.type();
+        var progress = card.progress() == null || !JourneyCardRules.tracked(type) ? null
+                : new com.mylog.insight.application.query.ThinkingPatternView.Progress(card.progress().verdict(),
+                card.progress().beforeHits(), card.progress().beforeTotal(), card.progress().afterHits(),
+                card.progress().afterTotal(), card.progress().completed(), card.progress().checkedOn(),
+                JourneyCardTexts.progress(type, card.label(), card.code(), card.progress().verdict(),
+                        card.progress().beforeHits(), card.progress().beforeTotal(), card.progress().afterHits(),
+                        card.progress().afterTotal(), card.progress().completed()));
+        Integer hits = card.hitCount() != null ? card.hitCount() : card.entryCount();
+        return new com.mylog.insight.application.query.ThinkingPatternView(card.id(), card.code(),
+                JourneyCardTexts.title(type, card.code()), card.narrative(),
+                card.code() == null ? null : ThinkingPatternTexts.of(card.code()).explanation(),
+                JourneyCardTexts.steps(type, card.code()),
+                card.quotes().stream().map(q -> new com.mylog.insight.application.query.ThinkingPatternView.Quote(
+                        q.text(), q.date())).toList(),
+                card.entryCount(), card.weekCount(), card.periodStart(), card.periodEnd(), card.feedback(),
+                card.planGoalId(), card.planStartedAt(), card.generatedBy(), card.knowledgeVersionId(),
+                card.knowledgeVersionId() != null, card.createdAt(), card.updatedAt(), type.cardType(),
+                type.direction(), card.label(),
+                new com.mylog.insight.application.query.ThinkingPatternView.Stats(hits, card.entryCount(),
+                        card.baseRate(), card.silenceDays()), progress);
     }
 
     /** Nightly run for the user's local date {@code today}; may call the provider for FADED candidates. */

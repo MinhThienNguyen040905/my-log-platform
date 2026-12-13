@@ -32,6 +32,16 @@ public interface JourneyCardStore {
      */
     record Snapshot(JourneyCardRules.Input input, List<StoredCard> cards) {}
 
+    /** A live card as the API shows it; texts decrypted for the owner, quotes newest first. */
+    record CardRow(UUID id, JourneyCardRules.Type type, String code, String label, LocalDate periodStart,
+                   LocalDate periodEnd, String feedback, int entryCount, int weekCount, Integer hitCount,
+                   BigDecimal baseRate, Integer silenceDays, String narrative, String generatedBy,
+                   UUID knowledgeVersionId, UUID planGoalId, Instant planStartedAt, Instant createdAt,
+                   Instant updatedAt, List<ThinkingPatternStore.Quote> quotes, ProgressRow progress) {}
+
+    record ProgressRow(String verdict, int beforeHits, int beforeTotal, int afterHits, int afterTotal,
+                       boolean completed, LocalDate checkedOn) {}
+
     record FadedCheck(UUID groupId, LocalDate lastMention, LocalDate checkedOn, String kind, boolean stillMentioned) {}
 
     /** Values written for a created or refreshed card; {@code label} is only written on creation. */
@@ -39,6 +49,12 @@ public interface JourneyCardStore {
                  LocalDate periodEnd, String timezone, int entryCount, int weekCount, BigDecimal averageConfidence,
                  Integer hitCount, BigDecimal baseRate, Integer silenceDays, String narrative, UUID knowledgeVersionId,
                  List<UUID> topicEvidence, Set<UUID> topicQuotes, List<UUID> thoughtEvidence, Set<UUID> thoughtQuotes) {}
+
+    /** Live cards of every type, oldest first. */
+    List<CardRow> active(UUID userId);
+
+    /** One live card of the user. */
+    Optional<CardRow> findActive(UUID userId, UUID cardId);
 
     /** Serialises card refreshes of one user; the same lock as the 06 refresh. */
     void lock(UUID userId);

@@ -53,6 +53,78 @@ class JpaJourneyCardStore implements JourneyCardStore {
         this.em = em; this.cipher = cipher; this.ids = ids;
     }
 
+    private static final String ROW_COLUMNS = """
+            r.id, r.card_type, r.direction, r.pattern_code, r.period_start, r.period_end, r.user_feedback, r.entry_count,
+            r.week_count, r.hit_count, r.base_rate, r.silence_days, r.encrypted_narrative, r.narrative_iv,
+            r.narrative_wrapped_key, r.narrative_key_version, r.generated_by, r.knowledge_version_id, r.plan_goal_id,
+            r.plan_started_at, r.created_at, r.updated_at, r.encrypted_topic_label, r.topic_label_iv,
+            r.topic_label_wrapped_key, r.topic_label_key_version, p.verdict, p.before_hits, p.before_total, p.after_hits,
+            p.after_total, p.final, p.checked_on""";
+
+    @Override @Transactional(readOnly = true)
+    public List<CardRow> active(UUID userId) {
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = em.createNativeQuery("SELECT " + ROW_COLUMNS + """
+                 FROM pattern_recognitions r LEFT JOIN pattern_recognition_progress p ON p.recognition_id=r.id
+                WHERE r.user_id=?1 AND r.status='ACTIVE' ORDER BY r.created_at, r.id
+                """).setParameter(1, userId).getResultList();
+        return rows.stream().map(row -> row(userId, row)).toList();
+    }
+
+    @Override @Transactional(readOnly = true)
+    public Optional<CardRow> findActive(UUID userId, UUID cardId) {
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = em.createNativeQuery("SELECT " + ROW_COLUMNS + """
+                 FROM pattern_recognitions r LEFT JOIN pattern_recognition_progress p ON p.recognition_id=r.id
+                WHERE r.id=?1 AND r.user_id=?2 AND r.status='ACTIVE'
+                """).setParameter(1, cardId).setParameter(2, userId).getResultList();
+        return rows.stream().findFirst().map(row -> row(userId, row));
+    }
+
+    private CardRow row(UUID userId, Object[] row) {
+        UUID id = (UUID) row[0];
+        String narrative = cipher.decrypt(JpaThinkingPatternStore.NARRATIVE_FIELD, userId, id,
+                new SensitiveDataCipher.Encrypted((byte[]) row[12], (byte[]) row[13], (byte[]) row[14], (String) row[15]));
+        String label = row[22] == null ? null : cipher.decrypt(LABEL_FIELD, userId, id,
+                new SensitiveDataCipher.Encrypted((byte[]) row[22], (byte[]) row[23], (byte[]) row[24], (String) row[25]));
+        ProgressRow progress = row[26] == null ? null : new ProgressRow((String) row[26], ((Number) row[27]).intValue(),
+                ((Number) row[28]).intValue(), ((Number) row[29]).intValue(), ((Number) row[30]).intValue(),
+                Boolean.TRUE.equals(row[31]), (LocalDate) row[32]);
+        return new CardRow(id, JourneyCardRules.Type.of((String) row[1], (String) row[2], (String) row[3]),
+                (String) row[3], label, (LocalDate) row[4], (LocalDate) row[5], (String) row[6],
+                ((Number) row[7]).intValue(), ((Number) row[8]).intValue(),
+                row[9] == null ? null : ((Number) row[9]).intValue(), (BigDecimal) row[10],
+                row[11] == null ? null : ((Number) row[11]).intValue(), narrative, (String) row[16], (UUID) row[17],
+                (UUID) row[18], toInstant(row[19]), toInstant(row[20]), toInstant(row[21]), quotes(userId, id), progress);
+    }
+
+    /** Shown quotes of thought and topic evidence whose entries still exist, newest first, at most two. */
+    private List<com.mylog.insight.application.ThinkingPatternStore.Quote> quotes(UUID userId, UUID cardId) {
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = em.createNativeQuery("""
+                SELECT 'T', s.id, s.encrypted_quote, s.quote_iv, s.quote_wrapped_key, s.quote_key_version, j.local_date
+                FROM pattern_recognition_evidence e
+                JOIN entry_pattern_signals s ON s.id=e.signal_id AND s.user_id=?2
+                JOIN journal_entries j ON j.id=s.journal_entry_id AND j.deleted_at IS NULL
+                WHERE e.recognition_id=?1 AND e.shown_as_quote
+                UNION ALL
+                SELECT 'S', s.id, s.encrypted_quote, s.quote_iv, s.quote_wrapped_key, s.quote_key_version, j.local_date
+                FROM pattern_recognition_topic_evidence e
+                JOIN entry_topic_signals s ON s.id=e.topic_signal_id AND s.user_id=?2 AND s.encrypted_quote IS NOT NULL
+                JOIN journal_entries j ON j.id=s.journal_entry_id AND j.deleted_at IS NULL
+                WHERE e.recognition_id=?1 AND e.shown_as_quote
+                ORDER BY 7 DESC, 2 LIMIT 2
+                """).setParameter(1, cardId).setParameter(2, userId).getResultList();
+        List<com.mylog.insight.application.ThinkingPatternStore.Quote> out = new ArrayList<>(rows.size());
+        for (Object[] row : rows) {
+            String field = "T".equals(row[0]) ? JpaThinkingPatternStore.QUOTE_FIELD : TOPIC_QUOTE_FIELD;
+            out.add(new com.mylog.insight.application.ThinkingPatternStore.Quote(cipher.decrypt(field, userId, (UUID) row[1],
+                    new SensitiveDataCipher.Encrypted((byte[]) row[2], (byte[]) row[3], (byte[]) row[4], (String) row[5])),
+                    (LocalDate) row[6]));
+        }
+        return out;
+    }
+
     @Override
     public void lock(UUID userId) {
         em.createNativeQuery("SELECT pg_advisory_xact_lock(hashtextextended(?1,0))")
@@ -379,7 +451,12 @@ class JpaJourneyCardStore implements JourneyCardStore {
     }
 
     private static LocalDate date(Object value, ZoneId zone) {
-        Instant instant = switch (value) {
+        Instant instant = toInstant(value);
+        return instant == null ? null : instant.atZone(zone).toLocalDate();
+    }
+
+    private static Instant toInstant(Object value) {
+        return switch (value) {
             case null -> null;
             case Instant i -> i;
             case Timestamp t -> t.toInstant();
@@ -387,6 +464,5 @@ class JpaJourneyCardStore implements JourneyCardStore {
             case ZonedDateTime z -> z.toInstant();
             default -> throw new IllegalStateException("Unexpected timestamp type " + value.getClass().getSimpleName());
         };
-        return instant == null ? null : instant.atZone(zone).toLocalDate();
     }
 }

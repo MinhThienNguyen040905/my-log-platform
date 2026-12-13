@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
@@ -35,15 +36,27 @@ class ThinkingPatternController {
         this.patterns = patterns; this.current = current; this.identity = identity;
     }
 
+    /** Without {@code scope}: thinking cards only, so older apps keep working; {@code scope=journey}: every type. */
     @GetMapping("/patterns")
-    PatternListResponse list() {
-        return PatternListResponse.from(patterns.list(user()));
+    PatternListResponse list(@RequestParam(required = false) String scope) {
+        UUID user = user();
+        return PatternListResponse.from(journey(scope) ? patterns.listJourney(user) : patterns.list(user),
+                patterns.consentScope(user));
     }
 
     @PostMapping("/patterns:refresh")
-    PatternListResponse refresh() {
-        identity.checkWriteQuota(user(), "pattern-refresh", 20, 3600);
-        return PatternListResponse.from(patterns.refresh(user()));
+    PatternListResponse refresh(@RequestParam(required = false) String scope) {
+        UUID user = user();
+        boolean journey = journey(scope);
+        identity.checkWriteQuota(user, "pattern-refresh", 20, 3600);
+        return PatternListResponse.from(journey ? patterns.refreshJourney(user) : patterns.refresh(user),
+                patterns.consentScope(user));
+    }
+
+    private static boolean journey(String scope) {
+        if (scope == null) return false;
+        if (!"journey".equals(scope)) throw new InvalidRequestException();
+        return true;
     }
 
     @PatchMapping("/patterns/{patternId}")
