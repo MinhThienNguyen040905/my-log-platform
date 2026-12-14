@@ -29,6 +29,7 @@ public class AiAnalysis {
     @Column(nullable = false) public String model;
     @Column(name = "model_version") public String modelVersion;
     @Column(name = "prompt_template_version", nullable = false) public String promptTemplateVersion;
+    @Column(name = "emotion_model_version") public String emotionModelVersion;
     @Column(name = "safety_policy_version", nullable = false) public String safetyPolicyVersion;
     @Column(name = "started_at", nullable = false) public Instant startedAt;
     @Column(name = "completed_at") public Instant completedAt;

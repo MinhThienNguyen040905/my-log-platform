@@ -14,8 +14,8 @@ Các quyết định nền tảng của backend **mylog** được ghi lại dư
 | [0008](0008-backend-only-database-api.md) | Backend-only access to application tables | Accepted |
 | [0009](0009-hybrid-ai-inference.md) | Hybrid AI inference and separate safety model training | Accepted |
 | [0010](0010-encrypted-profile-avatar.md) | Small, encrypted owner-only profile avatars | Superseded by ADR-0011 |
-
 | [0011](0011-cloudinary-profile-avatar.md) | Authenticated Cloudinary profile avatars and durable cleanup | Accepted |
+| [0012](0012-internal-emotion-classifier.md) | Internal emotion classifier for journal analysis | Accepted |
 
 ## Quy ước
 

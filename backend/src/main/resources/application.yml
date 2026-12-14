@@ -78,6 +78,12 @@ mylog:
       timeout-ms: ${MYLOG_RAG_EMBEDDING_TIMEOUT_MS:30000}
       poll-delay-ms: ${MYLOG_RAG_EMBEDDING_POLL_DELAY_MS:10000}
       provider-data-approved: ${MYLOG_RAG_EMBEDDING_PROVIDER_DATA_APPROVED:false}
+  # Internal emotion classifier (spec 05 §5, ADR-0012; emotion-model/serve.py). Empty URL keeps provider emotions.
+  analysis:
+    emotion-classifier:
+      url: ${MYLOG_EMOTION_CLASSIFIER_URL:}
+      token: ${MYLOG_EMOTION_CLASSIFIER_TOKEN:}
+      timeout-ms: ${MYLOG_EMOTION_CLASSIFIER_TIMEOUT_MS:3000}
   safety:
     classifier:
       url: ${MYLOG_SAFETY_CLASSIFIER_URL:}

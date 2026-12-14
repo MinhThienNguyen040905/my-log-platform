@@ -10,8 +10,9 @@ Sau khi lưu bài, hệ thống phân tích bất đồng bộ để nhận ra c
 - **API gốc:** `/api/v1/journal-entries/{entryId}/analysis`
 - **Web:** [`features/journal/api/analysis.ts`](../front-end/my-app-web/features/journal/api/analysis.ts), `features/journal/components/EntryAnalysisPanel.tsx`
 - **Mobile:** [`src/features/journal`](../front-end/my-app-mobile/src/features/journal) (gọi `analysis` và `analysis:retry`)
-- **Migration:** `V8` (trong [`db/migration`](../backend/src/main/resources/db/migration))
-- **Tài liệu bổ trợ:** [`AI_ANALYSIS_GUIDE.md`](../backend/docs/AI_ANALYSIS_GUIDE.md), [`adr/0004-ai-provider-and-data-handling.md`](../backend/docs/adr/0004-ai-provider-and-data-handling.md), [`adr/0009-hybrid-ai-inference.md`](../backend/docs/adr/0009-hybrid-ai-inference.md)
+- **Migration:** `V8`, `V26` (trong [`db/migration`](../backend/src/main/resources/db/migration))
+- **Model cảm xúc nội bộ:** [`emotion-model/`](../emotion-model/README.md) (train, chấm, nén ONNX, service `serve.py`)
+- **Tài liệu bổ trợ:** [`AI_ANALYSIS_GUIDE.md`](../backend/docs/AI_ANALYSIS_GUIDE.md), [`adr/0004-ai-provider-and-data-handling.md`](../backend/docs/adr/0004-ai-provider-and-data-handling.md), [`adr/0009-hybrid-ai-inference.md`](../backend/docs/adr/0009-hybrid-ai-inference.md), [`adr/0012-internal-emotion-classifier.md`](../backend/docs/adr/0012-internal-emotion-classifier.md), [`AI_CLASSIFIER_FINETUNE_PLAN.md`](../backend/docs/AI_CLASSIFIER_FINETUNE_PLAN.md)
 
 ## 1. Mục tiêu và phạm vi
 
@@ -46,9 +47,10 @@ Người dùng đã lưu một bài nhật ký.
 3. Worker (mỗi 2 giây, tối đa 10 job/lượt) claim job bằng `FOR UPDATE SKIP LOCKED`, lease 5 phút (`AiJobWorker.java:43-80`).
 4. Handler (`AnalysisJobHandler.java`):
    1. kiểm tra tài khoản, consent, safety; chuyển bài sang `ANALYZING`;
-   2. gọi provider **ngoài** transaction với tiêu đề + văn bản thuần;
-   3. kiểm tra đầu ra (`AnalysisOutputValidator`);
-   4. kiểm tra lại lease, consent, safety và phiên bản; lưu kết quả (phản chiếu được mã hóa); chuyển bài sang `ANALYZED`.
+   2. nếu bật model cảm xúc nội bộ (mục 5): gọi service cảm xúc **ngoài** transaction với tiêu đề + văn bản thuần;
+   3. gọi provider **ngoài** transaction với tiêu đề + văn bản thuần; khi bật model cảm xúc nội bộ, cảm xúc của provider bị thay bằng kết quả bước 2;
+   4. kiểm tra đầu ra (`AnalysisOutputValidator`);
+   5. kiểm tra lại lease, consent, safety và phiên bản; lưu kết quả (phản chiếu được mã hóa, phiên bản model cảm xúc nếu có); chuyển bài sang `ANALYZED`.
 5. Client gọi `GET /journal-entries/{id}/analysis` (polling) và hiển thị phản chiếu, cảm xúc, chủ đề bằng nhãn dễ hiểu.
 
 #### 4. Luồng phụ và ngoại lệ
@@ -60,6 +62,7 @@ Người dùng đã lưu một bài nhật ký.
 | Bài đã được sửa (phiên bản mới) | Job cũ bị bỏ (`STALE`); kết quả cũ chuyển `STALE` và không hiển thị cho phiên bản mới |
 | Bài bị xóa | Mọi kết quả `SUCCEEDED` của bài chuyển `STALE` |
 | Provider lỗi tạm thời | Thử lại với backoff `2^attempt` giây (tối đa 1 giờ), tối đa 5 lần |
+| Service cảm xúc nội bộ (khi bật) lỗi, quá thời gian hoặc trả sai hợp đồng | Lỗi tạm thời như dòng trên; provider **không** được gọi ở lượt đó; **không** dùng cảm xúc của provider thay thế |
 | Đầu ra sai định dạng hoặc chứa từ cấm | Lỗi vĩnh viễn, không thử lại; bài chuyển `ANALYSIS_FAILED` |
 | Hết 5 lần thử | Job `DEAD`; bài chuyển `ANALYSIS_FAILED` |
 | Worker chết giữa chừng | Lease hết hạn sau 5 phút, worker khác claim lại; nhật ký không mất |
@@ -91,6 +94,14 @@ Người dùng đã lưu một bài nhật ký.
 - **Hạn mức gói Free của Workers AI:** 10.000 Neurons/ngày cho cả tài khoản, reset 00:00 UTC (7:00 giờ Việt Nam). Hết hạn mức thì provider trả lỗi: phân tích coi là lỗi tạm thời và thử lại theo backoff; companion và narrative quay về template. Model chỉ có trên gói trả phí trả `403`, được coi là lỗi cấu hình, không thử lại.
 - Payload job và outbox chỉ chứa id và `contentVersion`, không có nội dung.
 - Mỗi lần gọi provider ghi chi phí ước tính và số token vào `ai_usage_records`.
+- **Model cảm xúc nội bộ** (quyết định 2026-12-14, [ADR-0012](../backend/docs/adr/0012-internal-emotion-classifier.md)):
+  - Bật khi cấu hình `mylog.analysis.emotion-classifier.url` (`MYLOG_EMOTION_CLASSIFIER_URL`), kèm `token` và `timeout-ms` (100–10.000, mặc định 3.000). Để trống thì giữ hành vi cũ: cảm xúc do provider trả.
+  - Khi bật, cảm xúc **chỉ** đến từ model nội bộ; cảm xúc provider trả về bị bỏ qua, không lưu. Prompt provider chưa đổi (vẫn yêu cầu cảm xúc).
+  - Model phân loại nhiều nhãn trên 8 nhãn: 7 mã ở trên + `NEUTRAL`. **`NEUTRAL` nghĩa là "không có cảm xúc nổi bật": không bao giờ được lưu hoặc trả về**; bài chỉ có `NEUTRAL` có `emotions = []`. Danh sách mã của API và giao diện không đổi.
+  - Bài dài: service chia văn bản thành các đoạn liền nhau (theo câu, mỗi đoạn ≤ 128 token, tối đa 64 đoạn), chấm từng đoạn. Một nhãn được chọn nếu vượt ngưỡng của nhãn đó ở ít nhất một đoạn; điểm của nhãn là xác suất cao nhất qua các đoạn. Giữ tối đa 5 nhãn, xếp theo điểm giảm dần.
+  - Service chỉ trả mã thuộc 7 mã ở trên, không trùng, điểm trong [0, 1]; sai hợp đồng thì backend coi là lỗi tạm thời. Điểm làm tròn 5 chữ số thập phân.
+  - Mỗi kết quả ghi `emotion_model_version` (phiên bản model service trả về); `NULL` nghĩa là cảm xúc do provider trả.
+  - Model hiện có `xlmr-v2-int8` (XLM-R base, ONNX int8, 364 MB): đạt ngưỡng **đã hạ sau khi xem kết quả** (macro-F1 0,745 trên holdout 499 câu synthetic), chưa được duyệt (`approved: false`); service từ chối nạp model chưa duyệt, trừ cờ chỉ dành cho local. Kết quả và lý do: [`AI_CLASSIFIER_FINETUNE_PLAN.md`](../backend/docs/AI_CLASSIFIER_FINETUNE_PLAN.md) mục 7.
 
 #### 6. API liên quan
 
@@ -99,6 +110,12 @@ Người dùng đã lưu một bài nhật ký.
 | GET | `/api/v1/journal-entries/{id}/analysis` | — | `200 {entryId, contentVersion, status, analysisId, sentiment, sentimentScore, emotions[], topics[], reflection}`; các trường kết quả chỉ có khi `status = ANALYZED` | 401, 404 |
 | POST | `/api/v1/journal-entries/{id}/analysis:retry` | — | `200 {status}` | 401, 404, 409, 429 |
 | POST | `/api/v1/dev/analyses:seed` | — | Tạo phân tích giả cho dữ liệu demo. Chỉ profile `local` | — |
+
+**Service cảm xúc nội bộ** (không công khai; backend gọi từ worker, `emotion-model/serve.py`):
+
+| Method | Path | Request | Response | Lỗi |
+|---|---|---|---|---|
+| POST | `/classify` | `Authorization: Bearer <token>`; `{text}` (1–20.000 ký tự) | `200 {emotions: [{code, score}], version}`; `emotions` ≤ 5 phần tử, không có `NEUTRAL` | 401 (sai token), 422 (request sai) |
 
 #### 7. Giao diện web và mobile
 
@@ -112,6 +129,10 @@ Người dùng đã lưu một bài nhật ký.
 - [x] Provider thật đòi đủ hai phê duyệt (`JournalAnalyzerConfigurationTest`).
 - [x] Kiểm tra đầu ra (`AnalysisOutputValidatorTest`, `OpenAiJournalAnalyzerTest`).
 - [x] Web: chờ, bị chặn, có kết quả, thất bại có thử lại (`entry-analysis.spec.ts`).
+- [x] Bật model cảm xúc nội bộ: cảm xúc lấy từ service, cảm xúc provider bị bỏ; service lỗi thì không gọi provider và job thử lại; thiếu consent hoặc safety chặn thì không gọi service (`AnalysisJobHandlerTest`).
+- [x] Adapter HTTP: từ chối URL không TLS (trừ localhost), token rỗng, timeout ngoài 100–10.000 ms; response sai mã, trùng mã, có `NEUTRAL`, quá 5 nhãn, điểm ngoài [0, 1] hoặc phiên bản sai định dạng đều là lỗi; không log văn bản (`HttpEmotionClassifierTest`).
+- [x] Service: sai token trả 401; `NEUTRAL` không bao giờ trả về; bài dài được chia đoạn và gộp theo luật mục 5 (`emotion-model/test_serve.py`).
+- [ ] Chấm model trên bộ chấm mới, độc lập (sinh bằng model khác họ, chưa từng dùng để chọn model) trước khi đổi `approved: true`.
 - [ ] Kiểm tra an toàn đầy đủ cho phản chiếu (hiện chỉ có danh sách từ cấm).
 - [ ] Client polling có backoff và giới hạn, không spinner vô hạn.
 
@@ -132,6 +153,7 @@ Xem mục 6 của UC-13 ở trên.
 | `ai_jobs` | Hàng đợi job: `status` (`PENDING`, `RETRY_WAIT`, `PROCESSING`, `SUCCEEDED`, `FAILED`, `DEAD`), `attempt`/`max_attempts`, lease, `last_error_code` (`POLICY_BLOCKED`, `CONSENT_REQUIRED`), payload chỉ có id/version | V8 |
 | `ai_analyses` | Kết quả theo `content_version`: sentiment, phản chiếu mã hóa, provider/model/prompt version, `status` (`RUNNING`, `SUCCEEDED`, `FAILED`, `STALE`, `REJECTED_BY_SAFETY`) | V8 |
 | `analysis_emotions`, `analysis_topics` | Mã cảm xúc/chủ đề và điểm của mỗi kết quả | V8 |
+| `ai_analyses.emotion_model_version` | Phiên bản model cảm xúc nội bộ đã tạo `analysis_emotions` của kết quả; `NULL` = cảm xúc do provider trả | V26 |
 | `ai_usage_records` | Token, độ trễ, chi phí ước tính mỗi lần gọi | V8 |
 
 `analysis_status` trên `journal_entries` được mô tả ở [03-journal](03-journal/README.md#5-dữ-liệu).
@@ -139,6 +161,7 @@ Xem mục 6 của UC-13 ở trên.
 ## 6. Safety, quyền riêng tư và consent
 
 - Chỉ gửi tiêu đề và văn bản thuần, không gửi ảnh, nhãn, địa điểm.
+- Service cảm xúc nội bộ chạy trong hạ tầng của mylog, nhận cùng dữ liệu và chịu cùng cổng consent/safety như provider: chỉ được gọi sau khi kiểm tra tài khoản, consent `AI_PROCESSING` và safety. Service không log văn bản hoặc kết quả, không có access log, yêu cầu token, chỉ đặt sau TLS và không mở ra internet. Model được train chỉ bằng dữ liệu synthetic; không dùng nhật ký người dùng để train.
 - Bài `HIGH`/`CRITICAL` hoặc chưa sàng lọc được không bao giờ được gửi tới provider.
 - Hiện **chưa có safety policy nào được duyệt**, nên ở môi trường thật cổng safety luôn chặn và phân tích không chạy.
 - Ở local, `MYLOG_SAFETY_DEV_ALLOW` chỉ thay classifier cho dữ liệu synthetic và **từ chối khởi động cùng `MYLOG_JOBS_ENABLED=true`**; dữ liệu demo có phân tích được tạo bằng `POST /dev/analyses:seed` (`LOCAL_FAKE`).
@@ -148,7 +171,8 @@ Xem mục 6 của UC-13 ở trên.
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
 | Backend | đã kiểm chứng | Các test ở mục 8. Mặc định tắt (`MYLOG_JOBS_ENABLED=false`, `MYLOG_AI_PROVIDER=none`). 2026-12-10: nhận tên model `@cf/...`; prompt `journal-structured-v2` liệt kê mã cảm xúc/chủ đề của mục 5 trong prompt và `enum` của schema (bản v1 để model tự đặt mã như `TIREDNESS` và viết phản chiếu tiếng Anh); các trường của schema gửi đi theo thứ tự cố định (thứ tự ngẫu nhiên của `Map.of` làm Cloudflare sinh khoảng trắng tới giới hạn 2.000 token). Kiểm chứng: `OpenAiJournalAnalyzerTest`, `AnalysisOutputValidatorTest`, và một lần gọi thật adapter qua Cloudflare với văn bản synthetic (3,2 giây). Chưa chạy job phân tích đầy đủ (worker + database) qua Cloudflare |
-| Web | đã kiểm chứng | `entry-analysis.spec.ts` (một phần dùng phản hồi giả lập) |
+| Model cảm xúc nội bộ | đã triển khai, mặc định tắt, model chưa duyệt | 2026-12-14: `xlmr-v2-int8` (mục 5), service `emotion-model/serve.py`, adapter `HttpEmotionClassifier`, V26. Kiểm chứng bằng unit test backend và test service với model thật trên văn bản synthetic. Chưa chạy job đầy đủ (worker + database + service) và chưa có bộ chấm độc lập (mục 8) |
+| Web | đã kiểm chứng | `entry-analysis.spec.ts` (một phần dùng phản hồi giả lập). Model cảm xúc nội bộ không đổi mã cảm xúc nên web không cần sửa |
 | Mobile | xong | Source `src/features/journal/analysis.ts` có polling 2/4/8/16/30/30/30 giây, dừng khi trạng thái cuối, hết khoảng 2 phút hoặc rời màn hình (đối chiếu 2026-12-06). Chưa chạy lại kiểm thử runtime trong đợt cập nhật tài liệu |
 
 ## 8. Câu hỏi mở
@@ -157,3 +181,5 @@ Xem mục 6 của UC-13 ở trên.
 2. Khi `provider=none` nhưng job bật, mọi bài sẽ thất bại sau 5 lần thử và hiện "thất bại" cho người dùng. Có nên coi là "chưa bật" (`NOT_REQUESTED`) thay vì lỗi?
 3. Đã chọn Cloudflare Workers AI vì không train trên dữ liệu (2026-12-10). Phần còn lại của đánh giá ADR-0004 chưa làm: thời gian lưu thực tế, vùng xử lý dữ liệu, cách xác minh xóa. Ai duyệt và ghi lại ở đâu trước khi dùng nhật ký thật?
 4. Hết 10.000 Neurons trong ngày thì job phân tích thử lại tối đa 5 lần với backoff tối đa 1 giờ, nên có thể thành `ANALYSIS_FAILED` trước khi hạn mức reset. Có cần nâng lên gói trả phí, hoặc hoãn job tới lúc reset?
+5. Khi model cảm xúc nội bộ chạy ổn định, có bỏ phần cảm xúc khỏi prompt provider (bớt token, prompt `journal-structured-v3`) không?
+6. Ai duyệt model cảm xúc (đổi `approved: true`) và dựa trên bộ chấm độc lập nào? Ngưỡng hiện tại đã được hạ sau khi xem kết quả holdout.

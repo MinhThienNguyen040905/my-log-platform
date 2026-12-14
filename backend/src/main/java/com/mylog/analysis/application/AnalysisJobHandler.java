@@ -22,25 +22,41 @@ public class AnalysisJobHandler {
     private final UserProfileUseCase users;
     private final SafetyAnalysisPermission safety;
     private final JournalAnalyzer analyzer;
+    private final EmotionClassifier emotions;
     private final AnalysisStore store;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     public AnalysisJobHandler(JournalAnalysisAccess journal, IdentityService identity, UserProfileUseCase users,
-                              SafetyAnalysisPermission safety, JournalAnalyzer analyzer,
+                              SafetyAnalysisPermission safety, JournalAnalyzer analyzer, EmotionClassifier emotions,
                               AnalysisStore store, TransactionTemplate tx, Clock clock) {
         this.journal = journal; this.identity=identity; this.users = users; this.safety = safety; this.analyzer = analyzer;
-        this.store = store; this.tx = tx; this.clock = clock;
+        this.emotions = emotions; this.store = store; this.tx = tx; this.clock = clock;
     }
 
     public Outcome process(UUID jobId, String workerId, UUID userId, UUID entryId, int contentVersion) {
         Preparation preparation = tx.execute(s -> prepare(userId, entryId, contentVersion));
         if (preparation.outcome != null) return preparation.outcome;
         long start = System.nanoTime();
-        JournalAnalyzer.Result result = analyzer.analyze(preparation.input.title(), preparation.input.plainText());
+        String title = preparation.input.title();
+        String text = preparation.input.plainText();
+        // Internal emotions first: if the service is down the job retries without spending a provider call.
+        EmotionClassifier.Result internal = emotions.enabled() ? emotions.classify(classifierText(title, text)) : null;
+        JournalAnalyzer.Result analyzed = analyzer.analyze(title, text);
+        JournalAnalyzer.Result result = internal == null ? analyzed : withEmotions(analyzed, internal.emotions());
         AnalysisOutputValidator.validate(result);
+        String emotionModel = internal == null ? null : internal.modelVersion();
         long latency = Duration.ofNanos(System.nanoTime() - start).toMillis();
-        return tx.execute(s -> finish(jobId, workerId, userId, entryId, contentVersion, result, latency));
+        return tx.execute(s -> finish(jobId, workerId, userId, entryId, contentVersion, result, emotionModel, latency));
+    }
+
+    private static String classifierText(String title, String text) {
+        return title == null || title.isBlank() ? text : title + "\n" + text;
+    }
+
+    private static JournalAnalyzer.Result withEmotions(JournalAnalyzer.Result r, java.util.List<JournalAnalyzer.ScoredCode> e) {
+        return new JournalAnalyzer.Result(r.sentiment(), r.sentimentScore(), e, r.topics(), r.reflection(), r.provider(),
+                r.model(), r.modelVersion(), r.promptVersion(), r.inputTokens(), r.outputTokens(), r.estimatedCostUsd());
     }
 
     private Preparation prepare(UUID userId, UUID entryId, int version) {
@@ -59,7 +75,7 @@ public class AnalysisJobHandler {
     }
 
     private Outcome finish(UUID jobId, String workerId, UUID userId, UUID entryId, int version,
-                           JournalAnalyzer.Result result, long latency) {
+                           JournalAnalyzer.Result result, String emotionModel, long latency) {
         if (!store.ownsLease(jobId, workerId, clock.instant())) return Outcome.STALE;
         boolean consent = identity.isActive(userId) && users.isConsentGranted(userId, "AI_PROCESSING");
         boolean permitted = safety.permits(userId, entryId);
@@ -74,7 +90,7 @@ public class AnalysisJobHandler {
         boolean current = consent && permitted && journal.load(userId, entryId, version) != null;
         String policy = safety.policyVersion(userId, entryId);
         UUID analysisId = store.save(jobId, userId, entryId, version,
-                policy == null ? "unknown" : policy, result, latency, current, clock.instant());
+                policy == null ? "unknown" : policy, result, emotionModel, latency, current, clock.instant());
         if (!current) {
             if (!permitted) journal.block(userId, entryId, version, clock.instant());
             return Outcome.STALE;
