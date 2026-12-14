@@ -11,6 +11,8 @@ File này áp dụng cho toàn bộ repository. Khi làm việc trong một thư
 | `front-end/my-app-web/` | Ứng dụng web Next.js | [`front-end/my-app-web/AGENTS.md`](front-end/my-app-web/AGENTS.md), README của web |
 | `front-end/my-app-mobile/` | Ứng dụng mobile Expo | [`front-end/my-app-mobile/AGENTS.md`](front-end/my-app-mobile/AGENTS.md), README của mobile |
 | `safety-model/` | Pipeline train và dịch vụ inference cho classifier safety | [`safety-model/README.md`](safety-model/README.md), [`backend/docs/SAFETY_CLASSIFIER_MODEL_PLAN.md`](backend/docs/SAFETY_CLASSIFIER_MODEL_PLAN.md) |
+| `emotion-model/` | Train, chấm, nén ONNX và service suy luận cho model cảm xúc nội bộ | [`emotion-model/README.md`](emotion-model/README.md), [`backend/docs/AI_CLASSIFIER_FINETUNE_PLAN.md`](backend/docs/AI_CLASSIFIER_FINETUNE_PLAN.md) |
+| `classifier-data/` | Sinh và duyệt dữ liệu synthetic cho các classifier | [`classifier-data/README.md`](classifier-data/README.md) |
 
 Không áp quy ước package Java của backend cho frontend hoặc Python; không áp quy ước Next.js cho mobile. Trước khi sửa một phần, kiểm tra cấu trúc, code, test và tài liệu thực tế của phần đó. Tài liệu kế hoạch và sơ đồ có thể chứa phần chưa triển khai; không trình bày chúng như tính năng đã hoạt động.
 

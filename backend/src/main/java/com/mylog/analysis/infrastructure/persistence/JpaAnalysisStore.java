@@ -47,7 +47,7 @@ class JpaAnalysisStore implements AnalysisStore {
 
     @Override public UUID save(UUID jobId, UUID userId, UUID entryId, int contentVersion,
                                String safetyPolicyVersion, JournalAnalyzer.Result result,
-                               long latencyMs, boolean current, Instant now) {
+                               String emotionModelVersion, long latencyMs, boolean current, Instant now) {
         AiAnalysis analysis = new AiAnalysis();
         analysis.id = ids.next();
         analysis.journalEntryId = entryId;
@@ -72,6 +72,7 @@ class JpaAnalysisStore implements AnalysisStore {
         analysis.model = result.model();
         analysis.modelVersion = result.modelVersion();
         analysis.promptTemplateVersion = result.promptVersion();
+        analysis.emotionModelVersion = emotionModelVersion;
         analysis.safetyPolicyVersion = safetyPolicyVersion;
         analysis.startedAt = now.minusMillis(Math.max(0, latencyMs));
         analysis.completedAt = now;

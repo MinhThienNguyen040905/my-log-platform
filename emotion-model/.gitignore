@@ -1,4 +1,7 @@
 .venv/
+.venv-train/
+# Checkpoint, ONNX và kết quả chấm (dữ liệu synthetic), không commit
+runs/
 __pycache__/
 *.pyc
 # Trọng số model (~540MB) tải từ Kaggle, không commit

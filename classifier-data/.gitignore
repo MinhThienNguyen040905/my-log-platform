@@ -1,0 +1,4 @@
+# Key API và toàn bộ dữ liệu sinh ra / bảng duyệt: không commit
+.env
+out/
+__pycache__/

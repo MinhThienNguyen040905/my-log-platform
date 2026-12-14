@@ -1,0 +1,60 @@
+{
+  "_note": "Key đọc từ classifier-data/.env theo tên trong key_env (gateway đọc MYLOG_AI_* trong backend/.env; Ollama không cần key). Tên model free thay đổi theo thời gian: kiểm tra bằng `python models.py` rồi sửa ở đây. roles: train = sinh mẫu train; holdout = sinh bộ chấm (khác họ model train); gate = chốt chặn cuối. label: dùng để gán nhãn chéo (luôn khác model đã sinh mẫu), ưu tiên theo thứ tự trong file. Hạn mức free thật của Gemini (2026-12-09): 20 lượt/ngày mỗi model (gemini-3.5-flash dùng chung hạn mức với gemini-3.6-flash), reset lúc nửa đêm giờ Mỹ (~15:00 giờ VN). Khi nhà cung cấp báo hết lượt ngày, script tự đánh dấu model đó hết lượt tới hôm sau. Groq bỏ vì không lấy được key; gemini-2.5-flash không còn mở cho key mới.",
+  "providers": [
+    {
+      "name": "gemini",
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+      "key_env": "GEMINI_API_KEY",
+      "models": [
+        {"model": "gemini-3.5-flash", "roles": ["train"], "label": false, "rpm": 5, "rpd": 20},
+        {"model": "gemini-3.7-flash", "roles": ["train"], "label": false, "rpm": 5, "rpd": 20},
+        {"model": "gemini-3-flash-preview", "roles": ["train"], "label": false, "rpm": 5, "rpd": 20},
+        {"model": "gemini-3.8-flash", "roles": ["train"], "label": false, "rpm": 5, "rpd": 20},
+        {"model": "gemini-3.5-flash-lite", "roles": [], "label": true, "rpm": 10, "rpd": 100},
+        {"model": "gemini-3.1-flash-lite", "roles": [], "label": true, "rpm": 10, "rpd": 100}
+      ]
+    },
+    {
+      "name": "gemini2",
+      "_note": "Tài khoản Gemini thứ hai (temp_GEMINI_API_KEY trong .env): hạn mức free riêng.",
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+      "key_env": "temp_GEMINI_API_KEY",
+      "models": [
+        {"model": "gemini-3.5-flash", "roles": ["train"], "label": false, "rpm": 5, "rpd": 20},
+        {"model": "gemini-3.7-flash", "roles": ["train"], "label": false, "rpm": 5, "rpd": 20},
+        {"model": "gemini-3-flash-preview", "roles": ["train"], "label": false, "rpm": 5, "rpd": 20},
+        {"model": "gemini-3.8-flash", "roles": ["train"], "label": false, "rpm": 5, "rpd": 20}
+      ]
+    },
+    {
+      "name": "openrouter",
+      "base_url": "https://openrouter.ai/api/v1",
+      "key_env": "OPENROUTER_API_KEY",
+      "models": [
+        {"model": "meta/muse-ember-1.1:free", "roles": ["holdout"], "label": true, "rpm": 10, "rpd": 50},
+        {"model": "nvidia/nemotron-3-ultra-550b-a55b:free", "roles": ["train"], "label": false, "rpm": 5, "rpd": 40,
+         "timeout": 300}
+      ]
+    },
+    {
+      "name": "ollama",
+      "base_url": "$OLLAMA_URL/v1",
+      "key_env": "OLLAMA_API_KEY",
+      "no_key": true,
+      "models": [
+        {"model": "qwen3:4b", "roles": [], "label": true, "rpm": 100, "rpd": 100000, "json_mode": true,
+         "timeout": 600, "extra": {"reasoning_effort": "none"}}
+      ]
+    },
+    {
+      "name": "gateway",
+      "source": "gate_env",
+      "base_url": "$GATE_ENDPOINT",
+      "key_env": "GATE_API_KEY",
+      "models": [
+        {"model": "$GATE_MODEL", "roles": ["gate"], "label": false, "rpm": 30, "rpd": 2000,
+         "temperature": false, "json_mode": true}
+      ]
+    }
+  ]
+}
