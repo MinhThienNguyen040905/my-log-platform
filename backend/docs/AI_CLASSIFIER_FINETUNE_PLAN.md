@@ -231,6 +231,85 @@ Cả hai trượt ngưỡng macro-F1 và teencode ở trên. Mở khóa embeddin
 
 Vì ngưỡng đổi sau khi xem kết quả, holdout này không còn là bằng chứng độc lập cho mức 0,74 / 0,60. Chọn `xlmr-v2` theo tiêu chí chính (macro-F1). Trước production cần đánh giá lại trên bộ chấm mới, sinh bằng model khác họ và chưa từng dùng để chọn model. Artifact vẫn `approved: false`.
 
+### Đánh giá độc lập `xlmr-v2-int8` ngày 2026-12-15
+
+Chủ dự án duyệt 400 mẫu synthetic, gồm 320 câu gốc và 80 biến thể teencode.
+Gateway `gpt-6.1-terra` sinh câu gốc. Bộ chấm đóng băng có SHA-256
+`7aad3c6c3c79e0f386de41ecfa829ec85472470197f3c1cabf0791cb7fd1c273`.
+Báo cáo, số liệu và dự đoán theo ID nằm trong `classifier-data/out/emotion-independent-gateway/eval/` (ngoài Git).
+
+| Tiêu chí | Kết quả | Ngưỡng | Kết luận |
+|---|---:|---:|---|
+| Macro-F1, 8 nhãn | 0,706 | ≥ 0,740 | Chưa đạt |
+| F1 từng nhãn, thấp nhất là `NEUTRAL` | 0,518 | ≥ 0,600 | Chưa đạt |
+| Macro-F1 tiếng Việt gốc | 0,707 | ≥ 0,700 | Đạt |
+| Macro-F1 teencode | 0,668 | ≥ 0,600 | Đạt |
+| Macro-F1 5 nhãn chung trên câu Việt | 0,719 | > 0,440 (PhoBERT) | Đạt |
+
+- Bộ giải mã 8 nhãn nhận đúng 44/51 câu `NEUTRAL`, đồng thời gán `NEUTRAL` nhầm cho 75 câu có cảm xúc. Ba nhãn bị gán nhầm nhiều nhất là `HOPE` (18), `CALM` (16) và `ANXIETY` (15).
+- Theo quy tắc API, 76/349 câu có cảm xúc nhận danh sách rỗng. API bỏ `NEUTRAL` và chỉ giữ các nhãn cảm xúc qua ngưỡng. Đây là chỉ số kiểm tra đầu ra của service. Phép xét đạt dùng bộ giải mã 8 nhãn như bảng trên.
+- Bộ chấm đo một nguồn câu synthetic. 80 câu teencode có câu gốc tương ứng, nên không tính chúng là 80 tình huống độc lập. Kết quả chưa kiểm chứng bài dài hoặc nhật ký thật.
+
+**Ngưỡng sửa ngày 2026-12-15 theo quyết định của chủ dự án sau khi xem bộ 400 câu.**
+Macro-F1 từ **0,74 xuống 0,70**. F1 `NEUTRAL` từ **0,60 xuống 0,51**. Bảy nhãn
+còn lại vẫn cần F1 ≥ 0,60, tiếng Việt gốc ≥ 0,70, teencode ≥ 0,60 và kết quả
+trên năm nhãn chung của câu tiếng Việt phải tốt hơn PhoBERT. Đây là ngưỡng xét
+kết quả đánh giá. Ngưỡng xác suất để model chọn nhãn vẫn giữ theo artifact.
+
+Khi đối chiếu điểm đã có, `xlmr-v2-int8` qua cả sáu tiêu chí số theo ngưỡng sửa.
+Báo cáo gốc giữ kết luận theo bộ ngưỡng cũ. Bản đối chiếu hiện tại nằm tại
+`classifier-data/out/emotion-independent-gateway/eval/criteria-2026-12-15-revised.json`,
+tạo bằng `emotion-model/check_approval_criteria.py`. Chủ dự án chọn dùng bộ 400
+câu đã duyệt cho hồ sơ xét `xlmr-v2-int8`. Điểm bộ này đã được xem trước khi chốt
+ngưỡng sửa, vì vậy kết quả là đối chiếu hồi cứu. Chủ dự án phê duyệt đúng artifact
+`xlmr-v2-int8` ngày 2026-12-15. SHA-256 ONNX là
+`6c818263717ecec1064232685a99448cf6d31a01977bb1dee309acbedad5cb24`.
+Metadata đã ghi `approved: true`. Hồ sơ `emotion-model/runs/xlmr-v2/onnx/approval.json`
+lưu thời điểm, người duyệt theo vai trò chủ dự án, hash bộ chấm và kết quả.
+
+Tại thời điểm ghi kết quả ban đầu, artifact còn `approved: false`. Các phép thử cải thiện bên dưới giữ nguyên kết quả theo ngưỡng tại thời điểm thử.
+
+**Thử ngưỡng trên validation.** Khôi phục đúng 657 dòng validation từ `train.csv`
+theo hash và tham số trong `train_meta.json`. Chọn ngưỡng trên 314 dòng và kiểm tra
+trên 343 dòng còn lại, giữ nguyên nhóm `source_id`. Tập validation gốc đã dùng khi
+chọn checkpoint, nên kết quả này dùng để chọn hướng sửa.
+
+| Cấu hình | Macro-F1 trên 343 dòng | F1 `NEUTRAL` | Gán nhầm `NEUTRAL` | API rỗng trên câu có cảm xúc |
+|---|---:|---:|---:|---:|
+| Ngưỡng hiện tại | 0,809 | 0,837 | 17 | 23/271 |
+| Chỉnh riêng ngưỡng `NEUTRAL` | 0,809 | 0,810 | 22 | 23/271 |
+| Chỉnh lại cả 8 ngưỡng | 0,799 | 0,821 | 20 | 21/271 |
+
+Giữ ngưỡng hiện tại. Chi tiết phép thử nằm tại `emotion-model/runs/xlmr-v2/threshold-validation.json` (ngoài Git), tạo bằng `emotion-model/check_validation_thresholds.py`.
+
+**Đối chiếu nén ONNX.** Chạy FP32 và int8 với cùng bộ chấm 400 câu, tokenizer,
+cách chia đoạn và ngưỡng. FP32 đạt macro-F1 **0,721** và F1 `NEUTRAL` **0,543**.
+Int8 lần lượt đạt **0,706** và **0,518**. Nén làm giảm một phần điểm. Bản FP32
+vẫn trượt cả hai ngưỡng, nên đổi định dạng model không đủ để đạt. Số liệu ở
+`classifier-data/out/emotion-independent-gateway/eval/compression-diagnosis.json`.
+
+**Đợt thử tiếp theo.** Chuẩn bị mẫu train theo cặp tình huống gần nhau: một câu
+chỉ kể sự việc (`NEUTRAL`), một câu bộc lộ `HOPE`, `CALM` hoặc `ANXIETY` qua
+chi tiết hoặc phản ứng của người viết. Viết tình huống mới bằng tiếng Việt và
+tiếng Anh, duyệt nhãn các cặp trước khi đưa vào train, rồi so sánh lần train mới
+với `xlmr-v2` theo cùng cách chia nhóm `source_id`. Sau khi chọn checkpoint và
+ngưỡng, so FP32 với int8 và chấm ứng viên trên bộ chấm độc lập mới. Giữ bộ 400
+câu đã xem lỗi để theo dõi hồi quy.
+
+Lô train thử đầu tiên có 36 cặp (72 câu synthetic) đã được chủ dự án duyệt,
+mỗi nhóm ngôn ngữ × cảm xúc có 6 cặp. Bảng nằm tại
+`classifier-data/out/emotion-train-contrast-v1/review.csv`. Khi nhập, sửa một lỗi
+gõ `NEUTRAK` thành `NEUTRAL` và ghi lại trong báo cáo. Giữ 12 cặp để kiểm tra,
+thêm 24 cặp vào 5.928 câu train gốc. Cả hai câu trong mỗi cặp luôn cùng phía.
+
+Phép thử CPU chỉ cập nhật lớp đầu ra, với 48 câu mới và 192 câu lấy từ train gốc.
+Trên 657 câu validation gốc, macro-F1 giảm từ **0,819 xuống 0,806** và số ca
+gán nhầm `NEUTRAL` tăng từ **25 lên 28**. Trên 24 câu của các cặp giữ lại, cả hai
+phiên bản đúng **23/24** và không gán nhầm `NEUTRAL`. Lô thử này dễ với model
+gốc. Giữ `xlmr-v2` làm mốc và chuẩn bị mẫu khó hơn, với cảm xúc thể hiện qua
+ngữ cảnh thay vì mô tả trực tiếp. Báo cáo nằm ở
+`emotion-model/runs/xlmr-v3-contrast-pilot-cpu/metrics.json` (ngoài Git).
+
 ## 8. Các bước
 
 1. **Chuẩn bị (không tốn token):**
@@ -253,8 +332,8 @@ Vì ngưỡng đổi sau khi xem kết quả, holdout này không còn là bằn
      | ONNX fp32 | 1.112 MB | 100% | 0,746 | — | — | ~20 ms/câu | — |
      | ONNX int8 chọn lọc | **364 MB** | 93% | **0,745** | 0,806 | 0,636 | ~15 ms/câu (p95 26 ms), bài dài ~40 ms | ~580 MB |
 
-     Nén int8 toàn bộ (279 MB) chỉ khớp PyTorch 86–88% và macro-F1 tụt còn 0,730, nên giữ fp32 các nút nhạy cảm (nhân Q·K, attention·V, đầu phân loại, đầu ra FFN). Cấu hình chọn trên tập kiểm tra tách từ train, rồi chấm holdout một lần. F1 từng nhãn của bản int8 đều ≥ 0,678 (ANGER thấp nhất). Artifact (`runs/xlmr-v2/onnx/`, ngoài Git) vẫn `approved: false`.
-   - nối vào backend: xong 2026-12-14 theo [ADR-0012](adr/0012-internal-emotion-classifier.md) và spec 05 mục 5 (service `emotion-model/serve.py`, adapter `HttpEmotionClassifier`, V26), mặc định tắt. Còn: bộ chấm độc lập và người duyệt trước khi đổi `approved: true`.
+     Nén int8 toàn bộ (279 MB) chỉ khớp PyTorch 86–88% và macro-F1 tụt còn 0,730, nên giữ fp32 các nút nhạy cảm (nhân Q·K, attention·V, đầu phân loại, đầu ra FFN). Cấu hình chọn trên tập kiểm tra tách từ train, rồi chấm holdout một lần. F1 từng nhãn của bản int8 đều ≥ 0,678 (ANGER thấp nhất).
+   - nối backend và xác minh local đã xong theo [ADR-0012](adr/0012-internal-emotion-classifier.md) và spec 05 mục 5 (service `emotion-model/serve.py`, adapter `HttpEmotionClassifier`, V26). Chủ dự án đã phê duyệt artifact ngày 2026-12-15. Còn triển khai service và kiểm chứng trên staging trước khi bật môi trường thật.
 4. **suicide_model:**
    - sinh dữ liệu, người dùng duyệt holdout và mẫu `MODERATE`+;
    - train, đánh giá theo nhóm, xuất ONNX int8.

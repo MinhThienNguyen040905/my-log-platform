@@ -46,7 +46,10 @@ sentence on 4 CPU threads, ~580 MB RAM).
 - The prompt still asks the provider for emotions (wasted tokens) until a later prompt version
   removes them.
 - The current model passed thresholds that were lowered after seeing holdout results
-  (macro-F1 0.745). Approval requires a new, independent evaluation set.
+  (macro-F1 0.745). The project owner later selected the reviewed 400-example holdout
+  for this artifact and approved `xlmr-v2-int8` on 2026-12-15 under revised criteria.
+  The owner had seen those scores before revising the criteria. The ONNX hash and
+  approval record are documented in `AI_CLASSIFIER_FINETUNE_PLAN.md` section 7.
 
 ## Rollback
 
@@ -55,5 +58,5 @@ again. Results already stored keep their `emotion_model_version`.
 
 ## Open items
 
-- Independent evaluation set and the named approver before `approved: true`.
+- Deploy and verify the approved artifact on staging before enabling it on the live worker.
 - Removing emotions from the provider prompt (`journal-structured-v3`).
