@@ -1,5 +1,30 @@
 # classifier-data
 
+## Bộ chấm cảm xúc độc lập mới
+
+`independent_emotion_holdout.py` tạo bộ ứng viên riêng qua ChatGPT gateway có phí
+(`GATE_*`). Dữ liệu nằm tại `out/emotion-independent-gateway/`, tách khỏi train và
+holdout cũ. Có thể chạy lại lệnh sinh để bổ sung những nhóm còn thiếu:
+
+```powershell
+python independent_emotion_holdout.py generate --max-calls 16 --workers 4
+python independent_emotion_holdout.py review
+```
+
+`review.csv` có `suggested_labels` là **nhãn dự định khi sinh**, chưa phải nhãn
+đúng. Người duyệt điền `final_labels` (`ok` để nhận gợi ý, nhãn cách nhau bằng
+`|`, hoặc `bo` để bỏ). Script giữ các ô đã duyệt khi xuất lại. Chưa chấm model
+trên bộ này trước khi duyệt và đóng băng. `generation_report.json` ghi số mẫu,
+token gateway và chi phí ước tính theo cấu hình giá cục bộ.
+
+Script dự kiến 320 câu gốc (20 câu cho mỗi ngôn ngữ × nhãn), thêm tối đa 80 biến
+thể teencode.
+
+Thêm `--confirmation` vào cả hai lệnh để tạo bộ xác nhận theo ngưỡng sửa. Dữ liệu
+nằm ở `out/emotion-confirmation-gateway/`. Bước xuất bảng so trùng với train, hai
+holdout cũ và lô cặp train thử. Sau khi duyệt, chạy `evaluate_independent.py --confirmation`
+từ `emotion-model/` để đóng băng và chấm đúng ONNX theo ngưỡng sửa.
+
 Công cụ tạo dữ liệu **synthetic** để fine-tune các classifier nội bộ của mylog (model cảm xúc AI, sau đó là suicide_model). Model **free** sinh mẫu và gán nhãn chéo; **gateway ChatGPT** của backend làm chốt chặn cuối (chỉ tốn token ở bước này). Kế hoạch tổng: [AI_CLASSIFIER_FINETUNE_PLAN.md](../backend/docs/AI_CLASSIFIER_FINETUNE_PLAN.md).
 
 Hiện có nhiệm vụ `emotion` (8 nhãn: `JOY`, `SADNESS`, `ANGER`, `FEAR`, `CALM`, `HOPE`, `ANXIETY`, `NEUTRAL`). Dữ liệu cho suicide_model **chưa có**: chờ rubric 5 mức được duyệt.

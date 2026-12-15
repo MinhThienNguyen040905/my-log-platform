@@ -11,11 +11,15 @@ import com.mylog.safety.application.RiskClassifier;
 import com.mylog.safety.application.RiskLevel;
 import com.mylog.user.application.UserProfileUseCase;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -24,11 +28,13 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -39,8 +45,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @Import(TestcontainersConfiguration.class)
-@SpringBootTest(properties = {"mylog.identity.enabled=true", "mylog.jobs.enabled=true",
-        "mylog.ai.fake-enabled=true", "mylog.jobs.poll-delay-ms=600000",
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {"mylog.identity.enabled=true", "mylog.jobs.enabled=true",
+        "mylog.ai.fake-enabled=true", "mylog.ai.provider=none", "mylog.jobs.poll-delay-ms=600000",
         "spring.mail.host=localhost", "MYLOG_MAIL_FROM=noreply@mylog.local",
         "logging.level.root=WARN"})
 @ActiveProfiles("test")
@@ -55,8 +62,66 @@ class AiPipelineIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
+    @Value("${local.server.port}") int port;
     @MockitoBean RiskClassifier classifier;
     @MockitoBean VerificationDelivery delivery;
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "MYLOG_EMOTION_LOCAL_E2E", matches = "true")
+    void syntheticJournalThroughLocalOnnxService() throws Exception {
+        UUID owner = user();
+        approve(owner);
+        users.decideConsent(owner, "AI_PROCESSING", "v1", true);
+        var created = mvc.perform(post("/api/v1/journal-entries")
+                        .with(jwt().jwt(jwt -> jwt.subject(owner.toString())))
+                        .header("Idempotency-Key", "emotion-e2e-" + UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Synthetic journal test","timezone":"Asia/Ho_Chi_Minh",
+                                 "moodCode":"happy","moodScore":8,
+                                 "contentJson":{"type":"doc","content":[{"type":"paragraph","content":[
+                                  {"type":"text","text":"I got the job! I was so happy I couldn't stop smiling all afternoon."}]}]}}
+                                """))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.analysisStatus").value("PENDING"))
+                .andReturn().getResponse();
+        UUID entry = UUID.fromString(mapper.readTree(created.getContentAsString()).get("id").asText());
+        outbox.poll();
+        jobs.poll();
+        assertEquals("SUCCEEDED", jdbc.queryForObject("select status from ai_jobs where aggregate_id=?", String.class, entry));
+        assertEquals("xlmr-v2-int8", jdbc.queryForObject("""
+                select emotion_model_version from ai_analyses
+                where journal_entry_id=? and status='SUCCEEDED'
+                """, String.class, entry));
+        mvc.perform(get("/api/v1/journal-entries/{id}/analysis", entry)
+                        .with(jwt().jwt(jwt -> jwt.subject(owner.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ANALYZED"))
+                .andExpect(jsonPath("$.emotions", org.hamcrest.Matchers.hasItem("JOY")))
+                .andExpect(jsonPath("$.reflection").isNotEmpty());
+        if ("true".equals(System.getenv("MYLOG_EMOTION_LOCAL_WEB_E2E"))) {
+            verifyWebPanel(owner);
+        }
+    }
+
+    private void verifyWebPanel(UUID owner) throws Exception {
+        String password = "Synthetic!" + UUID.randomUUID();
+        jdbc.update("update users set password_hash=? where id=?", new BCryptPasswordEncoder(12).encode(password), owner);
+        users.completeOnboarding(owner, users.get(owner).version());
+        var webLog = Path.of("target", "local-emotion-web.log").toAbsolutePath().toFile();
+        var web = new ProcessBuilder("node", "tests/local-emotion-smoke.cjs")
+                .directory(Path.of("..", "front-end", "my-app-web").toFile())
+                .redirectErrorStream(true).redirectOutput(webLog);
+        web.environment().put("MYLOG_BACKEND_URL", "http://127.0.0.1:" + port);
+        web.environment().put("MYLOG_E2E_EMAIL", "m3-" + owner + "@example.test");
+        web.environment().put("MYLOG_E2E_PASSWORD", password);
+        var process = web.start();
+        try {
+            assertTrue(process.waitFor(150, TimeUnit.SECONDS), "Local web smoke test timed out");
+            assertEquals(0, process.exitValue(), "Local web smoke test failed; see " + webLog);
+        } finally {
+            if (process.isAlive()) process.destroyForcibly();
+        }
+    }
 
     @Test void approvedPolicyAndConsentProduceEncryptedOwnerScopedReflection() throws Exception {
         UUID owner = user();

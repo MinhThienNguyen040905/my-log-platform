@@ -101,7 +101,7 @@ Người dùng đã lưu một bài nhật ký.
   - Bài dài: service chia văn bản thành các đoạn liền nhau (theo câu, mỗi đoạn ≤ 128 token, tối đa 64 đoạn), chấm từng đoạn. Một nhãn được chọn nếu vượt ngưỡng của nhãn đó ở ít nhất một đoạn; điểm của nhãn là xác suất cao nhất qua các đoạn. Giữ tối đa 5 nhãn, xếp theo điểm giảm dần.
   - Service chỉ trả mã thuộc 7 mã ở trên, không trùng, điểm trong [0, 1]; sai hợp đồng thì backend coi là lỗi tạm thời. Điểm làm tròn 5 chữ số thập phân.
   - Mỗi kết quả ghi `emotion_model_version` (phiên bản model service trả về); `NULL` nghĩa là cảm xúc do provider trả.
-  - Model hiện có `xlmr-v2-int8` (XLM-R base, ONNX int8, 364 MB): đạt ngưỡng **đã hạ sau khi xem kết quả** (macro-F1 0,745 trên holdout 499 câu synthetic), chưa được duyệt (`approved: false`); service từ chối nạp model chưa duyệt, trừ cờ chỉ dành cho local. Kết quả và lý do: [`AI_CLASSIFIER_FINETUNE_PLAN.md`](../backend/docs/AI_CLASSIFIER_FINETUNE_PLAN.md) mục 7.
+  - Chủ dự án phê duyệt `xlmr-v2-int8` (XLM-R base, ONNX int8, 364 MB) ngày 2026-12-15 dựa trên bộ 400 câu theo ngưỡng sửa (mục 8). `approved: true` áp dụng cho đúng hash artifact trong hồ sơ `emotion-model/runs/xlmr-v2/onnx/approval.json`. Service từ chối nạp artifact chưa duyệt, trừ cờ chỉ dành cho local. Kết quả: [`AI_CLASSIFIER_FINETUNE_PLAN.md`](../backend/docs/AI_CLASSIFIER_FINETUNE_PLAN.md) mục 7.
 
 #### 6. API liên quan
 
@@ -132,7 +132,10 @@ Người dùng đã lưu một bài nhật ký.
 - [x] Bật model cảm xúc nội bộ: cảm xúc lấy từ service, cảm xúc provider bị bỏ; service lỗi thì không gọi provider và job thử lại; thiếu consent hoặc safety chặn thì không gọi service (`AnalysisJobHandlerTest`).
 - [x] Adapter HTTP: từ chối URL không TLS (trừ localhost), token rỗng, timeout ngoài 100–10.000 ms; response sai mã, trùng mã, có `NEUTRAL`, quá 5 nhãn, điểm ngoài [0, 1] hoặc phiên bản sai định dạng đều là lỗi; không log văn bản (`HttpEmotionClassifierTest`).
 - [x] Service: sai token trả 401; `NEUTRAL` không bao giờ trả về; bài dài được chia đoạn và gộp theo luật mục 5 (`emotion-model/test_serve.py`).
-- [ ] Chấm model trên bộ chấm mới, độc lập (sinh bằng model khác họ, chưa từng dùng để chọn model) trước khi đổi `approved: true`.
+- [x] Chấm `xlmr-v2-int8` trên bộ chấm độc lập 400 câu synthetic đã duyệt và đóng băng ngày 2026-12-15. Kết quả chưa đạt: macro-F1 0,706 (ngưỡng 0,74), F1 `NEUTRAL` 0,518 (ngưỡng 0,60). Báo cáo local tại `classifier-data/out/emotion-independent-gateway/eval/report.md`.
+- [x] Đối chiếu `xlmr-v2-int8` theo ngưỡng sửa ngày 2026-12-15. Macro-F1 ≥ 0,70; F1 `NEUTRAL` ≥ 0,51; F1 mỗi nhãn còn lại ≥ 0,60; macro-F1 tiếng Việt gốc ≥ 0,70 và teencode ≥ 0,60; tốt hơn PhoBERT trên năm nhãn chung ở các câu tiếng Việt. Chủ dự án chọn dùng kết quả bộ 400 câu đã duyệt cho hồ sơ xét artifact này. Kết quả qua cả sáu tiêu chí số khi đối chiếu lại. Điểm của bộ này đã được xem khi chọn ngưỡng sửa.
+- [x] Ghi quyết định phê duyệt của chủ dự án ngày 2026-12-15 cho `xlmr-v2-int8`, SHA-256 `6c818263717ecec1064232685a99448cf6d31a01977bb1dee309acbedad5cb24`. Hồ sơ `approval.json` lưu hash bộ chấm, tiêu chí và kết quả. Phê duyệt áp dụng cho artifact cảm xúc. Việc bật service ở từng môi trường vẫn dùng cấu hình backend.
+- [x] Kiểm chứng local bằng `emotion-model/run-local-e2e.ps1`: lưu bài synthetic, safety fixture cho phép, worker gọi ONNX thật, adapter phản chiếu `LOCAL_FAKE` trả nội dung, PostgreSQL lưu `emotion_model_version`, web hiển thị nhãn `Vui` ở khổ desktop và điện thoại. Chưa kiểm chứng app mobile native hoặc provider thật trong lượt chạy này.
 - [ ] Kiểm tra an toàn đầy đủ cho phản chiếu (hiện chỉ có danh sách từ cấm).
 - [ ] Client polling có backoff và giới hạn, không spinner vô hạn.
 
@@ -171,7 +174,7 @@ Xem mục 6 của UC-13 ở trên.
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
 | Backend | đã kiểm chứng | Các test ở mục 8. Mặc định tắt (`MYLOG_JOBS_ENABLED=false`, `MYLOG_AI_PROVIDER=none`). 2026-12-10: nhận tên model `@cf/...`; prompt `journal-structured-v2` liệt kê mã cảm xúc/chủ đề của mục 5 trong prompt và `enum` của schema (bản v1 để model tự đặt mã như `TIREDNESS` và viết phản chiếu tiếng Anh); các trường của schema gửi đi theo thứ tự cố định (thứ tự ngẫu nhiên của `Map.of` làm Cloudflare sinh khoảng trắng tới giới hạn 2.000 token). Kiểm chứng: `OpenAiJournalAnalyzerTest`, `AnalysisOutputValidatorTest`, và một lần gọi thật adapter qua Cloudflare với văn bản synthetic (3,2 giây). Chưa chạy job phân tích đầy đủ (worker + database) qua Cloudflare |
-| Model cảm xúc nội bộ | đã triển khai, mặc định tắt, model chưa duyệt | 2026-12-14: `xlmr-v2-int8` (mục 5), service `emotion-model/serve.py`, adapter `HttpEmotionClassifier`, V26. Kiểm chứng bằng unit test backend và test service với model thật trên văn bản synthetic. Chưa chạy job đầy đủ (worker + database + service) và chưa có bộ chấm độc lập (mục 8) |
+| Model cảm xúc nội bộ | tích hợp xong và artifact đã duyệt, mặc định tắt | `xlmr-v2-int8` (mục 5), service `emotion-model/serve.py`, adapter `HttpEmotionClassifier`, V26. Ngày 2026-12-15 đã kiểm chứng worker, database, service và web với dữ liệu synthetic, sau đó ghi phê duyệt artifact (mục 8). Chưa kiểm chứng staging hoặc app Expo native. |
 | Web | đã kiểm chứng | `entry-analysis.spec.ts` (một phần dùng phản hồi giả lập). Model cảm xúc nội bộ không đổi mã cảm xúc nên web không cần sửa |
 | Mobile | xong | Source `src/features/journal/analysis.ts` có polling 2/4/8/16/30/30/30 giây, dừng khi trạng thái cuối, hết khoảng 2 phút hoặc rời màn hình (đối chiếu 2026-12-06). Chưa chạy lại kiểm thử runtime trong đợt cập nhật tài liệu |
 
@@ -182,4 +185,4 @@ Xem mục 6 của UC-13 ở trên.
 3. Đã chọn Cloudflare Workers AI vì không train trên dữ liệu (2026-12-10). Phần còn lại của đánh giá ADR-0004 chưa làm: thời gian lưu thực tế, vùng xử lý dữ liệu, cách xác minh xóa. Ai duyệt và ghi lại ở đâu trước khi dùng nhật ký thật?
 4. Hết 10.000 Neurons trong ngày thì job phân tích thử lại tối đa 5 lần với backoff tối đa 1 giờ, nên có thể thành `ANALYSIS_FAILED` trước khi hạn mức reset. Có cần nâng lên gói trả phí, hoặc hoãn job tới lúc reset?
 5. Khi model cảm xúc nội bộ chạy ổn định, có bỏ phần cảm xúc khỏi prompt provider (bớt token, prompt `journal-structured-v3`) không?
-6. Ai duyệt model cảm xúc (đổi `approved: true`) và dựa trên bộ chấm độc lập nào? Ngưỡng hiện tại đã được hạ sau khi xem kết quả holdout.
+6. Cần kiểm chứng staging trước khi bật service trên môi trường thật. Quyết định phê duyệt artifact và phạm vi kiểm chứng local ở mục 8.
