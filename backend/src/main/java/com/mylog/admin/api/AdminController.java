@@ -1,10 +1,12 @@
 package com.mylog.admin.api;
 
 import com.mylog.admin.api.request.AdminActionRequest;
+import com.mylog.admin.api.request.ChangePlanRequest;
 import com.mylog.admin.api.response.*;
 import com.mylog.admin.application.AdminDashboardService;
 import com.mylog.analysis.application.AdminJobService;
 import com.mylog.identity.application.AdminAccountService;
+import com.mylog.identity.application.AdminAccountStore;
 import com.mylog.platform.security.CurrentUserProvider;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
@@ -29,18 +31,22 @@ public class AdminController {
     }
     @GetMapping("/users") @PreAuthorize("hasAuthority('users:read-metadata')")
     public AdminUsersResponse users(@RequestParam(required=false) UUID cursor,@RequestParam(defaultValue="20") int limit) {
-        var list=accounts.list(cursor,limit); return new AdminUsersResponse(list.stream().map(AdminUserResponse::from).toList(),
+        var list=accounts.list(cursor,limit); return new AdminUsersResponse(list.stream().map(this::userResponse).toList(),
                 list.size()==limit ? list.getLast().id() : null);
     }
     @GetMapping("/users/{userId}/metadata") @PreAuthorize("hasAuthority('users:read-metadata')")
-    public AdminUserResponse metadata(@PathVariable UUID userId) { return AdminUserResponse.from(accounts.get(userId)); }
+    public AdminUserResponse metadata(@PathVariable UUID userId) { return userResponse(accounts.get(userId)); }
     @PostMapping("/users/{userId}:suspend") @PreAuthorize("hasAuthority('users:suspend')")
     public AdminUserResponse suspend(@PathVariable UUID userId,@Valid @RequestBody AdminActionRequest r) {
-        return AdminUserResponse.from(accounts.suspend(user(),userId,r.reasonCode()));
+        return userResponse(accounts.suspend(user(),userId,r.reasonCode()));
     }
     @PostMapping("/users/{userId}:restore") @PreAuthorize("hasAuthority('users:suspend')")
     public AdminUserResponse restore(@PathVariable UUID userId,@Valid @RequestBody AdminActionRequest r) {
-        return AdminUserResponse.from(accounts.restore(user(),userId,r.reasonCode()));
+        return userResponse(accounts.restore(user(),userId,r.reasonCode()));
+    }
+    @PutMapping("/users/{userId}/plan") @PreAuthorize("hasAuthority('users:manage-plan')")
+    public AdminUserResponse changePlan(@PathVariable UUID userId,@Valid @RequestBody ChangePlanRequest r) {
+        return userResponse(accounts.changePlan(user(),userId,r.plan(),r.expiresAt(),r.reasonCode()));
     }
     @GetMapping("/ai-jobs") @PreAuthorize("hasAuthority('jobs:read')")
     public AdminJobsResponse jobs(@RequestParam(required=false) UUID cursor,@RequestParam(defaultValue="20") int limit) {
@@ -53,5 +59,8 @@ public class AdminController {
     }
     @GetMapping("/dashboard") @PreAuthorize("hasAuthority('admin:dashboard')")
     public AdminDashboardResponse dashboard() { return AdminDashboardResponse.from(dashboard.get()); }
+    private AdminUserResponse userResponse(AdminAccountStore.Metadata m) {
+        return AdminUserResponse.from(m,accounts.effectivePlan(m));
+    }
     private UUID user() { return current.requireCurrent().userId(); }
 }

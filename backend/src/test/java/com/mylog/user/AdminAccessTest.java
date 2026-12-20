@@ -21,7 +21,8 @@ class AdminAccessTest {
     @Test void consoleOpensOnlyForPermissionsWithASection() {
         assertFalse(AdminAccess.canOpenConsole(List.of()));
         assertFalse(AdminAccess.canOpenConsole(List.of("safety:manage", "audit:read")));
-        assertFalse(AdminAccess.canOpenConsole(List.of("users:suspend", "jobs:retry", "feedback:manage")));
+        assertFalse(AdminAccess.canOpenConsole(List.of("users:suspend", "users:manage-plan", "jobs:retry", "feedback:manage")));
+        assertEquals(List.of("users:manage-plan"), AdminAccess.adminPermissions(Set.of("users:manage-plan")));
         assertTrue(AdminAccess.canOpenConsole(List.of("feedback:read")));
         assertTrue(AdminAccess.canOpenConsole(List.of("knowledge:review")));
         assertTrue(AdminAccess.canOpenConsole(List.of("admin:dashboard")));

@@ -17,6 +17,10 @@ export type Profile = {
   email?: string | null;
   /** Signed authenticated Cloudinary URL; legacy JPEG data URLs remain readable. */
   avatarUrl?: string | null;
+  /** Plan in force (UC-30); missing from older backends, read as FREE. A label only for now. */
+  plan?: 'FREE' | 'PRO';
+  /** Set only while Pro has an end date. */
+  planExpiresAt?: string | null;
 };
 
 export type Consent = { type: string; documentVersion: string; granted: boolean; decidedAt: string };

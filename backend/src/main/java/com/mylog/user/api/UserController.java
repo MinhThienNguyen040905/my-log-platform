@@ -143,8 +143,9 @@ public class UserController {
     }
     private ResponseEntity<ProfileResponse> etag(ProfileView p) {
         List<String> permissions = adminPermissions();
+        var plan = identity.plan(user());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).eTag("\"" + p.version() + "\"").body(ProfileResponse.from(p,
                 AdminAccess.canOpenConsole(permissions), permissions, identity.hasPassword(user()),
-                identity.exportEmail(user())));
+                identity.exportEmail(user()), plan.tier(), plan.expiresAt()));
     }
 }

@@ -12,7 +12,13 @@ export interface AdminUserItem {
   createdAt: string;
   lastLoginAt: string | null;
   version: number;
+  /** Stored plan (UC-30); `effectivePlan` is the one in force now (an expired Pro reads as FREE). */
+  plan: AccountPlan;
+  planExpiresAt: string | null;
+  effectivePlan: AccountPlan;
 }
+
+export type AccountPlan = 'FREE' | 'PRO';
 
 export interface AdminUsersResponse {
   items: AdminUserItem[];
@@ -36,6 +42,13 @@ export interface AdminJobsResponse {
 }
 
 export interface AdminActionPayload {
+  reasonCode: string;
+}
+
+/** `expiresAt` null keeps Pro without an end date; must be null for FREE. */
+export interface ChangePlanPayload {
+  plan: AccountPlan;
+  expiresAt: string | null;
   reasonCode: string;
 }
 

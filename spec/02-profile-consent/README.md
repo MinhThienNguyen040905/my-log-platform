@@ -49,7 +49,7 @@ Cho người dùng đặt cách được gọi, mục tiêu khi dùng mylog, mú
 | GET | `/me/consents` | — | `200 [{type, documentVersion, granted, decidedAt}]` | 401 |
 | PUT | `/me/consents/{type}` | `documentVersion`, `granted` | `204` | 400 |
 
-ProfileResponse: `{userId, displayName, penName, onboardingGoals[], timezone, locale, onboardingCompletedAt, version, isAdmin, adminPermissions[], canChangePassword, mascot, email, avatarUrl}`. `avatarUrl` là `null` hoặc URL Cloudinary có chữ ký cho ảnh `authenticated`, chỉ cấp trong hồ sơ của chính chủ. Trong chuyển tiếp, hồ sơ cũ có thể còn trả JPEG data URL. Không log/commit URL có chữ ký. Đường dẫn tính từ `/api/v1`.
+ProfileResponse: `{userId, displayName, penName, onboardingGoals[], timezone, locale, onboardingCompletedAt, version, isAdmin, adminPermissions[], canChangePassword, mascot, email, avatarUrl, plan, planExpiresAt}`. `plan` là gói đang hiệu lực (`FREE`/`PRO`); `planExpiresAt` chỉ có khi đang Pro có thời hạn, còn lại `null`. Gói do quản trị cấp và hiện chỉ là nhãn, xem [UC-30](../14-admin/UC-30-account-plan.md). `avatarUrl` là `null` hoặc URL Cloudinary có chữ ký cho ảnh `authenticated`, chỉ cấp trong hồ sơ của chính chủ. Trong chuyển tiếp, hồ sơ cũ có thể còn trả JPEG data URL. Không log/commit URL có chữ ký. Đường dẫn tính từ `/api/v1`.
 
 Ảnh đại diện: backend giải mã JPEG/PNG thật, chỉnh hướng JPEG, cắt vuông ở giữa và thu nhỏ 256×256, nền trắng nếu ảnh trong suốt, mã hóa lại JPEG không metadata (tối đa 128 KB). Không nhận SVG/GIF/WebP, URL ngoài hay data URL từ client. Theo yêu cầu đổi storage ngày 2026-12-06, ảnh mới lưu trên Cloudinary `authenticated`; payload hồ sơ mã hóa chỉ giữ `avatarAssetId`, không giữ base64/URL có chữ ký của ảnh mới. V24 thêm bảng `profile_avatar_assets` quản lý upload và cleanup (RLS, thu hồi quyền Data API). Tải/thay/xóa cần version hiện tại và dùng quota DB chung 10 yêu cầu/giờ/user. Thiếu/sai tệp hoặc Cloudinary lỗi không thay ảnh cũ; version cũ trả `409`. Sửa trường hồ sơ khác phải giữ ảnh. Export hồ sơ trả URL ảnh có chữ ký tại lúc xuất, không nhúng bytes ảnh Cloudinary. Bắt đầu lại giữ ảnh như hồ sơ hiện đang được giữ (yêu cầu reset hồ sơ của UC-29 vẫn là phần chưa triển khai).
 
@@ -90,6 +90,8 @@ UI web/mobile có xem ảnh hiện tại, chọn ảnh, xem trước/xác nhận
 - Backend: đã kiểm chứng. Logic ở `user/application/AdminAccess`; `AdminAccessTest` và `IdentityFlowIntegrationTest` (đăng nhập thật, gán `SUPPORT_AGENT`/`SAFETY_ADMIN`) đều qua.
 - Web: `Profile.adminPermissions`, dùng ở `/admin` (xem [14-admin](../14-admin/README.md)).
 - Mobile: không áp dụng (không dùng các trường này).
+
+**Thay đổi 2026-12-20:** thêm `plan`, `planExpiresAt` vào ProfileResponse cho gói tài khoản ([UC-30](../14-admin/UC-30-account-plan.md)). Web hiện thẻ gói trong Cài đặt → Hồ sơ, mobile trên màn hình Tài khoản và dữ liệu. Đang làm, xem trạng thái ở UC-30.
 
 ## 8. Câu hỏi mở
 
