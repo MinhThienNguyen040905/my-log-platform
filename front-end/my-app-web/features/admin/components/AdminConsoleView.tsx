@@ -26,7 +26,7 @@ type TabId = 'users' | 'jobs' | 'feedback' | 'knowledge';
 
 /** Each tab shows when the user holds one of `anyOf` (spec 14-admin §3); actions inside check finer permissions. */
 const TABS: { id: TabId; label: string; icon: ComponentType<{ className?: string }>; anyOf: string[]; hint: string }[] = [
-  { id: 'users', label: 'Quản Lý Người Dùng', icon: Users, anyOf: ['users:read-metadata'], hint: 'Quyền hạn: users:read-metadata, users:suspend' },
+  { id: 'users', label: 'Quản Lý Người Dùng', icon: Users, anyOf: ['users:read-metadata'], hint: 'Quyền hạn: users:read-metadata, users:suspend, users:manage-plan' },
   { id: 'jobs', label: 'Hàng Đợi AI Jobs', icon: Cpu, anyOf: ['jobs:read'], hint: 'Quyền hạn: jobs:read, jobs:retry' },
   { id: 'feedback', label: 'Góp Ý Người Dùng', icon: MessageSquare, anyOf: ['feedback:read'], hint: 'Quyền hạn: feedback:read, feedback:manage' },
   { id: 'knowledge', label: 'Kho Kiến Thức', icon: BookOpen, anyOf: ['knowledge:write', 'knowledge:review'], hint: 'Quyền hạn: knowledge:write, knowledge:review' },
@@ -176,6 +176,7 @@ export function AdminConsoleView() {
                 loading={usersQuery.isPending}
                 onRefresh={loadUsers}
                 canSuspend={has('users:suspend')}
+                canManagePlan={has('users:manage-plan')}
               />
             )}
           </div>

@@ -8,7 +8,11 @@ export type Profile = { userId: string; displayName: string | null; penName: str
   canChangePassword?: boolean;
   email?: string | null;
   /** Signed authenticated Cloudinary URL; legacy JPEG data URLs remain readable. */
-  avatarUrl?: string | null };
+  avatarUrl?: string | null;
+  /** Gói đang hiệu lực (spec UC-30); backend cũ không trả thì coi là FREE. Hiện chỉ là nhãn. */
+  plan?: 'FREE' | 'PRO';
+  /** Chỉ có khi đang Pro có thời hạn. */
+  planExpiresAt?: string | null };
 export type Consent = { type: string; documentVersion: string; granted: boolean; decidedAt: string };
 
 export async function getProfile(): Promise<Profile> {

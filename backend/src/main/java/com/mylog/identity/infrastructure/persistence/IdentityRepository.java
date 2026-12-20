@@ -13,6 +13,7 @@ import com.mylog.identity.infrastructure.persistence.entity.User;
 import com.mylog.identity.infrastructure.persistence.entity.UserRole;
 import com.mylog.identity.infrastructure.persistence.entity.UserOAuthIdentity;
 
+import com.mylog.identity.application.AccountPlan;
 import com.mylog.identity.application.IdentityStore;
 import com.mylog.platform.crypto.SensitiveDataCipher;
 import com.mylog.platform.id.IdGenerator;
@@ -439,6 +440,16 @@ class IdentityRepository implements IdentityStore {
     public boolean hasPassword(UUID userId) {
         User user = entityManager.find(User.class, userId);
         return user != null && user.passwordHash != null && !user.passwordHash.isBlank();
+    }
+
+    @Override
+    public AccountPlan plan(UUID userId) {
+        // Query, not find(): a User already in the persistence context may predate a plan change.
+        List<Object[]> rows = entityManager.createQuery(
+                        "select u.planTier, u.planExpiresAt from User u where u.id = :id", Object[].class)
+                .setParameter("id", userId).getResultList();
+        if (rows.isEmpty() || rows.getFirst()[0] == null) return AccountPlan.FREE_PLAN;
+        return new AccountPlan((String) rows.getFirst()[0], (Instant) rows.getFirst()[1]);
     }
 
     @Override public void audit(UUID actor, String action, UUID target, Instant now) {

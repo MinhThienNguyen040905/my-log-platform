@@ -4,6 +4,7 @@ import com.mylog.identity.infrastructure.persistence.entity.AuditLog;
 import com.mylog.identity.infrastructure.persistence.entity.AuthSession;
 import com.mylog.identity.infrastructure.persistence.entity.User;
 
+import com.mylog.identity.application.AccountPlan;
 import com.mylog.identity.application.AdminAccountStore;
 import com.mylog.platform.id.IdGenerator;
 import jakarta.persistence.EntityManager;
@@ -36,6 +37,19 @@ class JpaAdminAccountStore implements AdminAccountStore {
                 .setParameter("expected",expected).executeUpdate();
         em.clear(); return count==1;
     }
+    public boolean changePlan(UUID id, AccountPlan plan, Instant now) {
+        // Native: plan columns are read-only on the User mapping so stale entities never write them back.
+        @SuppressWarnings("unchecked")
+        org.hibernate.query.NativeQuery<Object> update=em.createNativeQuery(
+                        "update users set plan_tier=:tier,plan_expires_at=:expires,updated_at=:now,"
+                        + "row_version=row_version+1 where id=:id and deleted_at is null "
+                        + "and status not in ('DELETION_PENDING','DELETED')")
+                .unwrap(org.hibernate.query.NativeQuery.class);
+        // Typed so a null expiry binds as timestamptz, not an untyped null.
+        int count=update.setParameter("tier",plan.tier()).setParameter("expires",plan.expiresAt(),Instant.class)
+                .setParameter("now",now,Instant.class).setParameter("id",id).executeUpdate();
+        em.clear(); return count==1;
+    }
     public void revokeSessions(UUID id, Instant now) {
         em.createQuery("update AuthSession s set s.revokedAt=:now,s.revokeReason='ADMIN_SUSPEND' "
                         + "where s.userId=:user and s.revokedAt is null")
@@ -47,6 +61,7 @@ class JpaAdminAccountStore implements AdminAccountStore {
         log.occurredAt=now; em.persist(log);
     }
     private Metadata metadata(User user) {
-        return new Metadata(user.id,user.status,user.createdAt,user.lastLoginAt,user.rowVersion);
+        AccountPlan plan=user.planTier==null ? AccountPlan.FREE_PLAN : new AccountPlan(user.planTier,user.planExpiresAt);
+        return new Metadata(user.id,user.status,user.createdAt,user.lastLoginAt,user.rowVersion,plan);
     }
 }

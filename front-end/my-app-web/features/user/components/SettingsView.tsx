@@ -9,6 +9,7 @@ import { useSettings } from '../hooks/useSettings';
 import { ConsentsPanel, SessionsPanel } from './AccountAccessPanel';
 import { ChangePasswordForm } from './ChangePasswordForm';
 import { ProfileAvatarCard } from './ProfileAvatarCard';
+import { AccountPlanCard } from './AccountPlanCard';
 import { StartOverCard } from './StartOverCard';
 import { AccountDataExport } from '@/features/export';
 import { UserFeedbackCard } from '@/features/feedback';
@@ -137,6 +138,7 @@ function ProfileTab({ settings, mascotPicker }: { settings: ReturnType<typeof us
 
   return <>
     <ProfileAvatarCard />
+    <AccountPlanCard plan={userProfile.plan} expiresAt={userProfile.planExpiresAt} />
     <section className={`${card} flex flex-col gap-5`}>
       {mascotPicker}
     </section>

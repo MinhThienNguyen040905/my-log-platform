@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,6 +17,10 @@ public class AdminAccountService {
     private final AdminAccountStore store;
     private final Clock clock;
     public AdminAccountService(AdminAccountStore store, Clock clock) { this.store=store; this.clock=clock; }
+    /** The plan in effect now for an account listed by this service. */
+    public String effectivePlan(AdminAccountStore.Metadata metadata) {
+        return metadata.plan().effectiveTier(clock.instant());
+    }
     @Transactional(readOnly = true)
     public List<AdminAccountStore.Metadata> list(UUID before, int limit) {
         if (limit<1 || limit>100) throw new InvalidRequestException();
@@ -41,6 +46,23 @@ public class AdminAccountService {
         if (!store.changeStatus(target,"SUSPENDED","ACTIVE",clock.instant()))
             throw new ConflictException("Tài khoản không ở trạng thái suspended.");
         store.audit(actor,"USER_RESTORED",target,reasonCode,clock.instant());
+        return get(target);
+    }
+    /** Grants or removes Pro by hand (UC-30). {@code expiresAt} null means Pro without an end date. */
+    @Transactional
+    public AdminAccountStore.Metadata changePlan(UUID actor, UUID target, String plan, Instant expiresAt, String reasonCode) {
+        reason(reasonCode);
+        Instant now=clock.instant();
+        boolean pro=AccountPlan.PRO.equals(plan);
+        if (!pro && !AccountPlan.FREE.equals(plan)) throw new InvalidRequestException("Gói phải là FREE hoặc PRO.");
+        if (!pro && expiresAt!=null) throw new InvalidRequestException("Gói FREE không có ngày hết hạn.");
+        if (pro && expiresAt!=null && !expiresAt.isAfter(now))
+            throw new InvalidRequestException("Ngày hết hạn phải ở tương lai.");
+        get(target);
+        if (actor.equals(target)) throw new ConflictException("Không thể tự đổi gói của mình.");
+        if (!store.changePlan(target,new AccountPlan(plan,pro ? expiresAt : null),now))
+            throw new ConflictException("Tài khoản đang bị xóa.");
+        store.audit(actor,pro ? "USER_PLAN_SET_PRO" : "USER_PLAN_SET_FREE",target,reasonCode,now);
         return get(target);
     }
     private static void reason(String code) {

@@ -61,6 +61,8 @@ public interface IdentityStore {
     default void clearRateLimit(byte[] subjectHash) {}
     default boolean sessionBelongsToUser(UUID sessionId, UUID userId) { return true; }
     default boolean hasPassword(UUID userId) { return true; }
+    /** The stored plan (UC-30); FREE when the user is unknown. */
+    default AccountPlan plan(UUID userId) { return AccountPlan.FREE_PLAN; }
     void audit(UUID actorId, String action, UUID targetId, Instant now);
     void purgeExpired(Instant now);
 

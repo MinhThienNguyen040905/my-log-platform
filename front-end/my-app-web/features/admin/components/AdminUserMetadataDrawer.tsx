@@ -6,14 +6,20 @@ import { X, Shield, Clock, Hash, CheckCircle2, Ban, RefreshCw } from 'lucide-rea
 import { AdminUserItem } from '../api/types';
 import { fetchAdminUserMetadata } from '../api/admin-api';
 import { WashiTape } from '@/components/ui/ScrapbookDecorations';
+import { AdminPlanBadge } from './AdminPlanBadge';
+import { AdminUserPlanForm } from './AdminUserPlanForm';
 
 interface AdminUserMetadataDrawerProps {
   user: AdminUserItem | null;
   isOpen: boolean;
   onClose: () => void;
+  /** Holds `users:manage-plan`; without it the plan is read-only. */
+  canManagePlan: boolean;
+  /** Called after the plan changed, so the list can refresh. */
+  onPlanChanged: () => void;
 }
 
-export function AdminUserMetadataDrawer({ user, isOpen, onClose }: AdminUserMetadataDrawerProps) {
+export function AdminUserMetadataDrawer({ user, isOpen, onClose, canManagePlan, onPlanChanged }: AdminUserMetadataDrawerProps) {
   const metadataQuery = useQuery({
     queryKey: ['admin', 'user-metadata', user?.id],
     queryFn: () => fetchAdminUserMetadata(user!.id),
@@ -89,6 +95,34 @@ export function AdminUserMetadataDrawer({ user, isOpen, onClose }: AdminUserMeta
               </span>
             )}
           </div>
+
+          {/* Account plan (UC-30) */}
+          <div className="bg-white p-4 rounded-2xl border-2 border-black shadow-neo-sm flex flex-col gap-2 text-xs" data-testid="admin-user-plan">
+            <div className="flex items-center justify-between">
+              <span className="font-space font-extrabold uppercase text-gray-600">Gói đang hiệu lực</span>
+              <AdminPlanBadge user={activeUser} />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="font-space text-gray-600">Gói đã lưu:</span>
+              <span className="font-mono font-bold text-black">{activeUser.plan}</span>
+            </div>
+            {activeUser.plan === 'PRO' && (
+              <div className="flex items-center justify-between">
+                <span className="font-space text-gray-600">Hết hạn:</span>
+                <span className="font-mono font-bold text-black">
+                  {activeUser.planExpiresAt ? new Date(activeUser.planExpiresAt).toLocaleString('vi-VN') : 'Không thời hạn'}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {canManagePlan && (
+            <AdminUserPlanForm
+              key={`${activeUser.id}-${activeUser.version}`}
+              user={activeUser}
+              onChanged={() => { void metadataQuery.refetch(); onPlanChanged(); }}
+            />
+          )}
 
           {/* Technical Metadata Rows */}
           <div className="bg-white p-5 rounded-2xl border-2 border-black shadow-neo-sm flex flex-col gap-4">

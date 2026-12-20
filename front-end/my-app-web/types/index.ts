@@ -40,7 +40,10 @@ export interface UserProfile {
   name: string;
   penName: string;
   email: string;
-  plan: string;
+  /** Plan in force (UC-30); a label only for now. */
+  plan: 'FREE' | 'PRO';
+  /** Set only while Pro has an end date. */
+  planExpiresAt?: string | null;
   timezone: string;
   avatarUrl: string;
   /** Insight-page mascot id or "off". */

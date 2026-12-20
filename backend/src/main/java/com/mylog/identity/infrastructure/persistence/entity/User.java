@@ -28,4 +28,10 @@ public class User {
     @Column(name = "updated_at", nullable = false) public Instant updatedAt;
     @Column(name = "deleted_at") public Instant deletedAt;
     @Column(name = "row_version", nullable = false) public long rowVersion;
+    /**
+     * FREE or PRO (V27). Read-only here: new rows take the database default, and only the admin plan change
+     * writes it (native update), so saving a User loaded earlier never writes back a stale plan.
+     */
+    @Column(name = "plan_tier", nullable = false, insertable = false, updatable = false) public String planTier;
+    @Column(name = "plan_expires_at", insertable = false, updatable = false) public Instant planExpiresAt;
 }

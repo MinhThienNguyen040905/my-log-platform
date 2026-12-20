@@ -354,6 +354,12 @@ public class IdentityService {
         return store.hasPassword(userId);
     }
 
+    /** The plan the user has now, as shown to them: expired Pro reads as FREE (UC-30). */
+    @Transactional(readOnly = true)
+    public AccountPlan plan(UUID userId) {
+        return store.plan(userId).effective(clock.instant());
+    }
+
     @Transactional
     public void changePassword(UUID userId, UUID currentSessionId, ChangePasswordRequest request, String remoteAddress) {
         Instant now = clock.instant();

@@ -8,6 +8,7 @@ import { downloadExport, forgetExport, getExport, lastExportId, rememberExport, 
 import { getConsents, revokeConsent, type Consent } from '@/features/user/api';
 import { ChangePasswordCard } from '@/features/user/change-password-card';
 import { StartOverCard } from '@/features/user/start-over-card';
+import { AccountPlanCard } from '@/features/user/account-plan-card';
 import { FeedbackCard } from '@/features/feedback/feedback-card';
 import { Spacing } from '@/constants/theme';
 
@@ -46,6 +47,7 @@ export default function SettingsScreen() {
   return <Screen><View style={styles.stack}>
     <ScreenHeader back fallback="/profile" eyebrow="TÀI KHOẢN" title="Tài khoản và dữ liệu." />
     {error ? <StatusView title="Không thể tải cài đặt" message={error} onRetry={() => void load()} /> : null}
+    <AccountPlanCard plan={session.profile?.plan} expiresAt={session.profile?.planExpiresAt} />
     <ChangePasswordCard canChangePassword={session.profile?.canChangePassword !== false} email={session.profile?.email}
       onChanged={() => void load()} />
     <PaperCard style={styles.stack}><AppText variant="heading">Quyền đồng ý</AppText>

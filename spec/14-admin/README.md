@@ -18,6 +18,7 @@ Quản lý tài khoản, vận hành, tác vụ lỗi, nguồn hỗ trợ và qu
 - **Mục tiêu:** cho đội vận hành xử lý tài khoản và sự cố hệ thống mà **không** đọc được dữ liệu nhạy cảm của người dùng.
 - **Trong phạm vi:**
   - Xem metadata tối thiểu của tài khoản; đình chỉ và khôi phục (UC-24).
+  - Cấp hoặc hạ gói tài khoản Free/Pro bằng tay (UC-30).
   - Số liệu tổng hợp có ngưỡng nhóm; xem và chạy lại job AI lỗi (UC-25).
   - Duyệt nguồn hỗ trợ và policy safety (UC-28, **chưa có API**).
   - Ghi audit cho mọi thao tác quản trị.
@@ -32,14 +33,15 @@ Quản lý tài khoản, vận hành, tác vụ lỗi, nguồn hỗ trợ và qu
 - [UC-24 — Quản lý trạng thái tài khoản người dùng](UC-24-user-account-status.md)
 - [UC-25 — Theo dõi vận hành và xử lý tác vụ lỗi](UC-25-operations-failed-jobs.md)
 - [UC-28 — Duyệt nguồn hỗ trợ và quy tắc phản hồi an toàn](UC-28-safety-resources-rules.md)
+- [UC-30 — Quản lý gói tài khoản (Free/Pro)](UC-30-account-plan.md)
 
 ## 3. Business rule và phân quyền
 
 Mỗi endpoint quản trị kiểm **quyền** cụ thể (`@PreAuthorize("hasAuthority(...)")`), không kiểm vai trò. Quyền lấy từ `user_roles` → `role_permissions` mỗi lần xác thực.
 
-| Vai trò (`V12`, `V14`) | Quyền |
+| Vai trò (`V12`, `V14`, `V27`) | Quyền |
 |---|---|
-| `SYSTEM_ADMIN` | `users:read-metadata`, `users:suspend`, `jobs:read`, `jobs:retry`, `admin:dashboard`, `feedback:read`, `feedback:manage` |
+| `SYSTEM_ADMIN` | `users:read-metadata`, `users:suspend`, `users:manage-plan`, `jobs:read`, `jobs:retry`, `admin:dashboard`, `feedback:read`, `feedback:manage` |
 | `SUPPORT_AGENT` | `users:read-metadata`, `feedback:read`, `feedback:manage` |
 | `SAFETY_ADMIN` | `safety:manage` (chưa có API dùng) |
 | `CONTENT_EDITOR` | `knowledge:write` |
@@ -58,7 +60,7 @@ Trang `/admin` không phải "có hoặc không": mỗi phần chỉ hiện khi 
 | Phần trên `/admin` | Hiện khi có | Thao tác cần thêm quyền |
 |---|---|---|
 | Số liệu tổng hợp | `admin:dashboard` | — |
-| Tab người dùng | `users:read-metadata` | Nút đình chỉ/khôi phục: `users:suspend` |
+| Tab người dùng | `users:read-metadata` | Nút đình chỉ/khôi phục: `users:suspend`; form đổi gói: `users:manage-plan` |
 | Tab job AI | `jobs:read` | Nút thử lại: `jobs:retry` |
 | Tab góp ý | `feedback:read` | Form cập nhật trạng thái/người phụ trách: `feedback:manage` |
 | Tab kho kiến thức | `knowledge:write` hoặc `knowledge:review` | Tạo/sửa/gửi duyệt: `knowledge:write`; duyệt/từ chối/lưu trữ: `knowledge:review` |
@@ -77,11 +79,12 @@ Trang `/admin` không phải "có hoặc không": mỗi phần chỉ hiện khi 
 | GET | `/api/v1/admin/users/{userId}/metadata` | `users:read-metadata` | — | `AdminUser` | 401, 403, 404 |
 | POST | `/api/v1/admin/users/{userId}:suspend` | `users:suspend` | `{reasonCode}` | `AdminUser` | 400, 401, 403, 409 |
 | POST | `/api/v1/admin/users/{userId}:restore` | `users:suspend` | `{reasonCode}` | `AdminUser` | 400, 401, 403, 409 |
+| PUT | `/api/v1/admin/users/{userId}/plan` | `users:manage-plan` | `{plan, expiresAt?, reasonCode}` | `AdminUser` | 400, 401, 403, 404, 409 |
 | GET | `/api/v1/admin/dashboard` | `admin:dashboard` | — | `{suppressed, activeUsers, journalEntries, dailyCheckins, minimumCohortSize}` | 401, 403 |
 | GET | `/api/v1/admin/ai-jobs` | `jobs:read` | `cursor?`, `limit` 1–100 (mặc định 20) | `{items: AdminJob[], nextCursor}` | 400, 401, 403 |
 | POST | `/api/v1/admin/ai-jobs/{jobId}:retry` | `jobs:retry` | — | `202` | 401, 403, 409 |
 
-- `AdminUser = {id, status, createdAt, lastLoginAt, version}`.
+- `AdminUser = {id, status, createdAt, lastLoginAt, version, plan, planExpiresAt, effectivePlan}` (trường gói xem [UC-30](UC-30-account-plan.md)).
 - `AdminJob = {id, userId, type, status, attempt, errorCode, createdAt, availableAt}`.
 - `reasonCode` khớp `[A-Z0-9_]{3,60}`.
 - Endpoint quản trị khác: `/api/v1/admin/feedback` ([13-feedback](../13-feedback/README.md)), `/api/v1/admin/knowledge-items` ([11-knowledge](../11-knowledge.md)).
@@ -90,7 +93,8 @@ Trang `/admin` không phải "có hoặc không": mỗi phần chỉ hiện khi 
 
 - `roles`, `permissions`, `role_permissions`, `user_roles` (`V2`; seed quản trị ở `V12`, quyền góp ý ở `V14`). `user_roles.expires_at` cho phép vai trò có thời hạn.
 - `audit_logs` (`V2`): `actor_user_id` (`ON DELETE SET NULL`), `actor_type`, `action`, `target_type`, `target_id`, `reason_code`, `safe_metadata`, `trace_id`, `occurred_at`. Index theo người thực hiện và theo đối tượng.
-- Action quản trị đang ghi: `USER_SUSPENDED`, `USER_RESTORED` (`actor_type = ADMIN`), `AI_JOB_RETRIED` (`ADMIN`), `FEEDBACK_READ`, `FEEDBACK_UPDATED` (`USER`).
+- `users.plan_tier`, `users.plan_expires_at` (`V27`): gói tài khoản (UC-30).
+- Action quản trị đang ghi: `USER_SUSPENDED`, `USER_RESTORED`, `USER_PLAN_SET_PRO`, `USER_PLAN_SET_FREE` (`actor_type = ADMIN`), `AI_JOB_RETRIED` (`ADMIN`), `FEEDBACK_READ`, `FEEDBACK_UPDATED` (`USER`).
 - Bảng được thao tác: `users.status`, `auth_sessions` (thu hồi khi đình chỉ), `ai_jobs`, `journal_entries` (trạng thái phân tích khi chạy lại job), `safety_resources` và `safety_policy_versions` (`V7`, UC-28).
 
 ## 6. Safety, quyền riêng tư và consent
@@ -105,7 +109,7 @@ Trang `/admin` không phải "có hoặc không": mỗi phần chỉ hiện khi 
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đang làm | UC-24 đã kiểm chứng; UC-25 xong nhưng job chưa có test riêng; UC-28 chưa có API; `adminPermissions` trong `GET /me` đã kiểm chứng (`IdentityFlowIntegrationTest`) |
+| Backend | đang làm | UC-24 đã kiểm chứng; UC-25 xong nhưng job chưa có test riêng; UC-28 chưa có API; UC-30 đã kiểm chứng backend; `adminPermissions` trong `GET /me` đã kiểm chứng (`IdentityFlowIntegrationTest`) |
 | Web | đang làm | Hiển thị `/admin` theo quyền và trạng thái job theo backend: đã kiểm chứng (Playwright `selfcare-and-missing-features.spec.ts`, API mock). UC-28 chưa có |
 | Mobile | không áp dụng | Chỉ dành cho quản trị trên web |
 

@@ -13,6 +13,7 @@ import {
 import { AdminUserItem } from '../api/types';
 import { AdminUserActionModal } from './AdminUserActionModal';
 import { AdminUserMetadataDrawer } from './AdminUserMetadataDrawer';
+import { AdminPlanBadge } from './AdminPlanBadge';
 import { suspendAdminUser, restoreAdminUser } from '../api/admin-api';
 import { useToast } from '@/providers/ToastProvider';
 
@@ -22,9 +23,11 @@ interface AdminUserTableProps {
   onRefresh: () => void;
   /** Holds `users:suspend`; without it the table is read-only. */
   canSuspend: boolean;
+  /** Holds `users:manage-plan`; shows the plan form in the detail drawer. */
+  canManagePlan: boolean;
 }
 
-export function AdminUserTable({ users, loading, onRefresh, canSuspend }: AdminUserTableProps) {
+export function AdminUserTable({ users, loading, onRefresh, canSuspend, canManagePlan }: AdminUserTableProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedUser, setSelectedUser] = useState<AdminUserItem | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -83,7 +86,8 @@ export function AdminUserTable({ users, loading, onRefresh, canSuspend }: AdminU
 
   const filteredUsers = users.filter(user =>
     user.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.status.toLowerCase().includes(searchTerm.toLowerCase())
+    user.status.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (user.effectivePlan ?? '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -97,7 +101,7 @@ export function AdminUserTable({ users, loading, onRefresh, canSuspend }: AdminU
               type="text"
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              placeholder="Tìm kiếm theo UUID người dùng hoặc trạng thái..."
+              placeholder="Tìm theo UUID, trạng thái hoặc gói..."
               className="w-full bg-paper-warm/40 border border-black rounded-xl pl-9 pr-3 py-1.5 font-space text-xs focus:outline-none focus:border-black focus:bg-white transition-all placeholder:text-gray-400 font-bold"
             />
           </div>
@@ -125,6 +129,7 @@ export function AdminUserTable({ users, loading, onRefresh, canSuspend }: AdminU
               <tr className="bg-paper-warm border-b-2 border-black text-[11px] font-space font-extrabold uppercase text-gray-700">
                 <th className="py-3 px-4">Người Dùng (UUID v7)</th>
                 <th className="py-3 px-4">Trạng Thái</th>
+                <th className="py-3 px-4">Gói</th>
                 <th className="py-3 px-4">Ngày Tạo</th>
                 <th className="py-3 px-4">Đăng Nhập Cuối</th>
                 <th className="py-3 px-4 text-center">Version</th>
@@ -134,13 +139,13 @@ export function AdminUserTable({ users, loading, onRefresh, canSuspend }: AdminU
             <tbody className="divide-y divide-black/15 text-xs font-space font-medium">
               {loading && users.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-gray-500 font-space font-bold">
+                  <td colSpan={7} className="py-8 text-center text-gray-500 font-space font-bold">
                     Đang tải danh sách người dùng...
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-gray-500 font-space font-bold">
+                  <td colSpan={7} className="py-8 text-center text-gray-500 font-space font-bold">
                     Không tìm thấy người dùng nào phù hợp.
                   </td>
                 </tr>
@@ -186,6 +191,11 @@ export function AdminUserTable({ users, loading, onRefresh, canSuspend }: AdminU
                             SUSPENDED
                           </span>
                         )}
+                      </td>
+
+                      {/* Plan (UC-30) */}
+                      <td className="py-3.5 px-4">
+                        <AdminPlanBadge user={user} />
                       </td>
 
                       {/* Created At */}
@@ -266,6 +276,8 @@ export function AdminUserTable({ users, loading, onRefresh, canSuspend }: AdminU
       <AdminUserMetadataDrawer
         user={selectedUser}
         isOpen={isDrawerOpen}
+        canManagePlan={canManagePlan}
+        onPlanChanged={onRefresh}
         onClose={() => {
           setIsDrawerOpen(false);
           setSelectedUser(null);
