@@ -69,6 +69,7 @@ class ProfileAvatarHttpTest {
     @BeforeEach void setup() {
         reset(profiles, identity);
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        when(identity.plan(any())).thenReturn(com.mylog.identity.application.AccountPlan.FREE_PLAN);
         when(profiles.updateAvatar(eq(owner), any(), any(), eq(3L))).thenReturn(view(owner, 4, "data:image/jpeg;base64,synthetic"));
     }
 
