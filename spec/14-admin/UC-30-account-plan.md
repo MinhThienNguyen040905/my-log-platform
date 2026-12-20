@@ -2,7 +2,7 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 >
-> **Trạng thái spec:** viết theo quyết định của người phụ trách ngày 2026-12-20, **chờ xác nhận**.
+> **Trạng thái spec:** viết theo quyết định của người phụ trách ngày 2026-12-20, **Đã xác nhận**.
 
 - **Feature:** [Quản trị](README.md); phần người dùng tự xem gói nằm trong `GET /me` ([02-profile-consent](../02-profile-consent/README.md)).
 - **Catalog:** chưa có trong [`USE_CASE_CATALOG.md`](../../backend/docs/USE_CASE_CATALOG.md).
