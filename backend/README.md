@@ -426,3 +426,20 @@ staging, restore drill và các phê duyệt privacy/safety.
 - JWT/resource server dependency đã có, nhưng decoder và auth endpoints sẽ được cấu hình trong phase Identity.
 
 Đây là fail-closed baseline: endpoint nghiệp vụ mới phải khai báo authorization rõ ràng trước khi có thể truy cập.
+
+### Journey: Gemini đọc, GPT gom — tích hợp 2026-12-17
+
+B1 có adapter Gemini native `generateContent`, dùng prompt/schema backend `{topics, valence, signals}`: tối đa 4 topic, 5 tín hiệu tp-v1. B2 dùng bge-m3 qua Ollama tìm ứng viên, GPT chọn/gộp nhóm và xác nhận FADED. Cảm xúc đọc theo từng topic, không lấy cache lab.
+
+Cấu hình `MYLOG_PATTERNS_READER_*` và `MYLOG_PATTERNS_GROUPING_*` độc lập, xem các dòng comment trong `.env.example`. Reader chọn `gemini`, grouping chọn `openai`; mỗi nhánh có endpoint, model, key, timeout và giá riêng. Cấu hình cũ `MYLOG_PATTERNS_EXTRACTOR` / `MYLOG_PATTERNS_AI_*` tiếp tục dùng cho OpenAI. Gemini không dùng key GPT. Provider thật chỉ dành cho synthetic local, job mặc định tắt. Chưa bật Gemini tự động vì pilot còn một mẫu tp-v1 không đạt (spec 15 mục 12.4).
+
+429/503 dừng batch đọc và đặt cooldown theo `Retry-After` (60 giây–24 giờ), không tự chuyển sang GPT có phí. Worker retry hữu hạn theo backoff hiện có. Các lời gọi đọc/gom/embedding trong job dùng ngân sách chung 12 phút dưới lease 15 phút; GPT có timeout tối đa 120 giây. Đây là ngân sách lời gọi provider, không phải hard timeout của toàn bộ DB/job. Usage đã trả vẫn ghi khi output sai; không có usage không đồng nghĩa không bị tính phí.
+
+Không tự đọc lại toàn bộ dữ liệu khi đổi provider: bài đã xử lý giữ nguyên, khóa chọn bài vẫn `tp-v1.jr1`; kết quả đọc Gemini ghi version `jr-read-gemini-v1`.
+
+Test mặc định dùng HTTP fixture và PostgreSQL/Redis Testcontainers, không gọi cloud. Hai test live chỉ chạy khi chủ động bật biến môi trường trong process test:
+
+- `MYLOG_GEMINI_LIVE_VERIFY=true`: chạy riêng `GeminiReadingLiveTest`, cấu hình key reader, 20 mẫu synthetic cố định.
+- `MYLOG_JOURNEY_LIVE_VERIFY=true`: chạy riêng `GeminiJourneyLiveIntegrationTest`, cấu hình reader và endpoint/model/key grouping. Đặt `MYLOG_JOURNEY_LIVE_EMBEDDING=ollama`, `MYLOG_JOURNEY_EMBEDDING_ENDPOINT=http://127.0.0.1:11434` để dùng bge-m3 thật. DB vẫn là Testcontainers riêng, không dùng DB trong `.env`.
+
+Lệnh Maven: `./mvnw -Dtest=<tên test> -Dspring.config.import=optional:file:./scratch/absent-test.properties test`. Truyền key qua môi trường, không đưa key vào lệnh/log. Không bật biến live trong CI/test mặc định.

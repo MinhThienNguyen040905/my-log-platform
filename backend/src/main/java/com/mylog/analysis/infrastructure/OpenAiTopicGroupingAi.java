@@ -1,6 +1,7 @@
 package com.mylog.analysis.infrastructure;
 
 import com.mylog.analysis.application.FadedCheckPrompt;
+import com.mylog.analysis.application.JourneyCallBudget;
 import com.mylog.analysis.application.TopicGroupingAi;
 import com.mylog.analysis.application.TopicGroupingService;
 import tools.jackson.databind.JsonNode;
@@ -107,7 +108,10 @@ final class OpenAiTopicGroupingAi implements TopicGroupingAi {
 
     private <T> Result<T> call(String prompt, String instructions, String schemaName, Map<String, Object> schema,
                                String version, Function<JsonNode, List<T>> parse) {
+        int input = 0, output = 0;
         try {
+            Duration allowed = JourneyCallBudget.remaining(timeout);
+            if (allowed.isZero()) return Result.failed(PROVIDER, model, version);
             Map<String, Object> body = Map.of(
                     "model", model,
                     "store", false,
@@ -115,27 +119,34 @@ final class OpenAiTopicGroupingAi implements TopicGroupingAi {
                             Map.of("role", "user", "content", prompt)),
                     "response_format", Map.of("type", "json_schema", "json_schema",
                             Map.of("name", schemaName, "strict", true, "schema", schema)));
-            var response = transport.postJson(endpoint, apiKey, timeout, mapper.writeValueAsString(body));
-            if (response.statusCode() != 200 || response.body() == null || response.body().length() > 262144)
+            var response = transport.postJson(endpoint, apiKey, allowed, mapper.writeValueAsString(body));
+            if (response.body() == null || response.body().length() > 262144)
                 return Result.failed(PROVIDER, model, version);
             JsonNode envelope = mapper.readTree(response.body());
+            input = Math.max(0, envelope.path("usage").path("prompt_tokens").asInt(0));
+            output = Math.max(0, envelope.path("usage").path("completion_tokens").asInt(0));
+            if (response.statusCode() != 200) return failed(version, input, output);
             JsonNode choice = envelope.path("choices").path(0);
             JsonNode message = choice.path("message");
             if (!"stop".equals(choice.path("finish_reason").asText(null)) || message.hasNonNull("refusal")
-                    || !message.path("content").isTextual()) return Result.failed(PROVIDER, model, version);
+                    || !message.path("content").isTextual()) return failed(version, input, output);
             List<T> out = parse.apply(mapper.readTree(message.path("content").asText()));
-            if (out == null) return Result.failed(PROVIDER, model, version);
-            int input = Math.max(0, envelope.path("usage").path("prompt_tokens").asInt(0));
-            int output = Math.max(0, envelope.path("usage").path("completion_tokens").asInt(0));
-            BigDecimal cost = inputUsdPerMillion.multiply(BigDecimal.valueOf(input))
-                    .add(outputUsdPerMillion.multiply(BigDecimal.valueOf(output)))
-                    .divide(BigDecimal.valueOf(1_000_000), 6, RoundingMode.HALF_UP);
-            return new Result<>(true, out, PROVIDER, model, version, input, output, cost);
+            if (out == null) return failed(version, input, output);
+            return new Result<>(true, out, PROVIDER, model, version, input, output, cost(input, output));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return Result.failed(PROVIDER, model, version);
+            return failed(version, input, output);
         } catch (Exception e) {
-            return Result.failed(PROVIDER, model, version);
+            return failed(version, input, output);
         }
+    }
+
+    private <T> Result<T> failed(String version, int input, int output) {
+        return new Result<>(false, List.of(), PROVIDER, model, version, input, output, cost(input, output));
+    }
+
+    private BigDecimal cost(int input, int output) {
+        return inputUsdPerMillion.multiply(BigDecimal.valueOf(input)).add(outputUsdPerMillion.multiply(BigDecimal.valueOf(output)))
+                .divide(BigDecimal.valueOf(1_000_000), 6, RoundingMode.HALF_UP);
     }
 }

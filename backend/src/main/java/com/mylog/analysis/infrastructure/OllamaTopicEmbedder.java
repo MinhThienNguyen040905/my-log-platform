@@ -1,6 +1,7 @@
 package com.mylog.analysis.infrastructure;
 
 import com.mylog.analysis.application.TopicEmbedder;
+import com.mylog.analysis.application.JourneyCallBudget;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -59,8 +60,10 @@ final class OllamaTopicEmbedder implements TopicEmbedder {
         try {
             List<float[]> out = new ArrayList<>(texts.size());
             for (int start = 0; start < texts.size(); start += BATCH) {
+                Duration allowed = JourneyCallBudget.remaining(timeout);
+                if (allowed.isZero()) return null;
                 List<String> chunk = texts.subList(start, Math.min(texts.size(), start + BATCH));
-                var response = transport.postJson(endpoint, timeout,
+                var response = transport.postJson(endpoint, allowed,
                         mapper.writeValueAsString(Map.of("model", model, "input", chunk)));
                 if (response.statusCode() != 200 || response.body() == null) return null;
                 JsonNode vectors = mapper.readTree(response.body()).path("embeddings");

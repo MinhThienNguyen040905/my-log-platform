@@ -21,6 +21,12 @@ mylog:
     api-key: ""
     provider-data-approved: false
     output-safety-approved: false
+  patterns:
+    extractor: none
+    reader:
+      provider: ${mylog.patterns.extractor:none}
+    grouping:
+      provider: ${mylog.patterns.extractor:none}
   writing-suggestions:
     enabled: false
   companion:
