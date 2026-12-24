@@ -1,8 +1,9 @@
 # pattern-lab
 
 Công cụ thử nghiệm và chấm điểm (eval + trace) cho tính năng **"Điều mình nhận ra về bạn"**: phát hiện pattern trong nhật ký
-(chuyện nổi lên gần đây, điều người viết hay quý/coi trọng). Đây là **phòng thí nghiệm**, không phải code chạy thật. Tính năng chưa
-có spec và chưa được triển khai ở backend.
+(chuyện nổi lên gần đây, điều người viết hay quý/coi trọng). Đây là **phòng thí nghiệm**, tách khỏi code ứng dụng. Backend đã có
+luồng journey; nguồn sự thật là [spec 15](../spec/15-reflection-journey.md). Lab cũ còn các loại pattern ngoài MVP,
+schema `notes` và cache cảm xúc cấp bài; không coi điểm lab là chất lượng contract B1/tp-v1 trong backend.
 
 Chỉ dùng **dữ liệu synthetic**: nhật ký do LLM viết theo kịch bản trong `cases/`. Không đưa dữ liệu người dùng thật vào đây.
 
@@ -11,14 +12,17 @@ Chỉ dùng **dữ liệu synthetic**: nhật ký do LLM viết theo kịch bả
 ```bash
 cd pattern-lab
 pip install -r requirements.txt
-PYTHONIOENCODING=utf-8 python -m lab.run                    # 10 nhân vật × 3 cách gom nhóm
+PYTHONIOENCODING=utf-8 python -m lab.run                    # bộ nhân vật hiện có, các cách gom đã cấu hình
 PYTHONIOENCODING=utf-8 python -m lab.run --cases minh an    # vài nhân vật
 PYTHONIOENCODING=utf-8 python -m lab.run --methods combined --no-phrase
+python -m lab.run --cases minh --methods hybrid --no-phrase --output runs/current
 ```
 
 Cấu hình lấy từ `backend/.env` (`MYLOG_AI_*` cho chat, `MYLOG_RAG_EMBEDDING_*` cho embedding). Không in key.
-Mọi lượt gọi được cache trong `data/` (gitignore), nên chạy lại chỉ tốn tiền cho phần prompt/ngưỡng vừa đổi.
-Kết quả ghi vào `runs/<thời điểm>/`: `report.md` (bảng so sánh), `traces/<cách>/<nhân vật>.md` (từng bước), `results.json`.
+Kết quả thành công được cache trong `data/` (gitignore); cache không bảo đảm mọi lượt lỗi/thử lại đều miễn phí.
+`lab.run` mặc định in báo cáo ra console, không tạo thư mục theo thời điểm. Chỉ khi truyền `--output` mới xuất
+`report.md`, `traces/<cách>/<nhân vật>.md`, `results.json` vào vị trí đã chọn. Dùng lại `runs/current` cho lượt thường;
+chỉ giữ thêm một mốc lịch sử khi cần làm bằng chứng.
 
 ## Pipeline
 
@@ -77,6 +81,59 @@ Thêm nhân vật mới: tạo file YAML mới, rồi chạy lại. Prompt gom n
 
 ## Giới hạn
 
-- Dữ liệu nhỏ (10 nhân vật, 90 ngày), do LLM viết nên "sạch" hơn nhật ký thật. Ngưỡng đã chỉnh sau khi xem dữ liệu prototype.
-- Kết quả LLM không cố định; cache giữ kết quả lần đầu. Muốn đo độ dao động thì xóa cache và chạy nhiều lần.
+- Bộ mở có 17 nhân vật, 90 ngày; phạm vi đã chạy tùy từng phép thử. Dữ liệu do LLM viết nên có thể "sạch" hơn nhật ký thật.
+  Ngưỡng prototype đã chỉnh sau khi xem dữ liệu; không coi đây là holdout độc lập.
+- Kết quả LLM không cố định; cache giữ kết quả lần đầu. Đo dao động bằng harness stability hoặc một namespace kiểm chứng riêng;
+  không xóa cache lịch sử/checkpoint để buộc gọi lại.
 - Chưa được duyệt để xử lý dữ liệu người dùng thật (cần consent riêng và duyệt provider).
+
+## Công cụ chung: xem kết quả, so model và kiểm harness
+
+Chạy từ `pattern-lab/`. Không tạo script mới theo nhân vật hoặc lần chạy.
+
+**Xem dữ liệu đã lưu — không gọi model, không tạo file:**
+
+```bash
+python -B -X utf8 -m lab.inspect --run backend/scratch/gemini-gpt-17 --cases minh linh --view eval
+python -B -X utf8 -m lab.inspect --run backend/scratch/gemini-gpt-17 --cases minh --view usage
+python -B -X utf8 -m lab.inspect --run artifacts/thinking-patterns/grouping-harness-ablation --view trace --note "minh-047#1"
+python -B -X utf8 -m lab.harness validate
+```
+
+`--view` nhận `eval`, `trace`, `usage`, `status`, `fixture`. `--note` nhận ID ghi chú, bài hoặc truy vấn.
+Kết quả A–D và lượt chọn ID nằm chung trong `decisions.json`, giữ tên file cũ làm khóa, đủ 120 + 30 quyết định.
+
+**So nhiều nhân vật bằng cùng công cụ**, ví dụ Gemini đọc + GPT gom:
+
+```bash
+python -B -X utf8 -m lab.compare --cases minh linh --reader gemini:gemini-3.5-flash-lite --grouper gateway:gpt-6.1-terra --execute
+```
+
+Đổi reader/grouper thành `ollama:qwen3:4b` để so Qwen. Muốn dùng lại kết quả đọc cũ, truyền
+`--frozen-reader ../backend/scratch/pattern-model-comparison-17/local-{case}.json`.
+`--execute` cho phép gọi model/embedding; thiếu cờ thì không chạy. Công cụ chỉ đọc bộ bài và snapshot cảm xúc đã có,
+không tự sinh nhật ký/cảm xúc. Lỗi provider dừng lượt, không tự đổi sang model có phí.
+
+Cache mới ở `data/comparisons/<hash>/<nhân vật>/`: `cache.json`, `reader.json`, ledger `calls.jsonl`, kết quả nhóm và eval.
+Không tạo file cho từng request/bài hoặc báo cáo Markdown. Mặc định in eval/usage; chỉ dùng `--output` khi cần xuất một JSON.
+Hash gồm phiên bản công cụ, model, bài, snapshot cảm xúc và kết quả đọc nhập vào; không trộn cache lịch sử.
+Gateway dùng cấu hình grouping riêng, rồi `GATE_*`, rồi cấu hình patterns legacy; key Gemini độc lập.
+Giá phải cấu hình rõ: chưa biết hiển thị `null`, không tự coi Gemini là miễn phí. Chi phí cache là lịch sử, không phải tiền gọi mới.
+
+**Chẩn đoán giữ nguyên giao thức A–D, chọn ID, độ ổn định và replay:**
+
+```bash
+python -B -X utf8 -m lab.harness audit --execute
+python -B -X utf8 -m lab.harness replay --execute
+python -B -X utf8 -m lab.harness ablate --execute
+python -B -X utf8 -m lab.harness choose --execute
+python -B -X utf8 -m lab.harness stability --sample "minh-047#1" --profile legacy --execute
+```
+
+`audit`/`replay` chỉ dùng cache, từ chối thiếu embedding/response, không gọi model mới. `ablate`/`choose` có thể gọi Ollama;
+`stability` gọi mới Qwen và gateway để đo dao động, ghi vào `single-sample-stability/current`, giữ các mốc cũ.
+Các thao tác cập nhật kết quả tại vị trí ổn định nên cần `--execute`; chỉ muốn xem thì dùng `lab.inspect`.
+Các phép chẩn đoán khác nhau không tự cộng thành một chỉ số accuracy hay kết quả holdout.
+
+Các script chạy từng lần trong `backend/scratch/` đã được thay bằng công cụ trên. Kết quả lịch sử, fixture, hash và cache/usage
+vẫn giữ làm bằng chứng; công cụ mới chưa được chạy cloud để tuyên bố tái lập điểm lịch sử.

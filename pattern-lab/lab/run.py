@@ -162,6 +162,7 @@ def main():
     parser.add_argument("--cases", nargs="*")
     parser.add_argument("--methods", nargs="*", default=list(METHODS))
     parser.add_argument("--no-phrase", action="store_true")
+    parser.add_argument("--output", type=pathlib.Path, help="Optional report folder; default prints to console only")
     args = parser.parse_args()
     cases = load_cases(args.cases)
 
@@ -190,11 +191,12 @@ def main():
         outcomes = list(pool.map(lambda job: run_one(*job, prepared, not args.no_phrase), jobs))
     results = {(c["id"], m): o for (c, m), o in zip(jobs, outcomes)}
 
-    out = LAB / "runs" / dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-    for method in args.methods:
-        (out / "traces" / method).mkdir(parents=True, exist_ok=True)
-        for case in cases:
-            write_trace(out / "traces" / method / f"{case['id']}.md", case, method, prepared, results[(case["id"], method)])
+    out = args.output
+    if out is not None:
+        for method in args.methods:
+            (out / "traces" / method).mkdir(parents=True, exist_ok=True)
+            for case in cases:
+                write_trace(out / "traces" / method / f"{case['id']}.md", case, method, prepared, results[(case["id"], method)])
 
     sums = {m: summarize(cases, results, m) for m in args.methods}
     head = "| Chỉ số | " + " | ".join(METHOD_LABEL[m] for m in args.methods) + " |"
@@ -255,12 +257,13 @@ def main():
     lines += [f"- tổng {sum(len(p[2]) for p in prepared.values())} ghi chú hợp lệ từ "
               f"{sum(len(p[0]) for p in prepared.values())} bài; token trích (vào/ra): "
               f"{extract_usage['prompt']:,} / {extract_usage['completion']:,}", "",
-              "Trace chi tiết: `traces/<cách>/<nhân vật>.md`."]
-    (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    (out / "results.json").write_text(json.dumps(
-        {f"{k[0]}/{k[1]}": {"cards": [{x: c[x] for x in c if x != "notes"} for c in v["cards"]], "eval": v["eval"]}
-         for k, v in results.items() if v}, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-    print(f"\nBáo cáo: {out / 'report.md'}")
+              "Trace chi tiết: `traces/<cách>/<nhân vật>.md`." if out is not None else "Chưa xuất file trace; dùng --output khi cần lưu."]
+    if out is not None:
+        (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        (out / "results.json").write_text(json.dumps(
+            {f"{k[0]}/{k[1]}": {"cards": [{x: c[x] for x in c if x != "notes"} for c in v["cards"]], "eval": v["eval"]}
+             for k, v in results.items() if v}, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+        print(f"\nBáo cáo: {out / 'report.md'}")
     print("\n".join(lines))
 
 
