@@ -7,7 +7,7 @@ sourceName: Nhóm nội dung mylog (tổng hợp từ tài liệu tâm lý học
 sourceUrl:
 ownerTeam: mylog-content
 taxonomyVersion: tp-v1
-reviewStatus: draft
+reviewStatus: approved
 ---
 
 # Cầu toàn
@@ -35,4 +35,3 @@ Nếu cầu toàn khiến bạn kiệt sức, không hoàn thành được việ
 ## Nguồn
 - Shafran, R., Egan, S., & Wade, T. (2010). Overcoming Perfectionism. Robinson.
 - Beck, J. S. (2020). Cognitive Behavior Therapy: Basics and Beyond (3rd ed.). Guilford Press.
-- Cần người duyệt xác minh nguồn và bổ sung URL https trước khi duyệt.

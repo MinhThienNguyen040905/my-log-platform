@@ -40,6 +40,14 @@ class OpenAiTopicGroupingAiTest {
         assertFalse(ai(200, envelope(Map.of("assign", List.of()))).merge("p").succeeded());
     }
 
+    @Test void rejectedProviderOutputStillRecordsItsReportedTokens() {
+        var failed = ai(200, envelope(Map.of("assign", "wrong shape"))).assign("p");
+        assertFalse(failed.succeeded());
+        assertEquals(10, failed.inputTokens());
+        assertEquals(5, failed.outputTokens());
+        assertTrue(failed.estimatedCostUsd().signum() > 0);
+    }
+
     @Test void fadedCheckReturnsOneStrictAnswer() throws Exception {
         var ok = ai(200, envelope(Map.of("kind", "ROUTINE", "still_mentioned", false))).faded("Nhóm: bơi");
         assertTrue(ok.succeeded());

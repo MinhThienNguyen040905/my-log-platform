@@ -86,7 +86,7 @@ Mỗi bài được tạo ở trạng thái `DRAFT` rồi submit sang `IN_REVIEW
 
 ### 4. Duyệt
 
-Màn admin tìm bài theo Item ID; script đã ghi danh sách slug/tiêu đề/Item ID/version ở `scratch/knowledge-import/review-list.md`. Người duyệt đăng nhập màn admin (Quản trị → Kiến thức), dán từng Item ID, đọc bài, **xác minh mục Nguồn**, rồi approve hoặc reject. Bài nháp hiện ghi "Cần người duyệt xác minh nguồn và bổ sung URL https trước khi duyệt": người duyệt không nên approve khi chưa làm việc đó.
+Màn admin tìm bài theo Item ID; script đã ghi danh sách slug/tiêu đề/Item ID/version ở `scratch/knowledge-import/review-list.md`. Người duyệt đăng nhập màn admin (Quản trị → Kiến thức), dán từng Item ID, đọc bài, **xác minh mục Nguồn**, rồi approve hoặc reject. Quy ước nguồn (chốt 2026-12-14): bài tổng hợp từ sách và bài báo khoa học chỉ cần trích dẫn đầy đủ (tác giả, năm, tên, nhà xuất bản/tạp chí) trong mục Nguồn; `sourceUrl` để trống là hợp lệ. Nếu bài ghi dòng "Cần người duyệt xác minh nguồn…", người duyệt không approve khi chưa xử lý dòng đó.
 
 Sau khi approve, `KnowledgeEmbeddingWorker` của backend tự embed các đoạn còn thiếu vector (cần `MYLOG_RAG_EMBEDDING_ENABLED=true`, cờ duyệt provider và chạy ở profile không phải `api`).
 

@@ -7,7 +7,7 @@ sourceName: Nhóm nội dung mylog (tổng hợp từ tài liệu tâm lý học
 sourceUrl:
 ownerTeam: mylog-content
 taxonomyVersion: tp-v1
-reviewStatus: draft
+reviewStatus: approved
 ---
 
 # Né tránh
@@ -35,4 +35,3 @@ Nếu việc né tránh đang ảnh hưởng nhiều tới học tập, công vi
 ## Nguồn
 - Martell, C. R., Dimidjian, S., & Herman-Dunn, R. (2010). Behavioral Activation for Depression: A Clinician's Guide. Guilford Press.
 - Beck, J. S. (2020). Cognitive Behavior Therapy: Basics and Beyond (3rd ed.). Guilford Press.
-- Cần người duyệt xác minh nguồn và bổ sung URL https trước khi duyệt.

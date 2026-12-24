@@ -28,7 +28,7 @@ public class JourneyReadService {
     public static final int WINDOW_DAYS = 30;
 
     /**
-     * {@code status}: OK, CONSENT_REQUIRED or READER_UNAVAILABLE. {@code more}: entries are still waiting.
+     * {@code status}: OK, CONSENT_REQUIRED, READER_UNAVAILABLE or READER_FAILED. More means pending work.
      * Counts only, never text.
      */
     public record Summary(String status, int read, int signals, int topics, int skipped, int failed, boolean more) {
@@ -67,7 +67,9 @@ public class JourneyReadService {
             long started = System.nanoTime();
             PatternExtractor.Result result = extractor.read(input.title(), input.plainText());
             store.recordUsage(result, Duration.ofNanos(System.nanoTime() - started).toMillis(), clock.instant());
-            if (!result.succeeded()) { failed++; continue; }
+            // Stop on provider failure (including quota/cooldown); do not spend a request for every pending entry.
+            if (!result.succeeded())
+                return new Summary("READER_FAILED", read, signals, topics, skipped, 1, true);
             var acceptedSignals = PatternSignalValidator.accept(result.signals(), input.title(), input.plainText());
             var acceptedTopics = scope == JourneyConsent.Scope.JOURNEY
                     ? TopicValidator.accept(result.topics(), input.title(), input.plainText()) : null;

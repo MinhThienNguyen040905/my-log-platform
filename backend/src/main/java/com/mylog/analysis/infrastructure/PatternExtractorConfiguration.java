@@ -2,7 +2,6 @@ package com.mylog.analysis.infrastructure;
 
 import com.mylog.analysis.application.PatternExtractor;
 import com.mylog.analysis.application.TopicGroupingAi;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,64 +12,73 @@ import java.math.BigDecimal;
 import java.net.http.HttpClient;
 
 /**
- * Thinking-pattern extractor ({@code mylog.patterns.extractor}): {@code none} (default, no bean), {@code fake}
- * (keyword rules, local/test profiles only) or {@code openai} (prototype, {@code local} profile only, with its
- * own {@code mylog.patterns.ai.*} settings so enabling it never implies the journal-analysis provider approval).
- * The journey's grouping provider follows the same setting and profile rules (spec/15 §7.5).
+ * Independent reader/grouping settings. Legacy patterns.extractor / patterns.ai remain the fallback;
+ * selecting Gemini never silently sends reads to the paid grouping provider. Synthetic local prototype.
  */
 @Configuration(proxyBeanMethods = false)
-@ConditionalOnExpression("'${mylog.identity.enabled:false}' == 'true' and '${mylog.patterns.extractor:none}' != 'none'")
+@ConditionalOnExpression("'${mylog.identity.enabled:false}' == 'true'")
 class PatternExtractorConfiguration {
     @Bean
-    PatternExtractor patternExtractor(Environment env,
-                                      @Value("${mylog.patterns.extractor}") String extractor,
-                                      @Value("${mylog.patterns.ai.endpoint:https://api.openai.com/v1/chat/completions}") String endpoint,
-                                      @Value("${mylog.patterns.ai.model:}") String model,
-                                      @Value("${mylog.patterns.ai.api-key:}") String apiKey,
-                                      @Value("${mylog.patterns.ai.timeout-ms:15000}") int timeoutMs,
-                                      @Value("${mylog.patterns.ai.input-usd-per-million:0}") BigDecimal inputPrice,
-                                      @Value("${mylog.patterns.ai.output-usd-per-million:0}") BigDecimal outputPrice,
-                                      ObjectMapper mapper) {
-        boolean production = env.matchesProfiles("staging | prod");
-        return switch (extractor) {
+    @ConditionalOnExpression("'${mylog.patterns.reader.provider:${mylog.patterns.extractor:none}}' != 'none'")
+    PatternExtractor patternExtractor(Environment env, ObjectMapper mapper) {
+        String provider = env.getProperty("mylog.patterns.reader.provider", env.getProperty("mylog.patterns.extractor", "none"));
+        return switch (provider) {
             case "fake" -> {
-                if (production || !env.matchesProfiles("local | test"))
-                    throw new IllegalStateException("The fake thinking-pattern extractor is for local/test profiles only");
+                requireProfile(env, true);
                 yield new FakePatternExtractor();
             }
             case "openai" -> {
-                if (production || !env.matchesProfiles("local"))
-                    throw new IllegalStateException("The OpenAI thinking-pattern extractor is a local prototype with synthetic data only");
-                yield new OpenAiPatternExtractor(endpoint, model, apiKey, timeoutMs, mapper, inputPrice, outputPrice);
+                requireProfile(env, false);
+                yield new OpenAiPatternExtractor(setting(env, "reader", "endpoint", "https://api.openai.com/v1/chat/completions", true),
+                        setting(env, "reader", "model", "", true), setting(env, "reader", "api-key", "", true),
+                        Integer.parseInt(setting(env, "reader", "timeout-ms", "15000", true)), mapper,
+                        price(env, "reader", "input", true), price(env, "reader", "output", true));
+            }
+            case "gemini" -> {
+                requireProfile(env, false);
+                yield new GeminiPatternExtractor(setting(env, "reader", "endpoint", "https://generativelanguage.googleapis.com/v1beta", false),
+                        setting(env, "reader", "model", "gemini-3.5-flash-lite", false), setting(env, "reader", "api-key", "", false),
+                        Integer.parseInt(setting(env, "reader", "timeout-ms", "45000", false)), mapper,
+                        price(env, "reader", "input", false), price(env, "reader", "output", false),
+                        GeminiPatternExtractor.defaultTransport(HttpClient.newHttpClient()));
             }
             default -> throw new IllegalArgumentException("Unsupported thinking-pattern extractor");
         };
     }
 
     @Bean
-    TopicGroupingAi topicGroupingAi(Environment env,
-                                    @Value("${mylog.patterns.extractor}") String extractor,
-                                    @Value("${mylog.patterns.ai.endpoint:https://api.openai.com/v1/chat/completions}") String endpoint,
-                                    @Value("${mylog.patterns.ai.model:}") String model,
-                                    @Value("${mylog.patterns.ai.api-key:}") String apiKey,
-                                    @Value("${mylog.patterns.ai.timeout-ms:15000}") int timeoutMs,
-                                    @Value("${mylog.patterns.ai.input-usd-per-million:0}") BigDecimal inputPrice,
-                                    @Value("${mylog.patterns.ai.output-usd-per-million:0}") BigDecimal outputPrice,
-                                    ObjectMapper mapper) {
-        boolean production = env.matchesProfiles("staging | prod");
-        return switch (extractor) {
+    @ConditionalOnExpression("'${mylog.patterns.grouping.provider:${mylog.patterns.extractor:none}}' != 'none'")
+    TopicGroupingAi topicGroupingAi(Environment env, ObjectMapper mapper) {
+        String provider = env.getProperty("mylog.patterns.grouping.provider", env.getProperty("mylog.patterns.extractor", "none"));
+        return switch (provider) {
             case "fake" -> {
-                if (production || !env.matchesProfiles("local | test"))
-                    throw new IllegalStateException("The fake topic-grouping provider is for local/test profiles only");
+                requireProfile(env, true);
                 yield new FakeTopicGroupingAi();
             }
             case "openai" -> {
-                if (production || !env.matchesProfiles("local"))
-                    throw new IllegalStateException("The OpenAI topic-grouping provider is a local prototype with synthetic data only");
-                yield new OpenAiTopicGroupingAi(endpoint, model, apiKey, timeoutMs, mapper, inputPrice, outputPrice,
+                requireProfile(env, false);
+                yield new OpenAiTopicGroupingAi(setting(env, "grouping", "endpoint", "https://api.openai.com/v1/chat/completions", true),
+                        setting(env, "grouping", "model", "", true), setting(env, "grouping", "api-key", "", true),
+                        Integer.parseInt(setting(env, "grouping", "timeout-ms", "15000", true)), mapper,
+                        price(env, "grouping", "input", true), price(env, "grouping", "output", true),
                         OpenAiPatternExtractor.defaultTransport(HttpClient.newHttpClient()));
             }
             default -> throw new IllegalArgumentException("Unsupported topic-grouping provider");
         };
+    }
+
+    private static void requireProfile(Environment env, boolean fake) {
+        if (env.matchesProfiles("staging | prod") || !env.matchesProfiles(fake ? "local | test" : "local"))
+            throw new IllegalStateException("Pattern providers are restricted to synthetic local use; fake also supports test");
+    }
+
+    private static String setting(Environment env, String role, String name, String fallback, boolean legacy) {
+        String value = env.getProperty("mylog.patterns." + role + "." + name);
+        if (value == null) value = env.getProperty(("MYLOG_PATTERNS_" + role + "_" + name).toUpperCase(java.util.Locale.ROOT).replace('-', '_'));
+        return value != null ? value : legacy ? env.getProperty("mylog.patterns.ai." + name, fallback) : fallback;
+    }
+
+    private static BigDecimal price(Environment env, String role, String side, boolean legacy) {
+        return new BigDecimal(setting(env, role, side + "-usd-per-million", "0", legacy));
     }
 }

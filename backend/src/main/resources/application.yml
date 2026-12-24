@@ -117,10 +117,15 @@ mylog:
       poll-delay-ms: ${MYLOG_INSIGHTS_REFRESH_POLL_DELAY_MS:900000}
       ai-narrative: ${MYLOG_INSIGHTS_REFRESH_AI_NARRATIVE:false}
   # Thinking-pattern extraction (THINKING_PATTERN_RECOGNITION_PLAN.md §10.1). none | fake (local/test only) |
-  # openai (local prototype with synthetic data only; refuses to start in any other profile). Separate settings
+  # openai or Gemini reader (local prototype with synthetic data only). Separate settings
   # from mylog.ai.* on purpose: enabling this is not a provider approval for journal analysis.
   patterns:
     extractor: ${MYLOG_PATTERNS_EXTRACTOR:none}
+    # Independent providers; legacy extractor remains the default for each role.
+    reader:
+      provider: ${MYLOG_PATTERNS_READER_PROVIDER:${mylog.patterns.extractor:none}}
+    grouping:
+      provider: ${MYLOG_PATTERNS_GROUPING_PROVIDER:${mylog.patterns.extractor:none}}
     ai:
       endpoint: ${MYLOG_PATTERNS_AI_ENDPOINT:https://api.openai.com/v1/chat/completions}
       model: ${MYLOG_PATTERNS_AI_MODEL:}

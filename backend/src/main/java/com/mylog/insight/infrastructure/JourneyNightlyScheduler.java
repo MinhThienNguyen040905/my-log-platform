@@ -46,7 +46,9 @@ class JourneyNightlyScheduler {
             if (job.isEmpty()) return;
             try {
                 String error = nightly.process(job.get());
-                jobs.complete(job.get().jobId(), workerId, error, clock.instant());
+                if ("READER_FAILED".equals(error) || "READER_UNAVAILABLE".equals(error) || "GROUPING_FAILED".equals(error))
+                    jobs.fail(job.get().jobId(), workerId, clock.instant());
+                else jobs.complete(job.get().jobId(), workerId, error, clock.instant());
                 metrics.counter("mylog.journey.jobs.completed", "outcome", error == null ? "OK" : error).increment();
             } catch (RuntimeException exception) {
                 jobs.fail(job.get().jobId(), workerId, clock.instant());

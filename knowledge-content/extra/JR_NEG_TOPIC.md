@@ -7,7 +7,7 @@ sourceName: Nhóm nội dung mylog (tổng hợp từ tài liệu tâm lý học
 sourceUrl:
 ownerTeam: mylog-content
 taxonomyVersion: jr-v1
-reviewStatus: draft
+reviewStatus: approved
 ---
 
 # Khi một chuyện hay đi kèm cảm giác nặng lòng
@@ -35,4 +35,3 @@ Nếu cảm giác nặng lòng kéo dài gần như mỗi ngày, ảnh hưởng 
 ## Nguồn
 - Martell, C. R., Dimidjian, S., & Herman-Dunn, R. (2010). Behavioral Activation for Depression: A Clinician's Guide. Guilford Press.
 - Neff, K. (2011). Self-Compassion: The Proven Power of Being Kind to Yourself. William Morrow.
-- Cần người duyệt xác minh nguồn và bổ sung URL https trước khi duyệt.

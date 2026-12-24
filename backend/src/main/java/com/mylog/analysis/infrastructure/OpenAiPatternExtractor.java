@@ -1,6 +1,7 @@
 package com.mylog.analysis.infrastructure;
 
 import com.mylog.analysis.application.PatternExtractor;
+import com.mylog.analysis.application.JourneyCallBudget;
 import com.mylog.analysis.application.ThinkingPatternTaxonomy;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -85,13 +86,13 @@ final class OpenAiPatternExtractor implements PatternExtractor {
                     "quote", Map.of("type", "string"),
                     "confidence", Map.of("type", "number")),
             "required", List.of("code", "quote", "confidence"));
-    private static final Map<String, Object> SCHEMA = Map.of(
+    static final Map<String, Object> SCHEMA = Map.of(
             "type", "object",
             "additionalProperties", false,
             "properties", Map.of("signals", Map.of("type", "array", "items", SIGNAL)),
             "required", List.of("signals"));
     private static final Map<String, Object> VALENCE = Map.of("type", "integer", "enum", List.of(-2, -1, 0, 1, 2));
-    private static final Map<String, Object> READ_SCHEMA = Map.of(
+    static final Map<String, Object> READ_SCHEMA = Map.of(
             "type", "object",
             "additionalProperties", false,
             "properties", Map.of(
@@ -134,7 +135,7 @@ final class OpenAiPatternExtractor implements PatternExtractor {
         if (!("https".equalsIgnoreCase(uri.getScheme()) || localHttp) || uri.getHost() == null
                 || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null
                 || model == null || !model.matches("[A-Za-z0-9._:-]{1,120}")
-                || apiKey == null || apiKey.isBlank() || timeoutMs < 1000 || timeoutMs > 60000
+                || apiKey == null || apiKey.isBlank() || timeoutMs < 1000 || timeoutMs > 120000
                 || mapper == null || transport == null
                 || inputUsdPerMillion == null || inputUsdPerMillion.signum() < 0
                 || outputUsdPerMillion == null || outputUsdPerMillion.signum() < 0)
@@ -161,7 +162,10 @@ final class OpenAiPatternExtractor implements PatternExtractor {
 
     private Result call(String title, String plainText, String instructions, String schemaName,
                         Map<String, Object> schema, String version, boolean withTopics) {
+        int input = 0, output = 0;
         try {
+            Duration allowed = JourneyCallBudget.remaining(timeout);
+            if (allowed.isZero()) return failed(version);
             String text = plainText == null ? "" : plainText;
             if (text.length() > MAX_TEXT_LENGTH) text = text.substring(0, MAX_TEXT_LENGTH);
             Map<String, Object> body = Map.of(
@@ -173,21 +177,24 @@ final class OpenAiPatternExtractor implements PatternExtractor {
                                     Map.of("title", title == null ? "" : title, "journalText", text)))),
                     "response_format", Map.of("type", "json_schema", "json_schema",
                             Map.of("name", schemaName, "strict", true, "schema", schema)));
-            HttpTransport.Response response = transport.postJson(endpoint, apiKey, timeout, mapper.writeValueAsString(body));
-            if (response.statusCode() != 200 || response.body() == null || response.body().length() > 65536)
+            HttpTransport.Response response = transport.postJson(endpoint, apiKey, allowed, mapper.writeValueAsString(body));
+            if (response.body() == null || response.body().length() > 65536)
                 return failed(version);
             JsonNode envelope = mapper.readTree(response.body());
+            input = Math.max(0, envelope.path("usage").path("prompt_tokens").asInt(0));
+            output = Math.max(0, envelope.path("usage").path("completion_tokens").asInt(0));
+            if (response.statusCode() != 200) return failed(version, input, output);
             JsonNode choice = envelope.path("choices").path(0);
             JsonNode message = choice.path("message");
             if (!"stop".equals(choice.path("finish_reason").asText(null)) || message.hasNonNull("refusal")
-                    || !message.path("content").isTextual()) return failed(version);
+                    || !message.path("content").isTextual()) return failed(version, input, output);
             JsonNode content = mapper.readTree(message.path("content").asText());
             JsonNode items = content.path("signals");
-            if (!items.isArray() || items.size() > 20) return failed(version);
+            if (!items.isArray() || items.size() > 20) return failed(version, input, output);
             List<Signal> signals = new ArrayList<>();
             for (JsonNode item : items) {
                 if (!item.path("code").isTextual() || !item.path("quote").isTextual() || !item.path("confidence").isNumber())
-                    return failed(version);
+                    return failed(version, input, output);
                 signals.add(new Signal(item.path("code").asText(), item.path("confidence").decimalValue(),
                         item.path("quote").asText()));
             }
@@ -195,29 +202,31 @@ final class OpenAiPatternExtractor implements PatternExtractor {
             Integer entryValence = null;
             if (withTopics) {
                 JsonNode rawTopics = content.path("topics");
-                if (!rawTopics.isArray() || rawTopics.size() > 20 || !content.path("valence").isInt()) return failed(version);
+                if (!rawTopics.isArray() || rawTopics.size() > 20 || !content.path("valence").isInt()) return failed(version, input, output);
                 for (JsonNode item : rawTopics) {
                     if (!item.path("subject").isTextual() || !item.path("quote").isTextual() || !item.path("valence").isInt())
-                        return failed(version);
+                        return failed(version, input, output);
                     topics.add(new Topic(item.path("subject").asText(), item.path("valence").asInt(),
                             item.path("quote").asText()));
                 }
                 entryValence = content.path("valence").asInt();
             }
-            int input = Math.max(0, envelope.path("usage").path("prompt_tokens").asInt(0));
-            int output = Math.max(0, envelope.path("usage").path("completion_tokens").asInt(0));
             return new Result(true, signals, topics, entryValence, PROVIDER, model, version, input, output,
                     cost(input, output));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return failed(version);
+            return failed(version, input, output);
         } catch (Exception e) {
-            return failed(version);
+            return failed(version, input, output);
         }
     }
 
     private Result failed(String version) {
         return Result.failed(PROVIDER, model, version);
+    }
+
+    private Result failed(String version, int input, int output) {
+        return new Result(false, List.of(), List.of(), null, PROVIDER, model, version, input, output, cost(input, output));
     }
 
     private BigDecimal cost(int input, int output) {

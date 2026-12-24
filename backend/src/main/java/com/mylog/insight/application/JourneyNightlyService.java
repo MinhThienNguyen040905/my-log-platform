@@ -1,6 +1,7 @@
 package com.mylog.insight.application;
 
 import com.mylog.analysis.application.JourneyConsent;
+import com.mylog.analysis.application.JourneyCallBudget;
 import com.mylog.analysis.application.JourneyReadService;
 import com.mylog.analysis.application.TopicDataStore;
 import com.mylog.analysis.application.TopicGroupingService;
@@ -87,6 +88,12 @@ public class JourneyNightlyService {
 
     /** {@code forceGrouping}: run B2 whatever the weekday (local development only). */
     public Summary run(UUID userId, LocalDate date, boolean forceGrouping) {
+        try (var ignored = new JourneyCallBudget(Duration.ofMinutes(12))) {
+            return runWithinBudget(userId, date, forceGrouping);
+        }
+    }
+
+    private Summary runWithinBudget(UUID userId, LocalDate date, boolean forceGrouping) {
         if (JourneyConsent.scope(users.consents(userId)) != JourneyConsent.Scope.JOURNEY) {
             int purged = topics.hasTopicData(userId) ? topics.purge(userId).topicSignals() : 0;
             return new Summary("CONSENT_REQUIRED", "SKIPPED", 0, "SKIPPED", "SKIPPED", 0, purged);
@@ -94,7 +101,9 @@ public class JourneyNightlyService {
         var read = reader.readRecent(userId, date, maxEntries);
         String grouped = forceGrouping || groupingDay(userId, date) ? grouping.run(userId, date).status() : "NOT_TODAY";
         var card = cards.run(userId, date);
-        return new Summary("OK", read.status(), read.read(), grouped, card.status(), card.created(), 0);
+        String status = "READER_FAILED".equals(read.status()) || "READER_UNAVAILABLE".equals(read.status())
+                ? read.status() : "FAILED".equals(grouped) || "AI_UNAVAILABLE".equals(grouped) ? "GROUPING_FAILED" : "OK";
+        return new Summary(status, read.status(), read.read(), grouped, card.status(), card.created(), 0);
     }
 
     /** The user's fixed weekday for grouping, so the weekly provider calls are spread over the week. */

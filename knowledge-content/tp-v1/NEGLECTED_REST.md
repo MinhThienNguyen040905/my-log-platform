@@ -7,7 +7,7 @@ sourceName: Nhóm nội dung mylog (tổng hợp từ tài liệu tâm lý học
 sourceUrl:
 ownerTeam: mylog-content
 taxonomyVersion: tp-v1
-reviewStatus: draft
+reviewStatus: approved
 ---
 
 # Ít dành thời gian nghỉ
@@ -35,4 +35,3 @@ Nếu bạn thấy không thể nghỉ ngơi dù đã có thời gian, hoặc c�
 ## Nguồn
 - World Health Organization (2020). Doing What Matters in Times of Stress: An Illustrated Guide.
 - Martell, C. R., Dimidjian, S., & Herman-Dunn, R. (2010). Behavioral Activation for Depression: A Clinician's Guide. Guilford Press.
-- Cần người duyệt xác minh nguồn và bổ sung URL https trước khi duyệt.

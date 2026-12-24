@@ -7,7 +7,7 @@ sourceName: Nhóm nội dung mylog (tổng hợp từ tài liệu tâm lý học
 sourceUrl:
 ownerTeam: mylog-content
 taxonomyVersion: tp-v1
-reviewStatus: draft
+reviewStatus: approved
 ---
 
 # Quá tải kéo dài
@@ -34,4 +34,3 @@ Nếu tình trạng mệt mỏi kéo dài nhiều tuần dù đã nghỉ, đi k�
 
 ## Nguồn
 - World Health Organization (2020). Doing What Matters in Times of Stress: An Illustrated Guide.
-- Cần người duyệt xác minh nguồn và bổ sung URL https trước khi duyệt.

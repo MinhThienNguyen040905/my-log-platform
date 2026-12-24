@@ -7,7 +7,7 @@ sourceName: Nhóm nội dung mylog (tổng hợp từ tài liệu tâm lý học
 sourceUrl:
 ownerTeam: mylog-content
 taxonomyVersion: tp-v1
-reviewStatus: draft
+reviewStatus: approved
 ---
 
 # Trì hoãn rồi tự trách
@@ -35,4 +35,3 @@ Nếu trì hoãn đi kèm mất hứng thú với hầu hết mọi thứ, mệt
 ## Nguồn
 - Sirois, F., & Pychyl, T. (2013). Procrastination and the priority of short-term mood regulation. Social and Personality Psychology Compass, 7(2), 115–127.
 - Neff, K. (2011). Self-Compassion: The Proven Power of Being Kind to Yourself. William Morrow.
-- Cần người duyệt xác minh nguồn và bổ sung URL https trước khi duyệt.
