@@ -42,5 +42,5 @@ public interface PatternSignalStore {
                         List<PatternExtractor.Signal> accepted, List<PatternExtractor.Topic> topics, Instant now);
 
     /** Provider metadata only (operation PATTERN_EXTRACTION); never prompt, text or quotes. */
-    void recordUsage(PatternExtractor.Result result, long latencyMs, Instant now);
+    void recordUsage(UUID userId, PatternExtractor.Result result, long latencyMs, Instant now);
 }

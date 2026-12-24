@@ -42,7 +42,7 @@ class WritingSuggestionServiceTest {
         };
         CompanionReply fixedReply = new CompanionReply("Mình đang lắng nghe bạn đây.", List.of("Câu hỏi mẫu"),
                 null, List.of(CompanionActionCode.TITLE), List.of(), "LISTENING", "TEMPLATE", "companion-template-v1");
-        when(responder.respond(any())).thenReturn(fixedReply);
+        when(responder.respond(any(), any())).thenReturn(fixedReply);
         var service = new WritingSuggestionService(users, screening, responder, true);
 
         var safe = service.suggest(userId, legacyCommand("Synthetic ordinary draft"));
@@ -53,7 +53,7 @@ class WritingSuggestionServiceTest {
         assertEquals("SAFETY_FLOW", risk.status());
         assertNull(risk.reply());
         assertEquals(2, calls.get());
-        verify(responder, times(1)).respond(any());
+        verify(responder, times(1)).respond(any(), any());
     }
 
     @Test void moderateAndFailureDoNotCallResponder() {
@@ -72,7 +72,7 @@ class WritingSuggestionServiceTest {
 
     @Test void screeningWindowCoversDraftAndPriorUserTurnsNotJustLatestMessage() {
         when(users.isConsentGranted(userId, "AI_PROCESSING")).thenReturn(true);
-        when(responder.respond(any())).thenReturn(new CompanionReply("ok", List.of(), null, List.of(), List.of(),
+        when(responder.respond(any(), any())).thenReturn(new CompanionReply("ok", List.of(), null, List.of(), List.of(),
                 "LISTENING", "TEMPLATE", "companion-template-v1"));
         List<String> screened = new java.util.ArrayList<>();
         SafetyScreeningUseCase screening = text -> {

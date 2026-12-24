@@ -18,7 +18,7 @@ class JpaAccountPurge implements AccountPurge {
                 AND aggregate_id IN (SELECT id FROM journal_entries WHERE user_id=:user)
                 """).setParameter("user",userId).executeUpdate();
         em.createNativeQuery("""
-                DELETE FROM ai_usage_records WHERE job_id IN (SELECT id FROM ai_jobs WHERE user_id=:user)
+                DELETE FROM ai_usage_records WHERE user_id=:user OR job_id IN (SELECT id FROM ai_jobs WHERE user_id=:user)
                    OR analysis_id IN (SELECT id FROM ai_analyses WHERE user_id=:user)
                 """).setParameter("user",userId).executeUpdate();
         em.createNativeQuery("DELETE FROM safety_events WHERE user_id=:user")

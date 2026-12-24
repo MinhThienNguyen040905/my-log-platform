@@ -380,7 +380,7 @@ test.describe('Part 1 & Part 2 Web Features Verification (KT-03..KT-07)', () => 
     ]);
   });
 
-  test('KT-04, KT-06 & KT-07: AdminConsoleView User Metadata API, Feedback tab & Knowledge workflow tab', async ({
+  test('KT-04, KT-06 & KT-07: admin user metadata, feedback and knowledge workflow pages', async ({
     page,
   }) => {
     await setupAuthenticatedSession(page, {
@@ -571,23 +571,28 @@ test.describe('Part 1 & Part 2 Web Features Verification (KT-03..KT-07)', () => 
       });
     });
 
-    await page.goto('/admin');
+    await page.goto('/admin/users');
+    const menu = page.getByRole('navigation', { name: 'Mục quản trị' });
 
-    // KT-07: Open User Metadata Drawer and verify it fetches fresh v5 metadata
+    // KT-07: Open User Metadata Drawer and verify it fetches fresh metadata (last login 11/11, the list had 10/11)
     await page.getByRole('button', { name: 'Chi tiết' }).first().click();
-    await expect(page.getByText('v5')).toBeVisible();
+    await expect(page.getByText(/11\/11\/2026/)).toBeVisible();
     await page.getByTitle('Đóng bảng chi tiết').click();
 
-    // KT-04 (Admin): Switch to Feedback tab, inspect & update status to RESOLVED
-    await page.getByRole('button', { name: 'Góp Ý Người Dùng' }).click();
-    await expect(page.getByText('Lỗi hiển thị lịch trên màn hình nhỏ')).toBeVisible();
+    // KT-04 (Admin): open the feedback page, inspect & update status to RESOLVED
+    await menu.getByRole('link', { name: 'Góp ý' }).click();
+    // The list never shows the message; opening one feedback does (UC-26 §7).
+    await expect(page.getByRole('button', { name: `Xem chi tiết góp ý ${feedbackId}` })).toBeVisible();
+    await expect(page.getByText('Lỗi hiển thị lịch trên màn hình nhỏ')).toHaveCount(0);
     await page.getByRole('button', { name: `Xem chi tiết góp ý ${feedbackId}` }).click();
+    await expect(page.getByText('Lỗi hiển thị lịch trên màn hình nhỏ')).toBeVisible();
     await page.getByLabel('Trạng thái xử lý góp ý').selectOption('RESOLVED');
     await page.getByRole('button', { name: 'Lưu cập nhật' }).click();
-    await expect(page.getByText('Version: v2')).toBeVisible();
+    await expect(page.getByText(/đã chuyển sang Đã giải quyết/)).toBeVisible();
 
-    // KT-06 (Admin): Switch to Knowledge Base tab, create item -> submit -> approve
-    await page.getByRole('button', { name: 'Kho Kiến Thức' }).click();
+    // KT-06 (Admin): open the knowledge page, create item -> submit -> approve
+    await page.getByTitle('Đóng góp ý').click();
+    await menu.getByRole('link', { name: 'Kho kiến thức' }).click();
     await page.getByLabel('Slug định danh').fill('huong-dan-tho-cham');
     await page.getByLabel('Tên nguồn trích dẫn').fill('Cẩm nang Tự chăm sóc');
     await page.getByLabel('Tiêu đề phiên bản').fill('Hướng dẫn thở chậm');
@@ -596,10 +601,13 @@ test.describe('Part 1 & Part 2 Web Features Verification (KT-03..KT-07)', () => 
     await expect(page.getByText('huong-dan-tho-cham · v1')).toBeVisible();
 
     await page.getByRole('button', { name: /Gửi duyệt/ }).click();
-    await expect(page.getByText('IN_REVIEW', { exact: true })).toBeVisible();
+    await expect(page.getByText('Chờ duyệt', { exact: true })).toBeVisible();
 
+    // Approval needs the admin to confirm the check first (UC-27).
+    await expect(page.getByRole('button', { name: /Phê duyệt/ })).toBeDisabled();
+    await page.getByLabel('Tôi đã đọc lại nội dung và kiểm tra nguồn.').check();
     await page.getByRole('button', { name: /Phê duyệt/ }).click();
-    await expect(page.getByText('APPROVED', { exact: true })).toBeVisible();
+    await expect(page.getByText('Đã duyệt', { exact: true })).toBeVisible();
 
     expect(adminCalls).toEqual([
       `GET /admin/users/${targetUserId}/metadata`,
@@ -637,12 +645,11 @@ test.describe('Part 1 & Part 2 Web Features Verification (KT-03..KT-07)', () => 
 
     await page.goto('/admin');
 
-    await expect(page.getByRole('button', { name: /Quản Lý Người Dùng/ })).toBeVisible();
+    const menu = page.getByRole('navigation', { name: 'Mục quản trị' });
+    await expect(menu.getByRole('link')).toHaveText(['Tổng quan', 'Người dùng', 'Góp ý']);
+    await menu.getByRole('link', { name: 'Người dùng' }).click();
     await expect(page.getByRole('button', { name: 'Chi tiết' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Đình chỉ' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Góp Ý Người Dùng' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Hàng Đợi AI Jobs/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Kho Kiến Thức' })).toHaveCount(0);
     await expect(page.getByText('Không có quyền truy cập quản trị')).toHaveCount(0);
     expect(dashboardCalls).toEqual([]);
   });
@@ -653,7 +660,7 @@ test.describe('Part 1 & Part 2 Web Features Verification (KT-03..KT-07)', () => 
       id, userId: '01950000-0000-7000-8000-000000000777', type: 'JOURNAL_ANALYSIS', status,
       attempt: 5, errorCode, createdAt: '2026-11-10T00:00:00Z', availableAt: '2026-11-10T00:00:00Z',
     });
-    await page.route('**/api/backend/admin/ai-jobs?limit=20', (route) =>
+    await page.route('**/api/backend/admin/ai-jobs?limit=100', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -673,12 +680,11 @@ test.describe('Part 1 & Part 2 Web Features Verification (KT-03..KT-07)', () => 
       return route.fulfill({ status: 202, body: '' });
     });
 
-    await page.goto('/admin');
+    await page.goto('/admin/jobs');
 
-    await expect(page.getByRole('button', { name: /Hàng Đợi AI Jobs/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Thử lại/ })).toHaveCount(1);
     await expect(page.getByText('Không thể thử lại')).toBeVisible();
-    await expect(page.getByText('Hoàn tất')).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Hoàn tất' })).toBeVisible();
     await page.getByRole('button', { name: /Thử lại/ }).click();
     await expect.poll(() => retried.length).toBe(1);
     expect(retried[0]).toContain('01950000-0000-7000-8000-000000000a01:retry');

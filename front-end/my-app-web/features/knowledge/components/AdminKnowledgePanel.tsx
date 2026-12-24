@@ -21,13 +21,27 @@ import {
   updateKnowledgeDraft,
   type KnowledgeVersion,
 } from '../api/admin-knowledge';
+import { TOPIC_GROUPS } from '../utils/topic-options';
 
-const TOPIC_CODES = ['SELF_CARE', 'SLEEP', 'WORK', 'HEALTH', 'RELATIONSHIPS', 'OTHER'] as const;
+const STATUS_LABELS: Record<string, string> = {
+  DRAFT: 'Bản nháp',
+  IN_REVIEW: 'Chờ duyệt',
+  APPROVED: 'Đã duyệt',
+  REJECTED: 'Bị từ chối',
+  ARCHIVED: 'Lưu trữ',
+};
+const statusLabel = (status: string) => STATUS_LABELS[status] ?? status;
 const REASON_CODES = [
-  { value: 'INACCURATE_SOURCE', label: 'Nguồn chưa chính xác (INACCURATE_SOURCE)' },
-  { value: 'POLICY_MISMATCH', label: 'Chưa đúng chính sách an toàn (POLICY_MISMATCH)' },
-  { value: 'OUTDATED_CONTENT', label: 'Nội dung đã cũ (OUTDATED_CONTENT)' },
+  { value: 'INACCURATE_SOURCE', label: 'Nguồn chưa chính xác' },
+  { value: 'POLICY_MISMATCH', label: 'Chưa đúng chính sách an toàn' },
+  { value: 'OUTDATED_CONTENT', label: 'Nội dung đã cũ' },
 ] as const;
+
+// Rendered inside the admin shell, which provides the --admin-* variables.
+const CARD = 'flex min-w-0 flex-col gap-4 rounded-[22px] bg-white p-5 text-sm shadow-[var(--admin-shadow)]';
+const FIELD = 'flex min-w-0 flex-col gap-1 text-sm font-semibold';
+const INPUT = 'w-full min-h-11 rounded-[14px] border border-[var(--admin-edge)] bg-white px-3.5 py-2 text-base font-normal';
+const BUTTON = 'inline-flex min-h-10 items-center justify-center gap-1.5 self-start rounded-full px-4 py-1.5 font-space text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 
 /** `canWrite` holds `knowledge:write` (create, edit, submit); `canReview` holds `knowledge:review` (approve, reject, archive). */
 export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean; canReview: boolean }) {
@@ -38,7 +52,7 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
   // Create new item form
   const [slug, setSlug] = useState('');
   const [topicCode, setTopicCode] = useState<string>('SELF_CARE');
-  const [locale, setLocale] = useState<string>('vi-VN');
+  const [locale, setLocale] = useState<string>('vi');
   const [sourceName, setSourceName] = useState('');
   const [sourceUrl, setSourceUrl] = useState('');
   const [ownerTeam, setOwnerTeam] = useState('wellness-editorial');
@@ -51,6 +65,9 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
   const [editContent, setEditContent] = useState('');
   const [reasonCode, setReasonCode] = useState<string>('OUTDATED_CONTENT');
 
+  /** The admin confirms having checked the article before approving it (UC-27). */
+  const [checked, setChecked] = useState(false);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -61,6 +78,7 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
     setLookupVersion(ver.version);
     setEditTitle(ver.title);
     setEditContent(ver.content);
+    setChecked(false);
     setNotice(message);
     setError(null);
   };
@@ -81,7 +99,7 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
         title: title.trim(),
         content: content.trim(),
       });
-      syncCurrent(created, `Đã tạo mục kiến thức mới (v${created.version} - ${created.status}).`);
+      syncCurrent(created, `Đã tạo mục kiến thức mới (v${created.version}, ${statusLabel(created.status).toLowerCase()}).`);
       setSlug('');
       setTitle('');
       setContent('');
@@ -104,7 +122,7 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
     setNotice(null);
     try {
       const found = await getKnowledgeVersion(lookupItemId.trim(), lookupVersion);
-      syncCurrent(found, `Đã tải phiên bản v${found.version} (${found.status}).`);
+      syncCurrent(found, `Đã tải phiên bản v${found.version} (${statusLabel(found.status).toLowerCase()}).`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không tìm thấy phiên bản kiến thức.');
     } finally {
@@ -130,23 +148,23 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       {/* Cột trái: Tạo mục kiến thức mới */}
       {canWrite && (
       <form
         onSubmit={(e) => void handleCreateItem(e)}
         aria-label="Tạo mục kiến thức mới"
-        className="lg:col-span-6 bg-white border-2 border-black rounded-2xl p-5 shadow-neo-sm flex flex-col gap-3.5 text-xs"
+        className={`${CARD} lg:col-span-6`}
       >
-        <div className="flex items-center gap-2 border-b-2 border-black/15 pb-3">
-          <FilePlus2 className="w-4 h-4 text-black" />
-          <h3 className="font-space text-sm font-extrabold uppercase text-black">
-            Tạo Mục Kiến Thức Mới (Draft v1)
-          </h3>
+        <div className="flex items-center gap-2">
+          <FilePlus2 className="w-4 h-4" aria-hidden="true" />
+          <h2 className="font-space text-lg font-semibold">
+            Viết bài mới
+          </h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1 font-space font-bold text-black">
+          <label className={FIELD}>
             <span>Slug định danh (a-z0-9-)</span>
             <input
               type="text"
@@ -155,44 +173,46 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
               required
               placeholder="vd: hieu-ve-giac-ngu-sau"
               aria-label="Slug định danh"
-              className="rounded-xl border border-black bg-paper-warm/40 px-3 py-2 text-xs font-mono text-black"
+              className={INPUT}
             />
           </label>
 
-          <label className="flex flex-col gap-1 font-space font-bold text-black">
-            <span>Chủ đề (Topic Code)</span>
+          <label className={FIELD}>
+            <span>Chủ đề</span>
             <select
               value={topicCode}
               onChange={(e) => setTopicCode(e.target.value)}
               aria-label="Chủ đề kiến thức"
-              className="rounded-xl border border-black bg-paper-warm/40 px-3 py-2 text-xs text-black"
+              className={INPUT}
             >
-              {TOPIC_CODES.map((code) => (
-                <option key={code} value={code}>
-                  {code}
-                </option>
+              {TOPIC_GROUPS.map((group) => (
+                <optgroup key={group.label} label={group.label}>
+                  {group.topics.map(([code, name]) => (
+                    <option key={code} value={code}>{name} ({code})</option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </label>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <label className="flex flex-col gap-1 font-space font-bold text-black">
+          <label className={FIELD}>
             <span>Ngôn ngữ (Locale)</span>
             <select
               value={locale}
               onChange={(e) => setLocale(e.target.value)}
               aria-label="Ngôn ngữ tài liệu"
-              className="rounded-xl border border-black bg-paper-warm/40 px-3 py-2 text-xs text-black"
+              className={INPUT}
             >
-              <option value="vi-VN">vi-VN</option>
               <option value="vi">vi</option>
+              <option value="vi-VN">vi-VN</option>
               <option value="en-US">en-US</option>
               <option value="en">en</option>
             </select>
           </label>
 
-          <label className="flex flex-col gap-1 font-space font-bold text-black">
+          <label className={FIELD}>
             <span>Tên nguồn trích dẫn</span>
             <input
               type="text"
@@ -201,11 +221,11 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
               required
               placeholder="VD: Cẩm nang Chánh niệm"
               aria-label="Tên nguồn trích dẫn"
-              className="rounded-xl border border-black bg-paper-warm/40 px-3 py-2 text-xs text-black"
+              className={INPUT}
             />
           </label>
 
-          <label className="flex flex-col gap-1 font-space font-bold text-black">
+          <label className={FIELD}>
             <span>Nhóm phụ trách</span>
             <input
               type="text"
@@ -213,12 +233,12 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
               onChange={(e) => setOwnerTeam(e.target.value)}
               required
               aria-label="Nhóm phụ trách"
-              className="rounded-xl border border-black bg-paper-warm/40 px-3 py-2 text-xs text-black"
+              className={INPUT}
             />
           </label>
         </div>
 
-        <label className="flex flex-col gap-1 font-space font-bold text-black">
+        <label className={FIELD}>
           <span>URL nguồn (tùy chọn, https://...)</span>
           <input
             type="url"
@@ -226,11 +246,11 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
             onChange={(e) => setSourceUrl(e.target.value)}
             placeholder="https://example.org/sleep-hygiene"
             aria-label="URL nguồn"
-            className="rounded-xl border border-black bg-paper-warm/40 px-3 py-2 text-xs text-black"
+            className={INPUT}
           />
         </label>
 
-        <label className="flex flex-col gap-1 font-space font-bold text-black">
+        <label className={FIELD}>
           <span>Tiêu đề phiên bản</span>
           <input
             type="text"
@@ -239,11 +259,11 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
             required
             placeholder="Tiêu đề tài liệu kiến thức"
             aria-label="Tiêu đề phiên bản"
-            className="rounded-xl border border-black bg-paper-warm/40 px-3 py-2 text-xs text-black"
+            className={INPUT}
           />
         </label>
 
-        <label className="flex flex-col gap-1 font-space font-bold text-black">
+        <label className={FIELD}>
           <span>Nội dung kiến thức</span>
           <textarea
             rows={4}
@@ -252,14 +272,14 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
             required
             placeholder="Nội dung đã biên tập chuẩn bị cho quy trình duyệt và chia đoạn (chunking)..."
             aria-label="Nội dung kiến thức"
-            className="rounded-xl border border-black bg-paper-warm/40 p-3 text-xs text-black"
+            className={INPUT}
           />
         </label>
 
         <button
           type="submit"
           disabled={busy}
-          className="self-start rounded-xl border-2 border-black bg-primary-container px-4 py-2 font-space text-xs font-extrabold text-black shadow-neo-xs hover:bg-lime-200 cursor-pointer disabled:opacity-50"
+          className={`${BUTTON} bg-primary-container`}
         >
           {busy ? 'Đang xử lý...' : 'Tạo bản nháp kiến thức'}
         </button>
@@ -271,18 +291,18 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
         <form
           onSubmit={(e) => void handleLookup(e)}
           aria-label="Tra cứu phiên bản kiến thức"
-          className="bg-white border-2 border-black rounded-2xl p-5 shadow-neo-sm flex flex-col gap-3 text-xs"
+          className={CARD}
         >
-          <div className="flex items-center gap-2 border-b-2 border-black/15 pb-3">
-            <Search className="w-4 h-4 text-black" />
-            <h3 className="font-space text-sm font-extrabold uppercase text-black">
-              Tra Cứu &amp; Duyệt Phiên Bản Kiến Thức
-            </h3>
+          <div className="flex items-center gap-2">
+            <Search className="w-4 h-4" aria-hidden="true" />
+            <h2 className="font-space text-lg font-semibold">
+              Mở bài đã có
+            </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
-            <label className="sm:col-span-2 flex flex-col gap-1 font-space font-bold text-black">
-              <span>Item UUID</span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label className={`${FIELD} sm:col-span-2`}>
+              <span>Mã bài viết (UUID)</span>
               <input
                 type="text"
                 value={lookupItemId}
@@ -290,11 +310,11 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
                 required
                 placeholder="UUID của mục kiến thức"
                 aria-label="UUID mục kiến thức"
-                className="rounded-xl border border-black bg-paper-warm/40 px-3 py-2 text-xs font-mono text-black"
+                className={INPUT}
               />
             </label>
 
-            <label className="flex flex-col gap-1 font-space font-bold text-black">
+            <label className={FIELD}>
               <span>Phiên bản</span>
               <input
                 type="number"
@@ -302,14 +322,14 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
                 value={lookupVersion}
                 onChange={(e) => setLookupVersion(Number(e.target.value) || 1)}
                 aria-label="Số phiên bản"
-                className="rounded-xl border border-black bg-paper-warm/40 px-3 py-2 text-xs font-mono text-black"
+                className={INPUT}
               />
             </label>
 
             <button
               type="submit"
               disabled={busy}
-              className="rounded-xl border-2 border-black bg-white hover:bg-paper-warm px-3 py-2 font-space text-xs font-extrabold text-black shadow-neo-xs cursor-pointer disabled:opacity-50"
+              className={`${BUTTON} bg-paper-warm`}
             >
               Tải phiên bản
             </button>
@@ -317,54 +337,54 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
         </form>
 
         {error && (
-          <p role="alert" className="rounded-xl border-2 border-red-700 bg-red-50 p-3 text-xs font-bold text-red-900">
+          <p role="alert" className="rounded-2xl bg-[var(--admin-danger-bg)] px-4 py-3 text-sm text-[var(--admin-danger)]">
             {error}
           </p>
         )}
         {notice && (
-          <p role="status" className="rounded-xl border-2 border-emerald-700 bg-emerald-50 p-3 text-xs font-bold text-emerald-900">
+          <p role="status" className="rounded-2xl bg-lime-100 px-4 py-3 text-sm text-lime-900">
             {notice}
           </p>
         )}
 
         {current && (
-          <div className="bg-white border-2 border-black rounded-2xl p-5 shadow-neo-sm flex flex-col gap-4 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/15 pb-3">
+          <div className={CARD}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--admin-line)] pb-3">
               <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-black" />
-                <span className="font-space font-extrabold text-sm text-black">
+                <BookOpen className="w-4 h-4" aria-hidden="true" />
+                <span className="font-space font-semibold text-base break-words">
                   {current.slug} · v{current.version}
                 </span>
               </div>
-              <span className="px-2.5 py-1 rounded-lg border border-black bg-primary-container font-space text-[11px] font-extrabold text-black">
-                {current.status}
+              <span className="rounded-full bg-paper-warm px-3 py-0.5 text-[13px] font-bold">
+                {statusLabel(current.status)}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 font-mono text-[11px] bg-paper-warm p-3 rounded-xl border border-black/20">
-              <div>Item ID: {current.itemId}</div>
+            <div className="grid gap-1 rounded-2xl bg-paper-warm px-4 py-3 text-sm break-words">
+              <div>Mã: {current.itemId}</div>
               <div>Chủ đề: {current.topicCode} ({current.locale})</div>
             </div>
 
-            <label className="flex flex-col gap-1 font-space font-bold text-black">
+            <label className={FIELD}>
               <span>Tiêu đề phiên bản</span>
               <input
                 type="text"
                 value={editTitle}
                 onChange={(e) => setEditTitle(e.target.value)}
                 aria-label="Chỉnh sửa tiêu đề phiên bản"
-                className="rounded-xl border border-black bg-white px-3 py-2 text-xs text-black"
+                className={INPUT}
               />
             </label>
 
-            <label className="flex flex-col gap-1 font-space font-bold text-black">
+            <label className={FIELD}>
               <span>Nội dung phiên bản</span>
               <textarea
                 rows={4}
                 value={editContent}
                 onChange={(e) => setEditContent(e.target.value)}
                 aria-label="Chỉnh sửa nội dung phiên bản"
-                className="rounded-xl border border-black bg-white p-3 text-xs text-black"
+                className={INPUT}
               />
             </label>
 
@@ -386,9 +406,9 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
                         'Đã lưu cập nhật bản nháp.',
                       )
                     }
-                    className="rounded-xl border border-black bg-white px-3 py-1.5 font-space text-xs font-bold hover:bg-paper-warm cursor-pointer disabled:opacity-50"
+                    className={`${BUTTON} bg-paper-warm`}
                   >
-                    Cập nhật Draft
+                    Cập nhật bản nháp
                   </button>
 
                   <button
@@ -397,13 +417,13 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
                     onClick={() =>
                       void runVersionAction(
                         () => submitKnowledgeVersion(current.itemId, current.version),
-                        'Đã gửi phiên bản sang trạng thái chờ duyệt (IN_REVIEW).',
+                        'Đã gửi phiên bản sang trạng thái chờ duyệt.',
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-xl border-2 border-black bg-primary-container px-3 py-1.5 font-space text-xs font-extrabold shadow-neo-xs cursor-pointer disabled:opacity-50"
+                    className={`${BUTTON} bg-primary-container`}
                   >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Gửi duyệt (Submit)</span>
+                    <Send className="w-4 h-4" aria-hidden="true" />
+                    <span>Gửi duyệt</span>
                   </button>
                 </>
               )}
@@ -418,26 +438,26 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
                         title: editTitle.trim(),
                         content: editContent.trim(),
                       }),
-                    'Đã tạo phiên bản Draft mới tiếp theo.',
+                    'Đã tạo phiên bản nháp tiếp theo.',
                   )
                 }
-                className="rounded-xl border border-black bg-paper-warm px-3 py-1.5 font-space text-xs font-bold hover:bg-white cursor-pointer disabled:opacity-50"
+                className={`${BUTTON} bg-paper-warm`}
               >
-                + Tạo Version Mới
+                + Tạo phiên bản mới
               </button>
             </div>
             )}
 
             {/* Nhóm nút Duyệt / Từ chối / Lưu trữ */}
             {canReview && (current.status === 'IN_REVIEW' || current.status === 'APPROVED') && (
-              <div className="border-t border-black/15 pt-3 flex flex-col gap-2.5">
-                <label className="flex flex-col gap-1 font-space font-bold text-black">
-                  <span>Mã lý do (dùng khi Từ chối hoặc Lưu trữ)</span>
+              <div className="border-t border-[var(--admin-line)] pt-4 flex flex-col gap-2.5">
+                <label className={FIELD}>
+                  <span>Lý do (dùng khi từ chối hoặc lưu trữ)</span>
                   <select
                     value={reasonCode}
                     onChange={(e) => setReasonCode(e.target.value)}
                     aria-label="Mã lý do từ chối hoặc lưu trữ"
-                    className="rounded-xl border border-black bg-white px-3 py-1.5 text-xs text-black"
+                    className={INPUT}
                   >
                     {REASON_CODES.map((rc) => (
                       <option key={rc.value} value={rc.value}>
@@ -447,22 +467,34 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
                   </select>
                 </label>
 
+                {current.status === 'IN_REVIEW' && (
+                  <label className="flex items-start gap-2.5 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => setChecked(e.target.checked)}
+                      className="mt-0.5 h-5 w-5 shrink-0"
+                    />
+                    <span>Tôi đã đọc lại nội dung và kiểm tra nguồn.</span>
+                  </label>
+                )}
+
                 <div className="flex flex-wrap items-center gap-2">
                   {current.status === 'IN_REVIEW' && (
                     <>
                       <button
                         type="button"
-                        disabled={busy}
+                        disabled={busy || !checked}
                         onClick={() =>
                           void runVersionAction(
                             () => approveKnowledgeVersion(current.itemId, current.version),
-                            'Đã phê duyệt phiên bản (APPROVED).',
+                            'Đã phê duyệt phiên bản.',
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-xl border-2 border-black bg-primary-container px-3 py-1.5 font-space text-xs font-extrabold shadow-neo-xs cursor-pointer disabled:opacity-50"
+                        className={`${BUTTON} bg-primary-container`}
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Phê duyệt (Approve)</span>
+                        <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                        <span>Phê duyệt</span>
                       </button>
 
                       <button
@@ -472,13 +504,13 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
                           void runVersionAction(
                             () =>
                               rejectKnowledgeVersion(current.itemId, current.version, reasonCode),
-                            'Đã từ chối phiên bản (REJECTED).',
+                            'Đã từ chối phiên bản.',
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-xl border border-black bg-rose-100 text-rose-900 px-3 py-1.5 font-space text-xs font-bold cursor-pointer disabled:opacity-50"
+                        className={`${BUTTON} bg-rose-100 text-rose-900`}
                       >
-                        <XCircle className="w-3.5 h-3.5" />
-                        <span>Từ chối (Reject)</span>
+                        <XCircle className="w-4 h-4" aria-hidden="true" />
+                        <span>Từ chối</span>
                       </button>
                     </>
                   )}
@@ -491,13 +523,13 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
                         void runVersionAction(
                           () =>
                             archiveKnowledgeVersion(current.itemId, current.version, reasonCode),
-                          'Đã lưu trữ phiên bản (ARCHIVED).',
+                          'Đã lưu trữ phiên bản.',
                         )
                       }
-                      className="inline-flex items-center gap-1 rounded-xl border border-black bg-amber-100 text-amber-950 px-3 py-1.5 font-space text-xs font-bold cursor-pointer disabled:opacity-50"
+                      className={`${BUTTON} bg-amber-100 text-amber-950`}
                     >
-                      <Archive className="w-3.5 h-3.5" />
-                      <span>Lưu trữ (Archive)</span>
+                      <Archive className="w-4 h-4" aria-hidden="true" />
+                      <span>Lưu trữ</span>
                     </button>
                   )}
                 </div>

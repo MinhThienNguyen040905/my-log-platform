@@ -93,7 +93,7 @@ Người dùng đã lưu một bài nhật ký.
   - Không gửi nội dung người dùng tới gói miễn phí của provider có dùng dữ liệu để train (ví dụ gói free của Gemini API).
 - **Hạn mức gói Free của Workers AI:** 10.000 Neurons/ngày cho cả tài khoản, reset 00:00 UTC (7:00 giờ Việt Nam). Hết hạn mức thì provider trả lỗi: phân tích coi là lỗi tạm thời và thử lại theo backoff; companion và narrative quay về template. Model chỉ có trên gói trả phí trả `403`, được coi là lỗi cấu hình, không thử lại.
 - Payload job và outbox chỉ chứa id và `contentVersion`, không có nội dung.
-- Mỗi lần gọi provider ghi chi phí ước tính và số token vào `ai_usage_records`.
+- Mỗi lần gọi provider ghi chi phí ước tính và số token vào `ai_usage_records`, gắn với người dùng (V28) và giữ 90 ngày; admin xem ở [UC-31](14-admin/UC-31-usage-system-status.md).
 - **Model cảm xúc nội bộ** (quyết định 2026-12-14, [ADR-0012](../backend/docs/adr/0012-internal-emotion-classifier.md)):
   - Bật khi cấu hình `mylog.analysis.emotion-classifier.url` (`MYLOG_EMOTION_CLASSIFIER_URL`), kèm `token` và `timeout-ms` (100–10.000, mặc định 3.000). Để trống thì giữ hành vi cũ: cảm xúc do provider trả.
   - Khi bật, cảm xúc **chỉ** đến từ model nội bộ; cảm xúc provider trả về bị bỏ qua, không lưu. Prompt provider chưa đổi (vẫn yêu cầu cảm xúc).
@@ -157,7 +157,7 @@ Xem mục 6 của UC-13 ở trên.
 | `ai_analyses` | Kết quả theo `content_version`: sentiment, phản chiếu mã hóa, provider/model/prompt version, `status` (`RUNNING`, `SUCCEEDED`, `FAILED`, `STALE`, `REJECTED_BY_SAFETY`) | V8 |
 | `analysis_emotions`, `analysis_topics` | Mã cảm xúc/chủ đề và điểm của mỗi kết quả | V8 |
 | `ai_analyses.emotion_model_version` | Phiên bản model cảm xúc nội bộ đã tạo `analysis_emotions` của kết quả; `NULL` = cảm xúc do provider trả | V26 |
-| `ai_usage_records` | Token, độ trễ, chi phí ước tính mỗi lần gọi | V8 |
+| `ai_usage_records` | Token, độ trễ, chi phí ước tính mỗi lần gọi, theo người dùng | V8, V28 |
 
 `analysis_status` trên `journal_entries` được mô tả ở [03-journal](03-journal/README.md#5-dữ-liệu).
 

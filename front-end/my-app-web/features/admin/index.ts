@@ -1,9 +1,7 @@
-export * from './api/types';
-export * from './api/admin-api';
-export * from './components/AdminDashboardMetrics';
-export * from './components/AdminConsoleView';
-export * from './components/AdminUserTable';
-export * from './components/AdminUserActionModal';
-export * from './components/AdminUserMetadataDrawer';
-export * from './components/AdminJobTable';
-export * from './components/AdminFeedbackTable';
+export { AdminShell } from './components/AdminShell';
+export { AdminOverviewView } from './components/AdminOverviewView';
+export { AdminUsersView } from './components/AdminUsersView';
+export { AdminUsageView } from './components/AdminUsageView';
+export { AdminJobsView } from './components/AdminJobsView';
+export { AdminFeedbackView } from './components/AdminFeedbackView';
+export { AdminKnowledgeView } from './components/AdminKnowledgeView';

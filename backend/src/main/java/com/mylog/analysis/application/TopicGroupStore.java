@@ -45,5 +45,5 @@ public interface TopicGroupStore {
     void apply(UUID userId, Changes changes, Instant now);
 
     /** Provider metadata only (operation TOPIC_GROUPING or TOPIC_MERGE); never prompt or text. */
-    void recordUsage(String operation, TopicGroupingAi.Result<?> result, long latencyMs, Instant now);
+    void recordUsage(UUID userId, String operation, TopicGroupingAi.Result<?> result, long latencyMs, Instant now);
 }

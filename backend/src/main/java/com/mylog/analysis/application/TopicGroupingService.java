@@ -450,7 +450,7 @@ public class TopicGroupingService {
             long started = System.nanoTime();
             var result = call.get();
             calls++;
-            store.recordUsage(operation, result, Duration.ofNanos(System.nanoTime() - started).toMillis(), clock.instant());
+            store.recordUsage(userId, operation, result, Duration.ofNanos(System.nanoTime() - started).toMillis(), clock.instant());
             return result;
         }
     }

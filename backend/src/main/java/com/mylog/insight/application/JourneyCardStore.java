@@ -88,5 +88,5 @@ public interface JourneyCardStore {
     void saveProgress(UUID userId, UUID cardId, LocalDate checkedOn, JourneyCardRules.Progress progress, Instant now);
 
     /** Provider metadata only (operation FADED_CHECK); never prompt or text. */
-    void recordUsage(String operation, TopicGroupingAi.Result<?> result, long latencyMs, Instant now);
+    void recordUsage(UUID userId, String operation, TopicGroupingAi.Result<?> result, long latencyMs, Instant now);
 }

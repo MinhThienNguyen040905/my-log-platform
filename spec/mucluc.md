@@ -60,6 +60,7 @@ Tiến độ tổng hợp đối chiếu code ngày 2026-12-06: [PROJECT_STATUS.
 | | | UC-25 | [`UC-25-operations-failed-jobs.md`](14-admin/UC-25-operations-failed-jobs.md) | Theo dõi vận hành và xử lý tác vụ lỗi |
 | | | UC-28 | [`UC-28-safety-resources-rules.md`](14-admin/UC-28-safety-resources-rules.md) | Duyệt nguồn hỗ trợ và quy tắc phản hồi an toàn |
 | | | UC-30 | [`UC-30-account-plan.md`](14-admin/UC-30-account-plan.md) | Quản lý gói tài khoản Free/Pro (quản trị cấp tay, hiện chỉ là nhãn) |
+| | | UC-31 | [`UC-31-usage-system-status.md`](14-admin/UC-31-usage-system-status.md) | Xem mức sử dụng API và tình trạng hệ thống |
 
 ## Tra theo mã UC
 
@@ -84,6 +85,7 @@ Tiến độ tổng hợp đối chiếu code ngày 2026-12-06: [PROJECT_STATUS.
 - [UC-28](14-admin/UC-28-safety-resources-rules.md) — Duyệt nguồn hỗ trợ và quy tắc phản hồi an toàn
 - [UC-29](12-export-deletion/UC-29-start-over.md) — Bắt đầu lại
 - [UC-30](14-admin/UC-30-account-plan.md) — Quản lý gói tài khoản Free/Pro
+- [UC-31](14-admin/UC-31-usage-system-status.md) — Xem mức sử dụng API và tình trạng hệ thống
 - [UC-01](01-identity-auth/UC-01-register-verify-email.md) — Đăng ký và xác minh email
 - [UC-02](01-identity-auth/UC-02-login-logout.md) — Đăng nhập và đăng xuất
 - [UC-03](01-identity-auth/UC-03-reset-password.md) — Lấy lại mật khẩu

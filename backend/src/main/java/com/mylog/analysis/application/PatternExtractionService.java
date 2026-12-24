@@ -57,7 +57,7 @@ public class PatternExtractionService {
             if (input == null) { skipped++; continue; }
             long started = System.nanoTime();
             PatternExtractor.Result result = reader.extract(input.title(), input.plainText());
-            store.recordUsage(result, Duration.ofNanos(System.nanoTime() - started).toMillis(), clock.instant());
+            store.recordUsage(userId, result, Duration.ofNanos(System.nanoTime() - started).toMillis(), clock.instant());
             if (!result.succeeded()) { failed++; continue; }
             var accepted = PatternSignalValidator.accept(result.signals(), input.title(), input.plainText());
             if (store.save(userId, candidate, ThinkingPatternTaxonomy.VERSION, result, accepted, clock.instant())) {

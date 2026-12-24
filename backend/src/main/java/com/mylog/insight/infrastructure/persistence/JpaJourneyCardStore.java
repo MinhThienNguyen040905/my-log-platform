@@ -437,17 +437,17 @@ class JpaJourneyCardStore implements JourneyCardStore {
     }
 
     @Override @Transactional
-    public void recordUsage(String operation, TopicGroupingAi.Result<?> result, long latencyMs, Instant now) {
+    public void recordUsage(UUID userId, String operation, TopicGroupingAi.Result<?> result, long latencyMs, Instant now) {
         em.createNativeQuery("""
                 INSERT INTO ai_usage_records(id, job_id, analysis_id, provider, model, operation, input_tokens,
-                    output_tokens, estimated_cost_usd, latency_ms, request_status, created_at)
-                VALUES (?1, NULL, NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+                    output_tokens, estimated_cost_usd, latency_ms, request_status, created_at, user_id)
+                VALUES (?1, NULL, NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
                 """).setParameter(1, ids.next()).setParameter(2, result.provider()).setParameter(3, result.model())
                 .setParameter(4, operation).setParameter(5, Math.max(0, result.inputTokens()))
                 .setParameter(6, Math.max(0, result.outputTokens())).setParameter(7, result.estimatedCostUsd())
                 .setParameter(8, (int) Math.min(Integer.MAX_VALUE, Math.max(0, latencyMs)))
                 .setParameter(9, result.succeeded() ? "SUCCEEDED" : "FAILED")
-                .setParameter(10, Timestamp.from(now)).executeUpdate();
+                .setParameter(10, Timestamp.from(now)).setParameter(11, userId).executeUpdate();
     }
 
     private static LocalDate date(Object value, ZoneId zone) {

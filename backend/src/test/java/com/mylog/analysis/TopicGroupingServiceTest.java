@@ -303,6 +303,6 @@ class TopicGroupingServiceTest {
             members.replaceAll(m -> m.signalId().equals(id) ? change.apply(m) : m);
         }
 
-        @Override public void recordUsage(String operation, TopicGroupingAi.Result<?> result, long latencyMs, Instant now) {}
+        @Override public void recordUsage(UUID userId, String operation, TopicGroupingAi.Result<?> result, long latencyMs, Instant now) {}
     }
 }

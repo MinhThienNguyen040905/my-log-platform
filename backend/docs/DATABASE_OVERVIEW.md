@@ -4,7 +4,7 @@
 > PostgreSQL 17 + pgvector + Flyway  
 > Phạm vi: MVP và đường mở rộng đã xác định trong kiến trúc backend
 
-Tài liệu này mô tả thiết kế schema; Flyway migration là nguồn schema thực thi. Repository hiện có V1–V25, tạo 58 bảng nghiệp vụ (V25 hành trình "Điều mình nhận ra", xem spec 15), không tính `flyway_schema_history`. Đọc [giải thích từng bảng Flyway](DATABASE_TABLES_EXPLAINED.md) để xem mục đích, khóa, dữ liệu và luồng sử dụng. Sơ đồ Mermaid bên dưới chỉ minh họa quan hệ chính; file `docs/database/mylog.dbml` được các tài liệu cũ nhắc tới hiện không có trong repository.
+Tài liệu này mô tả thiết kế schema; Flyway migration là nguồn schema thực thi. Repository hiện có V1–V28, tạo 59 bảng nghiệp vụ (V25 hành trình "Điều mình nhận ra", xem spec 15; V28 mức sử dụng, xem spec 14 UC-31), không tính `flyway_schema_history`. Đọc [giải thích từng bảng Flyway](DATABASE_TABLES_EXPLAINED.md) để xem mục đích, khóa, dữ liệu và luồng sử dụng. Sơ đồ Mermaid bên dưới chỉ minh họa quan hệ chính; file `docs/database/mylog.dbml` được các tài liệu cũ nhắc tới hiện không có trong repository.
 
 ## 1. Mục tiêu thiết kế
 
@@ -414,6 +414,7 @@ Theo dõi chi phí mà không lưu prompt:
 
 ```text
 id UUID PK
+user_id UUID FK users CASCADE  -- V28; null chỉ ở bản ghi cũ không suy ra được
 job_id UUID FK ai_jobs SET NULL
 analysis_id UUID FK ai_analyses SET NULL
 provider, model VARCHAR

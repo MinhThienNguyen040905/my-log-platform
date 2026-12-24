@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Crown, Save } from 'lucide-react';
+import { useState } from 'react';
 import type { AccountPlan, AdminUserItem } from '../api/types';
 import { changeAdminUserPlan } from '../api/admin-api';
 import { useToast } from '@/providers/ToastProvider';
+import { ApiError } from '@/lib/api/client';
+import styles from '../styles/admin.module.css';
 
 /** Reason codes offered on the web (UC-30 §9); the backend checks only their format. */
 const REASONS: Record<AccountPlan, { code: string; label: string }[]> = {
@@ -58,66 +59,33 @@ export function AdminUserPlanForm({ user, onChanged }: AdminUserPlanFormProps) {
       });
       showToast({ title: 'Đã cập nhật gói', message: `Tài khoản ${user.id.slice(0, 8)}... đang ở gói ${updated.effectivePlan}.`, type: 'success' });
       onChanged(updated);
-    } catch {
-      showToast({ title: 'Không đổi được gói', message: 'Kiểm tra ngày hết hạn, hoặc tài khoản có thể là của bạn hay đang bị xóa.', type: 'error' });
+    } catch (error) {
+      showToast({ title: 'Không đổi được gói', message: error instanceof ApiError ? error.message : 'Vui lòng thử lại.', type: 'error' });
     } finally {
       setSaving(false);
     }
   };
 
-  const planButton = (value: AccountPlan) => (
-    <button
-      type="button"
-      onClick={() => choosePlan(value)}
-      aria-pressed={plan === value}
-      className={`flex-1 py-1.5 rounded-xl border-2 border-black font-space text-xs font-extrabold transition-all cursor-pointer ${
-        plan === value ? 'bg-primary-container shadow-neo-xs' : 'bg-white hover:bg-paper-warm text-gray-700'
-      }`}
-    >
-      {value}
-    </button>
-  );
-
   return (
-    <form onSubmit={submit} className="bg-white p-5 rounded-2xl border-2 border-black shadow-neo-sm flex flex-col gap-3" data-testid="admin-plan-form">
-      <h3 className="font-space text-xs font-extrabold uppercase text-black border-b border-black/15 pb-2 flex items-center gap-1.5">
-        <Crown className="w-3.5 h-3.5" aria-hidden="true" />
-        Đổi gói tài khoản
-      </h3>
-      <div className="flex gap-2" role="group" aria-label="Gói mới">
-        {planButton('FREE')}
-        {planButton('PRO')}
+    <form onSubmit={submit} className={`${styles.box} grid gap-3`} data-testid="admin-plan-form">
+      <h3 className="font-space text-base font-semibold">Đổi gói</h3>
+      <div className={styles.segments} role="group" aria-label="Gói mới">
+        <button type="button" onClick={() => choosePlan('FREE')} aria-pressed={plan === 'FREE'}>Free</button>
+        <button type="button" onClick={() => choosePlan('PRO')} aria-pressed={plan === 'PRO'}>Pro</button>
       </div>
       {plan === 'PRO' && (
-        <label className="flex flex-col gap-1 font-space text-xs font-bold text-gray-700">
+        <label className={styles.field}>
           Hết hạn (để trống nếu không thời hạn)
-          <input
-            type="date"
-            value={expiryDate}
-            min={today()}
-            onChange={(event) => setExpiryDate(event.target.value)}
-            className="p-2 border-2 border-black rounded-xl bg-paper-warm/30 font-mono text-xs focus:outline-none focus:bg-white"
-          />
+          <input type="date" value={expiryDate} min={today()} onChange={(event) => setExpiryDate(event.target.value)} />
         </label>
       )}
-      <label className="flex flex-col gap-1 font-space text-xs font-bold text-gray-700">
+      <label className={styles.field}>
         Lý do
-        <select
-          value={reasonCode}
-          onChange={(event) => setReasonCode(event.target.value)}
-          className="p-2 border-2 border-black rounded-xl bg-paper-warm/30 font-space text-xs font-bold focus:outline-none cursor-pointer"
-        >
-          {REASONS[plan].map((reason) => (
-            <option key={reason.code} value={reason.code}>{reason.label} ({reason.code})</option>
-          ))}
+        <select value={reasonCode} onChange={(event) => setReasonCode(event.target.value)}>
+          {REASONS[plan].map((reason) => <option key={reason.code} value={reason.code}>{reason.label}</option>)}
         </select>
       </label>
-      <button
-        type="submit"
-        disabled={saving}
-        className="self-end px-3 py-1.5 rounded-xl border-2 border-black bg-primary-container hover:bg-[#a5f01e] text-black font-space text-xs font-extrabold shadow-neo-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-      >
-        <Save className="w-3.5 h-3.5" aria-hidden="true" />
+      <button type="submit" className={`${styles.button} ${styles.primary}`} disabled={saving}>
         {saving ? 'Đang lưu...' : 'Lưu gói'}
       </button>
     </form>

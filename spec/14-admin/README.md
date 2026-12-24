@@ -8,7 +8,7 @@ Quản lý tài khoản, vận hành, tác vụ lỗi, nguồn hỗ trợ và qu
 
 - **Module backend:** `com.mylog.admin` (controller, dashboard), `com.mylog.identity` (`AdminAccountService`), `com.mylog.analysis` (`AdminJobService`), `com.mylog.audit`, `com.mylog.platform`
 - **API gốc:** `/api/v1/admin`
-- **Web:** [`features/admin`](../../front-end/my-app-web/features/admin) (trang `/admin`, `AdminConsoleView`)
+- **Web:** [`features/admin`](../../front-end/my-app-web/features/admin) (trang `/admin` và các trang con, khung chung `AdminShell`)
 - **Mobile:** —
 - **Migration:** `V2` (`audit_logs`, vai trò/quyền), `V6`, `V12` (seed vai trò và quyền quản trị) (trong [`db/migration`](../../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** [`M8_RELEASE_RUNBOOK.md`](../../backend/docs/M8_RELEASE_RUNBOOK.md), [`M8_THREAT_MODEL.md`](../../backend/docs/M8_THREAT_MODEL.md)
@@ -34,14 +34,15 @@ Quản lý tài khoản, vận hành, tác vụ lỗi, nguồn hỗ trợ và qu
 - [UC-25 — Theo dõi vận hành và xử lý tác vụ lỗi](UC-25-operations-failed-jobs.md)
 - [UC-28 — Duyệt nguồn hỗ trợ và quy tắc phản hồi an toàn](UC-28-safety-resources-rules.md)
 - [UC-30 — Quản lý gói tài khoản (Free/Pro)](UC-30-account-plan.md)
+- [UC-31 — Xem mức sử dụng API và tình trạng hệ thống](UC-31-usage-system-status.md)
 
 ## 3. Business rule và phân quyền
 
 Mỗi endpoint quản trị kiểm **quyền** cụ thể (`@PreAuthorize("hasAuthority(...)")`), không kiểm vai trò. Quyền lấy từ `user_roles` → `role_permissions` mỗi lần xác thực.
 
-| Vai trò (`V12`, `V14`, `V27`) | Quyền |
+| Vai trò (`V12`, `V14`, `V27`, `V28`) | Quyền |
 |---|---|
-| `SYSTEM_ADMIN` | `users:read-metadata`, `users:suspend`, `users:manage-plan`, `jobs:read`, `jobs:retry`, `admin:dashboard`, `feedback:read`, `feedback:manage` |
+| `SYSTEM_ADMIN` | `users:read-metadata`, `users:suspend`, `users:manage-plan`, `jobs:read`, `jobs:retry`, `admin:dashboard`, `usage:read`, `feedback:read`, `feedback:manage` |
 | `SUPPORT_AGENT` | `users:read-metadata`, `feedback:read`, `feedback:manage` |
 | `SAFETY_ADMIN` | `safety:manage` (chưa có API dùng) |
 | `CONTENT_EDITOR` | `knowledge:write` |
@@ -50,24 +51,27 @@ Mỗi endpoint quản trị kiểm **quyền** cụ thể (`@PreAuthorize("hasAu
 
 - Quản trị chỉ thấy metadata đã làm sạch. Không quyền nào cho phép giải mã nhật ký. Ngoại lệ có chủ đích: nội dung góp ý (người dùng tự gửi cho đội hỗ trợ, xem UC-26).
 - Mọi thao tác ghi (và việc đọc góp ý) đều ghi `audit_logs`; audit không chứa nội dung.
-- Số liệu tổng hợp chỉ hiện khi nhóm ≥ 20 người.
+- Số liệu tổng hợp chỉ hiện khi nhóm ≥ 20 người. Ngoại lệ: mức sử dụng theo UUID (UC-31).
 - Chi tiết ở từng UC.
 
 ### Trang `/admin` hiển thị theo quyền
 
 Trang `/admin` không phải "có hoặc không": mỗi phần chỉ hiện khi người dùng có quyền tương ứng. Web đọc quyền từ `adminPermissions` trong `GET /me` ([02-profile-consent](../02-profile-consent/README.md)).
 
-| Phần trên `/admin` | Hiện khi có | Thao tác cần thêm quyền |
+| Trang | Hiện khi có | Thao tác cần thêm quyền |
 |---|---|---|
-| Số liệu tổng hợp | `admin:dashboard` | — |
-| Tab người dùng | `users:read-metadata` | Nút đình chỉ/khôi phục: `users:suspend`; form đổi gói: `users:manage-plan` |
-| Tab job AI | `jobs:read` | Nút thử lại: `jobs:retry` |
-| Tab góp ý | `feedback:read` | Form cập nhật trạng thái/người phụ trách: `feedback:manage` |
-| Tab kho kiến thức | `knowledge:write` hoặc `knowledge:review` | Tạo/sửa/gửi duyệt: `knowledge:write`; duyệt/từ chối/lưu trữ: `knowledge:review` |
+| `/admin` Tổng quan | Bất kỳ quyền nào trong cột này | Số liệu tổng hợp và tình trạng hệ thống: `admin:dashboard`; số tác vụ thất bại: `jobs:read` |
+| `/admin/users` Người dùng | `users:read-metadata` | Nút đình chỉ/khôi phục: `users:suspend`; form đổi gói: `users:manage-plan` |
+| `/admin/usage` Mức sử dụng | `usage:read` | Mức sử dụng trong chi tiết tài khoản cũng cần `usage:read` |
+| `/admin/jobs` Tác vụ nền | `jobs:read` | Nút thử lại: `jobs:retry` |
+| `/admin/feedback` Góp ý | `feedback:read` | Form cập nhật trạng thái: `feedback:manage` |
+| `/admin/knowledge` Kho kiến thức | `knowledge:write` hoặc `knowledge:review` | Tạo/sửa/gửi duyệt: `knowledge:write`; duyệt/từ chối/lưu trữ: `knowledge:review` |
 
-- `isAdmin = true` (và Navbar hiện liên kết `/admin`) khi người dùng có ít nhất một quyền ở cột "Hiện khi có". `safety:manage` và `audit:read` chưa có phần nào trên trang nên không tính.
-- Trang mở tab đầu tiên người dùng được xem, theo thứ tự trong bảng. Chỉ gọi API của phần đang hiện.
-- Không có quyền nào ở cột "Hiện khi có" (kể cả khi vào thẳng URL): trang hiện "Không có quyền truy cập quản trị".
+- `isAdmin = true` (và Navbar hiện liên kết `/admin`) khi người dùng có `admin:dashboard` hoặc ít nhất một quyền ở cột "Hiện khi có". `safety:manage` và `audit:read` chưa có phần nào trên trang nên không tính.
+- Menu chỉ có các trang người dùng được xem, theo thứ tự trong bảng. Chỉ gọi API của trang đang mở.
+- Trang tổng quan đếm tác vụ thất bại trong 100 job mới nhất và ghi rõ phạm vi này. Trang tổng quan không đếm góp ý, vì gọi danh sách góp ý sẽ ghi audit từng dòng (UC-26).
+- Vào thẳng URL của trang không có quyền: trang báo không có quyền xem mục đó và không gọi API.
+- Không có quyền quản trị nào nói trên (kể cả khi vào thẳng URL): trang hiện "Không có quyền truy cập quản trị".
 - Một phần trả `401`/`403`/lỗi khác: chỉ phần đó hiện lỗi, các phần còn lại vẫn dùng được. `401` vẫn theo luồng hết phiên đăng nhập chung.
 - Ẩn nút chỉ để dễ dùng; backend vẫn kiểm quyền ở từng endpoint.
 
@@ -84,6 +88,7 @@ Trang `/admin` không phải "có hoặc không": mỗi phần chỉ hiện khi 
 | GET | `/api/v1/admin/ai-jobs` | `jobs:read` | `cursor?`, `limit` 1–100 (mặc định 20) | `{items: AdminJob[], nextCursor}` | 400, 401, 403 |
 | POST | `/api/v1/admin/ai-jobs/{jobId}:retry` | `jobs:retry` | — | `202` | 401, 403, 409 |
 
+- Mức sử dụng và tình trạng hệ thống (`/admin/usage`, `/admin/users/{userId}/usage`, `/admin/system-status`): xem [UC-31](UC-31-usage-system-status.md).
 - `AdminUser = {id, status, createdAt, lastLoginAt, version, plan, planExpiresAt, effectivePlan}` (trường gói xem [UC-30](UC-30-account-plan.md)).
 - `AdminJob = {id, userId, type, status, attempt, errorCode, createdAt, availableAt}`.
 - `reasonCode` khớp `[A-Z0-9_]{3,60}`.
@@ -93,8 +98,9 @@ Trang `/admin` không phải "có hoặc không": mỗi phần chỉ hiện khi 
 
 - `roles`, `permissions`, `role_permissions`, `user_roles` (`V2`; seed quản trị ở `V12`, quyền góp ý ở `V14`). `user_roles.expires_at` cho phép vai trò có thời hạn.
 - `audit_logs` (`V2`): `actor_user_id` (`ON DELETE SET NULL`), `actor_type`, `action`, `target_type`, `target_id`, `reason_code`, `safe_metadata`, `trace_id`, `occurred_at`. Index theo người thực hiện và theo đối tượng.
+- `api_usage_daily` và `ai_usage_records.user_id` (`V28`): mức sử dụng theo người dùng, giữ 90 ngày (UC-31).
 - `users.plan_tier`, `users.plan_expires_at` (`V27`): gói tài khoản (UC-30).
-- Action quản trị đang ghi: `USER_SUSPENDED`, `USER_RESTORED`, `USER_PLAN_SET_PRO`, `USER_PLAN_SET_FREE` (`actor_type = ADMIN`), `AI_JOB_RETRIED` (`ADMIN`), `FEEDBACK_READ`, `FEEDBACK_UPDATED` (`USER`).
+- Action quản trị đang ghi: `USER_SUSPENDED`, `USER_RESTORED`, `USER_PLAN_SET_PRO`, `USER_PLAN_SET_FREE`, `USER_USAGE_READ` (`actor_type = ADMIN`), `AI_JOB_RETRIED` (`ADMIN`), `FEEDBACK_READ`, `FEEDBACK_UPDATED` (`USER`).
 - Bảng được thao tác: `users.status`, `auth_sessions` (thu hồi khi đình chỉ), `ai_jobs`, `journal_entries` (trạng thái phân tích khi chạy lại job), `safety_resources` và `safety_policy_versions` (`V7`, UC-28).
 
 ## 6. Safety, quyền riêng tư và consent
@@ -110,7 +116,7 @@ Trang `/admin` không phải "có hoặc không": mỗi phần chỉ hiện khi 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
 | Backend | đang làm | UC-24 đã kiểm chứng; UC-25 xong nhưng job chưa có test riêng; UC-28 chưa có API; UC-30 đã kiểm chứng backend; `adminPermissions` trong `GET /me` đã kiểm chứng (`IdentityFlowIntegrationTest`) |
-| Web | đang làm | Hiển thị `/admin` theo quyền và trạng thái job theo backend: đã kiểm chứng (Playwright `selfcare-and-missing-features.spec.ts`, API mock). UC-28 chưa có |
+| Web | đang làm | Các trang con và menu theo quyền, trạng thái job, tải thêm trang, đổi gói, đình chỉ/khôi phục: đã kiểm chứng (Playwright `selfcare-and-missing-features.spec.ts`, `admin-console.spec.ts`, API mock). UC-28 chưa có |
 | Mobile | không áp dụng | Chỉ dành cho quản trị trên web |
 
 ### Quyết định ngày 2026-12-02
@@ -122,8 +128,22 @@ Trang `/admin` không phải "có hoặc không": mỗi phần chỉ hiện khi 
   - API xem audit cho `audit:read`.
   - API và giao diện duyệt nguồn hỗ trợ/policy cho `safety:manage` (UC-28).
 
+### Quyết định ngày 2026-12-24
+
+Bản mẫu giao diện: [`artifacts/admin-mockup/index.html`](../../artifacts/admin-mockup/index.html) (dữ liệu giả, chỉ để tham khảo bố cục).
+
+- **Một admin, một vai trò.** Chỉ có một người quản trị với một vai trò `ADMIN` có mọi quyền ở mục 3; bỏ các vai trò quản trị khác. Endpoint vẫn kiểm từng quyền như hiện nay. **Chưa làm:** backend và database vẫn theo bảng vai trò ở mục 3 cho tới khi có migration mới.
+- **Admin được tự duyệt** nội dung do mình soạn (UC-27, UC-28), kèm bước xác nhận đã kiểm tra và ghi audit. **Chưa làm:** backend vẫn trả `409` khi tự duyệt.
+- **Tìm tài khoản bằng email chính xác**, chỉ trả về tài khoản khớp, không trả email, có ghi audit. **Chưa làm.**
+- **Đo mức sử dụng API** theo từng người dùng (request, lượt AI, token, chi phí ước tính), hiển thị theo UUID, lưu 90 ngày, xóa khi xóa tài khoản hoặc "Bắt đầu lại"; không lưu nội dung, IP hay đường dẫn chi tiết. Admin mở số liệu của một người thì ghi audit. **Đã làm** (UC-31).
+- **Khối "Tình trạng hệ thống"** ở trang tổng quan: dịch vụ AI, hàng đợi, hạn mức AI trong ngày, lỗi API. **Đã làm** (UC-31). Không làm trang theo dõi hạ tầng riêng.
+- **Thứ tự:** (1) sửa lỗi giao diện hiện có; (2) tách `/admin` thành các trang con theo bản mẫu; (3) đo API và tình trạng hệ thống; (4) tìm theo email, lịch sử thao tác, theo dõi job khác; (5) danh sách kho kiến thức; (6) nội dung safety.
+- Giai đoạn 1: **đã làm** ngày 2026-12-24, chi tiết ở UC-24, UC-25, UC-26, UC-27 và UC-30.
+- Giai đoạn 2: **đã làm** ngày 2026-12-24. `/admin` tách thành trang tổng quan và bốn trang con (mục 3). Phần nào backend chưa có API thì chưa đưa lên giao diện.
+- Giai đoạn 3: **đã làm** ngày 2026-12-24, chi tiết ở UC-31. `V28` chưa áp dụng lên database đang cấu hình.
+
 ## 8. Câu hỏi mở
 
-- Gán/thu hồi vai trò hiện chỉ qua DB. Có cần API và audit cho việc này không?
+- ~~Gán/thu hồi vai trò có cần API không?~~ Quyết định 2026-12-24: chỉ một admin, gán qua DB.
 - MFA cho quản trị là điều kiện phát hành (M8). Chưa có thiết kế.
 - Khi nào làm các phần "chưa làm" ở trên? UC-28 chặn việc phân tích AI ở môi trường thật (chưa có policy safety được duyệt), nên nên ưu tiên trước.

@@ -152,6 +152,11 @@ mylog:
     schedule-delay-ms: ${MYLOG_REPORTS_SCHEDULE_DELAY_MS:3600000}
     # true: each user may regenerate one report per local week (production). false: any time, for local testing.
     weekly-regenerate-limit: ${MYLOG_REPORTS_WEEKLY_REGENERATE_LIMIT:true}
+  # Usage metering and the admin system status (spec 14-admin UC-31).
+  usage:
+    flush-delay-ms: ${MYLOG_USAGE_FLUSH_DELAY_MS:15000}
+    # Alert mark for tokens per UTC day, chosen by the operator; 0 = not set. Never blocks a call.
+    ai-daily-token-limit: ${MYLOG_AI_DAILY_TOKEN_LIMIT:0}
   exports:
     enabled: ${MYLOG_EXPORTS_ENABLED:true}
     poll-delay-ms: ${MYLOG_EXPORTS_POLL_DELAY_MS:5000}
