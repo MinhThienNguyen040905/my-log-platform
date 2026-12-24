@@ -12,7 +12,7 @@ my-app-mobile/
 │   │   ├── (auth)/                Login, register, email verification
 │   │   ├── (onboarding)/          First-use flow
 │   │   └── (app)/                 Signed-in area: Stack of detail screens
-│   │       └── (tabs)/            Bottom tabs: journal (with calendar sheet), dashboard, insights (reports + self-care), profile
+│   │       └── (tabs)/            Bottom tabs: journal (with calendar sheet), dashboard (recent + reports), insights (patterns + self-care), profile
 │   ├── features/
 │   │   ├── auth/                  Session, auth API, forms
 │   │   ├── onboarding/            Profile setup

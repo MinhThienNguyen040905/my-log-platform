@@ -1,5 +1,12 @@
 # Tổng quan trạng thái MyLog mobile — đối chiếu source 2026-12-06
 
+## Gộp Tổng quan — 2026-12-16
+
+- Tổng quan có Gần đây (7/30/90 ngày), Nhìn lại tuần và Nhìn lại tháng; chọn kỳ cũ, đọc nội dung snapshot và biểu đồ từ evidence. Tham số route giữ kỳ đang xem; chi tiết báo cáo giữ tạo lại/CSV/PDF và lối về Tổng quan.
+- Góc thấu hiểu giữ nhận định có căn cứ, kiểu suy nghĩ/hành trình và tự chăm sóc. Báo cáo không còn xuất hiện ở tab này.
+- Kiểm tra availability trước khi tạo/poll; worker tắt vẫn đọc bản cũ, dừng polling khi rời màn hoặc sau 2 phút và có kiểm tra lại. Backend từ chối tạo/tạo lại bằng `503 REPORTS_UNAVAILABLE`.
+- Kiểm chứng đợt này: TypeScript, lint các file đổi, xuất bundle Android. Chưa thử bố cục mới trên thiết bị/emulator hoặc iOS. Các kết quả Android bên dưới là lịch sử của bố cục cũ.
+
 Đợt cập nhật này chỉ đối chiếu source, không chạy lại typecheck/lint/bundle/API hoặc emulator. Các kết quả 2026-12-01–03 dưới đây được giữ từ ghi nhận cũ; không phải kết quả mới. [Tiến độ toàn dự án](../../backend/docs/PROJECT_STATUS.md) phân biệt code, kiểm chứng và phần còn thiếu. Backend hiện dùng dịch vụ online; Compose/Mailpit chỉ phục vụ môi trường local tùy chọn hoặc test riêng.
 
 ## Phạm vi triển khai

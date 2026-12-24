@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppButton, AppText, Chip, PaperCard, Screen, ScreenHeader, SegmentedControl, Skeleton, StatusView, TAB_EDGES } from '@/components/ui';
@@ -10,10 +10,11 @@ import { MascotPanel } from '@/features/mascot/mascot-panel';
 import { CheckinCard } from '@/features/checkin/checkin-card';
 import { getDashboard, type Dashboard } from '@/features/overview/api';
 import { MetricCard } from '@/features/overview/metric-card';
-import { denseDays, metricTrend, type MetricKey } from '@/features/overview/metric-trend';
+import { average, denseDays, metricTrend, type MetricKey } from '@/features/overview/metric-trend';
 import { MoodStressChart, type TrendView } from '@/features/overview/mood-stress-chart';
 import { SafetySupportModal } from '@/features/safety/safety-support-modal';
 import { formatShortDay } from '@/lib/date';
+import { ReportsSection } from '@/features/insights/reports-section';
 
 type Range = '7d' | '30d' | '90d';
 const RANGES: { value: Range; label: string }[] = [
@@ -69,10 +70,13 @@ function Timeline({ data }: { data: Dashboard }) {
 export default function DashboardScreen() {
   const session = useProtectedProfile();
   const userId = session.profile?.userId;
+  const params = useLocalSearchParams<{ view?: string; report?: string; range?: string }>();
+  const view = params.view === 'weekly' ? 'weekly' : params.view === 'monthly' ? 'monthly' : 'recent';
+  const selectReport = useCallback((id: string) => router.setParams({ report: id }), []);
   const [data, setData] = useState<Dashboard | null>(null);
   /** 90 ngày, để so 30 ngày gần nhất với 30 ngày trước đó (như web). */
   const [history, setHistory] = useState<Dashboard | null>(null);
-  const [range, setRange] = useState<Range>('30d');
+  const range: Range = params.range === '7d' ? '7d' : params.range === '90d' ? '90d' : '30d';
   const [trendView, setTrendView] = useState<TrendView>('mood');
   const [supportOpen, setSupportOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +87,7 @@ export default function DashboardScreen() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể tải tổng quan.'); }
   }, [range]);
   useFocusEffect(useCallback(() => { if (userId) void load(); }, [userId, load]));
-  const changeRange = (value: Range) => { setData(null); setRange(value); };
+  const changeRange = (value: Range) => { setData(null); router.setParams({ range: value }); };
 
   const moods = (data?.topMoods ?? []).filter((item) => item.count > 0)
     .map((item) => { const info = moodInfo(item.code)!; return { key: item.code, label: info.label, color: info.color, count: item.count }; });
@@ -91,7 +95,8 @@ export default function DashboardScreen() {
   const toneTotal = data?.topEmotions.reduce((sum, item) => sum + item.count, 0) ?? 0;
   const tones = toneTotal ? data!.topEmotions.filter((item) => item.count > 0).map((item) => { const info = emotionInfo(item.code);
     return { key: item.code, label: info.label, color: info.color, count: Math.round((item.count / toneTotal) * 100) }; }) : [];
-  const trend = (key: MetricKey) => history ? metricTrend(history.timeline, history.to, key)
+  const trend = (key: MetricKey) => history && range !== '90d' ? metricTrend(history.timeline, history.to, key, Number.parseInt(range, 10))
+    : data ? { current: average(data.timeline, key).value, previous: null, direction: null, good: null }
     : { current: null, previous: null, direction: null, good: null };
   const score = (value: number) => (Math.round(value * 10) / 10).toString().replace('.', ',');
 
@@ -99,7 +104,13 @@ export default function DashboardScreen() {
     <ScreenHeader eyebrow="TỔNG QUAN" title="Những ngày đã qua." />
     <CheckinCard timezone={session.profile?.timezone || 'Asia/Ho_Chi_Minh'} onSaved={() => void load()} />
     <MascotPanel mascot={session.profile?.mascot} variant="overview" streak={data?.currentJournalStreak} />
+    <AppButton title="Viết nhật ký" variant="secondary" onPress={() => router.push('/journal-editor')} />
+    <SegmentedControl accessibilityLabel="Góc nhìn tổng quan" value={view}
+      options={[{ value: 'recent', label: 'Gần đây' }, { value: 'weekly', label: 'Nhìn lại tuần' }, { value: 'monthly', label: 'Nhìn lại tháng' }]}
+      onChange={(value) => router.setParams({ view: value, report: '' })} />
+    {view === 'recent' ? <>
     <SegmentedControl options={RANGES} value={range} onChange={changeRange} accessibilityLabel="Khoảng thời gian" />
+    {data ? <AppText variant="caption">{formatShortDay(data.from)} – {formatShortDay(data.to)} · {data.timezone}</AppText> : null}
     {error ? <StatusView icon="cloud-offline-outline" title="Không thể tải tổng quan" message={error} onRetry={() => void load()} /> : null}
     {!error && !data ? <View style={styles.stack}>
       <View style={styles.stats}>{[0, 1, 2].map((key) => <View key={key} style={styles.stat}><Skeleton height={28} width="60%" /><Skeleton height={12} /></View>)}</View>
@@ -112,7 +123,7 @@ export default function DashboardScreen() {
         <Stat value={data.longestJournalStreak} label="chuỗi dài nhất" />
       </View>
       <View style={styles.section}>
-        <AppText variant="heading" accessibilityRole="header">Trung bình 30 ngày qua</AppText>
+        <AppText variant="heading" accessibilityRole="header">Trung bình {Number.parseInt(range, 10)} ngày gần nhất</AppText>
         <View style={styles.metrics}>
           <MetricCard label="Tâm trạng" icon="happy-outline" trend={trend('moodScore')} format={(v) => `${score(v)}/10`} />
           <MetricCard label="Stress" icon="pulse-outline" trend={trend('stressScore')} format={(v) => `${score(v)}/10`} />
@@ -149,6 +160,9 @@ export default function DashboardScreen() {
           : <AppText variant="caption">Chưa có chủ đề để hiển thị.</AppText>}
       </PaperCard>
     </> : null}
+    </> : userId ? <ReportsSection key={`${userId}|${view}`} type={view === 'monthly' ? 'MONTHLY' : 'WEEKLY'}
+      timezone={session.profile?.timezone || 'Asia/Ho_Chi_Minh'} reportId={params.report || undefined} onSelect={selectReport} /> : null}
+    <AppButton title="Khám phá Góc thấu hiểu" variant="secondary" onPress={() => router.push('/insights')} />
     <View style={styles.support}>
       <Ionicons name="heart-outline" size={22} color={Palette.danger} />
       <View style={styles.flex}>

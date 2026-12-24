@@ -19,6 +19,9 @@ export type Report = { id: string; type: string; from: string; to: string; statu
   evidence?: Evidence[]; entryTitles?: Record<string, string> | null };
 /** Mỗi tuần được tạo lại một lần; `availableFrom` là thứ Hai kế tiếp khi đã dùng. */
 export type RegenerationAllowance = { available: boolean; availableFrom: string };
+export async function getReportAvailability(): Promise<{ enabled: boolean }> {
+  return (await apiRequest('/reports/availability')).json() as Promise<{ enabled: boolean }>;
+}
 export type Page<T> = { items: T[]; nextCursor: string | null };
 export type AccountSession = { id: string; deviceName: string | null; createdAt: string;
   lastUsedAt: string | null; expiresAt: string };

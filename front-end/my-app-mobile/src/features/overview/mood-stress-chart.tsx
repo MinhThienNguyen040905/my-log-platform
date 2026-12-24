@@ -24,7 +24,7 @@ const oneDecimal = (value: number) => (Math.round(value * 10) / 10).toString().r
  * Điểm từng ngày là chấm mờ, đường đậm là trung bình 7 ngày để thấy hướng đi dù số liệu từng ngày dao động
  * (giống web). Không tô vùng: hai chuỗi không che nhau. Trục ngày đủ mọi ngày trong khoảng đã chọn.
  */
-export function MoodStressChart({ days, view }: { days: DailyMetric[]; view: TrendView }) {
+export function MoodStressChart({ days, view }: { days: Pick<DailyMetric, 'date' | 'moodScore' | 'stressScore'>[]; view: TrendView }) {
   const [width, setWidth] = useState(0);
   const shown = (['mood', 'stress'] as const).filter((key) => view === 'both' || view === key);
   const values = { mood: days.map((day) => day.moodScore), stress: days.map((day) => day.stressScore) };
