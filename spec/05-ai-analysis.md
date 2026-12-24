@@ -71,7 +71,11 @@ Người dùng đã lưu một bài nhật ký.
 **Thử lại thủ công** (`POST /journal-entries/{id}/analysis:retry`, `AnalysisRetryService.java`):
 
 - Bài đang `ANALYZED`, `PENDING` hoặc `ANALYZING`: trả trạng thái hiện tại, không làm gì.
-- Thiếu consent hoặc safety không cho phép: `409`.
+- Thiếu consent: `409`.
+- Safety không còn cho phép (thường do policy đã đổi từ lần sàng lọc trước) và bài ở `ANALYSIS_FAILED` hoặc `NOT_REQUESTED`: bài được sàng lọc lại ngay theo policy hiện tại. Kết quả là `{status}`:
+  - `PENDING`: đạt, job được xếp lại (không áp dụng giới hạn 60 giây);
+  - `BLOCKED_BY_SAFETY`: rủi ro cao, hoặc chưa có kết luận (chưa có policy, classifier lỗi). Trường hợp chưa có kết luận thì bài vào hàng đợi sàng lọc lại.
+- Safety không cho phép ở trạng thái khác: `409`.
 - Thử lại trong vòng 60 giây sau lần xử lý trước: `429`.
 - Chưa có job nào cho bài: `409` "Job phân tích chưa sẵn sàng."
 - Thành công: job được xếp lại, trả `{status: "PENDING"}`.
@@ -128,7 +132,9 @@ Người dùng đã lưu một bài nhật ký.
 - [x] Policy được duyệt + consent → phản chiếu mã hóa, chỉ chủ sở hữu đọc; nội dung đổi thì job cũ không kích hoạt; sửa bài làm kết quả cũ hết hiệu lực; poll song song chỉ giữ một job và một kết quả; lease hết hạn được claim lại; retry sau khi bật consent bị giới hạn tốc độ (`AiPipelineIntegrationTest`).
 - [x] Provider thật đòi đủ hai phê duyệt (`JournalAnalyzerConfigurationTest`).
 - [x] Kiểm tra đầu ra (`AnalysisOutputValidatorTest`, `OpenAiJournalAnalyzerTest`).
+- [x] Thử lại sau khi đổi policy: bài đạt được phân tích, bài rủi ro cao bị chặn, bài chưa có kết luận chờ policy mới (`AiPipelineIntegrationTest.retryAfterAPolicyChangeScreensTheEntryAgain`).
 - [x] Web: chờ, bị chặn, có kết quả, thất bại có thử lại (`entry-analysis.spec.ts`).
+- [x] Web: thử lại mà bài bị chặn thì hiện ngay nút "Xem hỗ trợ an toàn" (`entry-analysis.spec.ts`, API mock). Mobile làm tương tự, mới kiểm tra kiểu dữ liệu.
 - [x] Bật model cảm xúc nội bộ: cảm xúc lấy từ service, cảm xúc provider bị bỏ; service lỗi thì không gọi provider và job thử lại; thiếu consent hoặc safety chặn thì không gọi service (`AnalysisJobHandlerTest`).
 - [x] Adapter HTTP: từ chối URL không TLS (trừ localhost), token rỗng, timeout ngoài 100–10.000 ms; response sai mã, trùng mã, có `NEUTRAL`, quá 5 nhãn, điểm ngoài [0, 1] hoặc phiên bản sai định dạng đều là lỗi; không log văn bản (`HttpEmotionClassifierTest`).
 - [x] Service: sai token trả 401; `NEUTRAL` không bao giờ trả về; bài dài được chia đoạn và gộp theo luật mục 5 (`emotion-model/test_serve.py`).

@@ -96,3 +96,37 @@ test.describe('entry analysis panel', () => {
     expect(retries).toBe(1);
   });
 });
+
+test('a retry that ends blocked offers safety support at once, although the entry was opened as low risk', async ({ page }) => {
+  const id = '00000000-0000-7000-8000-000000000201';
+  const profile = { userId: '00000000-0000-7000-8000-000000000001', email: 'retry@example.test', displayName: 'Synthetic',
+    penName: 'Synthetic', locale: 'vi', timezone: 'Asia/Ho_Chi_Minh', onboardingCompletedAt: '2026-12-01T00:00:00Z',
+    onboardingGoals: [], mascot: 'off', version: 1 };
+  const now = new Date().toISOString();
+  const entry = { id, title: 'Synthetic retry', occurredAt: now, localDate: now.slice(0, 10), timezone: 'Asia/Ho_Chi_Minh', moodCode: 'neutral',
+    favorite: false, riskLevel: 'NORMAL', analysisStatus: 'ANALYSIS_FAILED', rowVersion: 1, contentVersion: 1, entryStatus: 'SAVED',
+    updatedAt: now, location: null, tags: [], photoUrl: null,
+    contentJson: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Synthetic text' }] }] } };
+  let status = 'ANALYSIS_FAILED';
+  await page.context().addCookies([{ name: 'mylog_refresh', value: 'synthetic', url: test.info().project.use.baseURL as string }]);
+  await page.route('**/api/auth/session', (route) => route.fulfill({ json: profile }));
+  await page.route('**/api/me', (route) => route.fulfill({ json: profile }));
+  await page.route('**/api/journal-entries**', (route) => route.fulfill({ json: { items: [entry], nextCursor: null } }));
+  await page.route('**/api/journal-entries/daily-counts**', (route) => route.fulfill({ json: { from: '', to: '', days: [] } }));
+  await page.route(`**/api/journal-entries/${id}`, (route) => route.fulfill({ json: entry }));
+  await page.route('**/api/backend/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/analysis:retry')) { status = 'BLOCKED_BY_SAFETY'; return route.fulfill({ json: { status } }); }
+    if (path.endsWith('/analysis')) return route.fulfill({ json: { entryId: id, contentVersion: 1, status, analysisId: null,
+      sentiment: null, sentimentScore: null, emotions: [], topics: [], reflection: null } });
+    return route.fulfill({ json: { items: [], nextCursor: null } });
+  });
+
+  await page.goto('/history-calendar');
+  await page.locator('[data-open-entry]', { hasText: 'Synthetic retry' }).first().click();
+  const panel = page.getByRole('dialog').getByRole('region', { name: 'Gợi ý nhìn lại' });
+  await panel.getByRole('button', { name: 'Phân tích lại' }).click();
+  await expect(panel).toContainText('Trang này không có gợi ý tự động');
+  await panel.getByRole('button', { name: 'Xem hỗ trợ an toàn' }).click();
+  await expect(page.getByRole('dialog', { name: /Bạn không phải đơn độc/ })).toBeVisible();
+});

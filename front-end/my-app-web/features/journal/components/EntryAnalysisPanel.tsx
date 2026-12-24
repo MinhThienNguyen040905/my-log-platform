@@ -56,7 +56,8 @@ export function EntryAnalysisPanel({ entryId, contentVersion, riskLevel }: Props
   const status = data?.status;
   const updates = queryClient.getQueryState(queryKey)?.dataUpdateCount ?? 0;
   const timedOut = isAnalysisWaiting(status) && updates > ANALYSIS_POLL_DELAYS_MS.length;
-  const highRisk = riskLevel === 'HIGH' || riskLevel === 'CRITICAL';
+  // A retry may screen the entry again, and then the risk level read with the entry is out of date.
+  const offerSupport = riskLevel === 'HIGH' || riskLevel === 'CRITICAL' || retry.data?.status === 'BLOCKED_BY_SAFETY';
   const emotions = (data?.emotions ?? []).map((code) => ANALYSIS_EMOTION_LABELS[code]).filter(Boolean);
   const topics = (data?.topics ?? []).map((code) => ANALYSIS_TOPIC_LABELS[code]).filter(Boolean);
 
@@ -92,7 +93,7 @@ export function EntryAnalysisPanel({ entryId, contentVersion, riskLevel }: Props
         ) : status === 'BLOCKED_BY_SAFETY' ? (
           <div className="flex flex-col gap-2 text-sm">
             <p>Trang này không có gợi ý tự động. Nếu bạn đang thấy khó khăn, bạn có thể xem các cách tìm hỗ trợ.</p>
-            {highRisk && (
+            {offerSupport && (
               <button type="button" onClick={() => setSafetyOpen(true)} className="self-start rounded-xl border-2 border-black bg-white px-3 py-1.5 font-space text-xs font-bold shadow-neo-sm cursor-pointer">
                 Xem hỗ trợ an toàn
               </button>
