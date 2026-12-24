@@ -1,5 +1,6 @@
 package com.mylog.journal.infrastructure;
 
+import com.mylog.journal.application.CompanionAiUsage;
 import com.mylog.journal.application.CompanionResponder;
 import com.mylog.safety.application.SafetyScreeningUseCase;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,7 +28,8 @@ class CompanionResponderConfiguration {
             @Value("${mylog.companion.generation.outbound-safety-hard-block:true}") boolean outboundSafetyHardBlock,
             ObjectMapper mapper,
             TemplateCompanionResponder templateFallback,
-            SafetyScreeningUseCase outputScreening) {
+            SafetyScreeningUseCase outputScreening,
+            CompanionAiUsage usage) {
         if (!"openai".equals(provider)) {
             throw new IllegalArgumentException("Companion generation requires mylog.ai.provider=openai");
         }
@@ -35,6 +37,6 @@ class CompanionResponderConfiguration {
             throw new IllegalArgumentException("AI provider and output safety approval required for companion generation");
         }
         return new LlmCompanionResponder(endpoint, model, apiKey, timeoutMs, mapper,
-                templateFallback, outputScreening, outboundSafetyHardBlock);
+                templateFallback, outputScreening, outboundSafetyHardBlock).recordingTo(usage);
     }
 }

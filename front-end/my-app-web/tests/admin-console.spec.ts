@@ -1,0 +1,350 @@
+import { test, expect, type Page } from '@playwright/test';
+
+const id = (n: number) => `01950000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+const user = (n: number, status = 'ACTIVE') => ({
+  id: id(n), status, createdAt: '2026-11-01T00:00:00Z', lastLoginAt: null, version: 1,
+  plan: 'FREE', planExpiresAt: null, effectivePlan: 'FREE',
+});
+const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+const problem = (status: number, detail: string) =>
+  ({ status, contentType: 'application/problem+json', body: JSON.stringify({ status, detail }) });
+
+async function signIn(page: Page, adminPermissions: string[]) {
+  await page.context().addCookies([{ name: 'mylog_refresh', value: 'synthetic-refresh-token', domain: 'localhost', path: '/' }]);
+  // Requests a test does not mock must not reach the real BFF: it would drop the synthetic cookie.
+  await page.route('**/api/backend/**', (route) => route.fulfill(problem(404, 'Not mocked')));
+  await page.route('**/api/auth/session', (route) => route.fulfill(json({
+    userId: id(1), email: 'synthetic-admin@example.test', displayName: 'Admin', penName: 'Admin',
+    timezone: 'Asia/Ho_Chi_Minh', locale: 'vi', onboardingCompleted: true, onboardingGoals: ['SELF_CARE'],
+    canChangePassword: true, version: 1, isAdmin: true, adminPermissions,
+  })));
+}
+
+const USERS = ['users:read-metadata', 'users:suspend', 'users:manage-plan'];
+
+test.describe('Admin console (spec 14-admin)', () => {
+  test.beforeEach(async ({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'Run once on chromium.');
+  });
+
+  test('BFF forwards the admin routes instead of answering 404 (UC-30, UC-31)', async ({ request, baseURL }) => {
+    const put = (path: string) => request.put(`${baseURL}/api/backend/${path}`, {
+      headers: { Origin: baseURL! }, data: { plan: 'FREE', expiresAt: null, reasonCode: 'PLAN_ENDED' },
+    });
+    // No session: an allowed route answers 401, a route missing from the allowlist answers 404.
+    expect((await put(`admin/users/${id(2)}/plan`)).status()).toBe(401);
+    expect((await put(`admin/users/${id(2)}/not-a-route`)).status()).toBe(404);
+    for (const path of ['admin/usage?days=7', 'admin/system-status', `admin/users/${id(2)}/usage?days=7`])
+      expect((await request.get(`${baseURL}/api/backend/${path}`)).status(), path).toBe(401);
+  });
+
+  test('account statuses, allowed actions and the restore reason (UC-24)', async ({ page }) => {
+    await signIn(page, USERS);
+    // Ids differ in the first 18 characters so each row can be found.
+    const list = [
+      { ...user(2), id: '01950000-0002-7000-8000-000000000002' },
+      { ...user(3, 'SUSPENDED'), id: '01950000-0003-7000-8000-000000000003' },
+      { ...user(4, 'DELETION_PENDING'), id: '01950000-0004-7000-8000-000000000004' },
+      { ...user(5, 'PENDING'), id: '01950000-0005-7000-8000-000000000005' },
+    ];
+    const rowOf = (n: number) => page.getByRole('row').filter({ hasText: `01950000-000${n}` });
+    const posted: { url: string; reasonCode: string }[] = [];
+    await page.route('**/api/backend/admin/users?**', (route) => route.fulfill(json({ items: list, nextCursor: null })));
+    await page.route(/\/admin\/users\/[^/]+:(suspend|restore)$/, (route) => {
+      posted.push({ url: route.request().url().split(':').pop()!, reasonCode: route.request().postDataJSON().reasonCode });
+      return route.request().url().endsWith(':suspend')
+        ? route.fulfill(problem(409, 'Không thể tự đình chỉ tài khoản.'))
+        : route.fulfill(json({ ...list[1], status: 'ACTIVE' }));
+    });
+    await page.goto('/admin/users');
+
+    await expect(rowOf(2)).toContainText('Hoạt động');
+    await expect(rowOf(3)).toContainText('Đình chỉ');
+    await expect(rowOf(4)).toContainText('Đang xóa');
+    await expect(rowOf(5)).toContainText('Chờ xác minh');
+    await expect(page.getByRole('button', { name: 'Đình chỉ' })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Khôi phục' })).toHaveCount(1);
+
+    await rowOf(3).getByRole('button', { name: 'Khôi phục' }).click();
+    await page.getByRole('button', { name: 'Xác nhận khôi phục' }).click();
+    await expect.poll(() => posted).toEqual([{ url: 'restore', reasonCode: 'APPEAL_APPROVED' }]);
+
+    await rowOf(2).getByRole('button', { name: 'Đình chỉ' }).click();
+    await page.getByRole('button', { name: 'Xác nhận đình chỉ' }).click();
+    await expect(page.getByText('Không thể tự đình chỉ tài khoản.')).toBeVisible();
+    expect(posted[1]).toEqual({ url: 'suspend', reasonCode: 'SECURITY_VIOLATION' });
+  });
+
+  test('users load page by page; a failed page keeps the loaded rows', async ({ page }) => {
+    await signIn(page, USERS);
+    const first = Array.from({ length: 20 }, (_, i) => user(100 + i));
+    let failNext = true;
+    await page.route('**/api/backend/admin/users?**', (route) => {
+      const cursor = new URL(route.request().url()).searchParams.get('cursor');
+      if (!cursor) return route.fulfill(json({ items: first, nextCursor: id(119) }));
+      expect(cursor).toBe(id(119));
+      if (failNext) return route.fulfill({ status: 503, body: '' });
+      return route.fulfill(json({ items: [user(200), user(201)], nextCursor: null }));
+    });
+    await page.goto('/admin/users');
+    await expect(page.getByText(/Đã tải 20 dòng/)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Tải thêm' }).click();
+    // React Query retries before it reports the failure.
+    await expect(page.getByText('Không tải thêm được. Vui lòng thử lại.')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('tbody tr')).toHaveCount(20);
+
+    failNext = false;
+    await page.getByRole('button', { name: 'Tải thêm' }).click();
+    await expect(page.getByText('Đã tải hết 22 dòng.')).toBeVisible();
+    await expect(page.locator('tbody tr')).toHaveCount(22);
+    await expect(page.getByRole('button', { name: 'Tải thêm' })).toHaveCount(0);
+  });
+
+  test('plan change from the drawer (UC-30)', async ({ page }) => {
+    await signIn(page, USERS);
+    let current: ReturnType<typeof user> | Record<string, unknown> = user(2);
+    const sent: Record<string, unknown>[] = [];
+    await page.route('**/api/backend/admin/users?**', (route) => route.fulfill(json({ items: [current], nextCursor: null })));
+    await page.route('**/api/backend/admin/users/*/metadata', (route) => route.fulfill(json(current)));
+    await page.route('**/api/backend/admin/users/*/plan', (route) => {
+      sent.push(route.request().postDataJSON());
+      current = { ...user(2), version: 2, plan: 'PRO', effectivePlan: 'PRO' };
+      return route.fulfill(json(current));
+    });
+    await page.goto('/admin/users');
+    await page.getByRole('button', { name: 'Chi tiết' }).click();
+    await page.getByRole('button', { name: 'Lưu gói' }).click();
+    await expect(page.getByTestId('admin-user-plan')).toContainText('Không thời hạn');
+    expect(sent).toEqual([{ plan: 'PRO', expiresAt: null, reasonCode: 'PROMOTION' }]);
+  });
+
+  for (const [name, permissions, status] of [
+    ['without users:manage-plan', ['users:read-metadata'], 'ACTIVE'],
+    ['while the account is being deleted', USERS, 'DELETION_PENDING'],
+  ] as const) {
+    test(`plan form is hidden ${name} (UC-30)`, async ({ page }) => {
+      await signIn(page, [...permissions]);
+      await page.route('**/api/backend/admin/users?**', (route) => route.fulfill(json({ items: [user(2, status)], nextCursor: null })));
+      await page.route('**/api/backend/admin/users/*/metadata', (route) => route.fulfill(json(user(2, status))));
+      await page.goto('/admin/users');
+      await page.getByRole('button', { name: 'Chi tiết' }).click();
+      await expect(page.getByTestId('admin-user-plan')).toBeVisible();
+      await expect(page.getByTestId('admin-plan-form')).toHaveCount(0);
+    });
+  }
+
+  test('jobs load page by page, also one without a user (UC-25)', async ({ page }) => {
+    await signIn(page, ['jobs:read']);
+    const job = (n: number, extra = {}) => ({
+      id: id(n), userId: id(2), type: 'JOURNAL_ANALYSIS', status: 'SUCCEEDED', attempt: 1, errorCode: null,
+      createdAt: '2026-11-10T00:00:00Z', availableAt: '2026-11-10T00:00:00Z', ...extra,
+    });
+    await page.route('**/api/backend/admin/ai-jobs?**', (route) => route.fulfill(json(
+      route.request().url().includes('cursor=')
+        ? { items: [job(300, { userId: null, status: 'DEAD', errorCode: 'PROVIDER_UNAVAILABLE' })], nextCursor: null }
+        : { items: Array.from({ length: 20 }, (_, i) => job(100 + i)), nextCursor: id(119) },
+    )));
+    await page.goto('/admin/jobs');
+    await page.getByRole('button', { name: 'Tải thêm' }).click();
+    await expect(page.getByText('Đã tải hết 21 dòng.')).toBeVisible();
+    await expect(page.getByText('Không gắn người dùng')).toBeVisible();
+    await expect(page.getByText('Dịch vụ AI không phản hồi')).toBeVisible();
+    // Only jobs:read: no retry button even for a retryable failure.
+    await expect(page.getByRole('button', { name: 'Thử lại', exact: true })).toHaveCount(0);
+  });
+
+  test('a thinking-pattern article can be drafted in the profile locale (UC-27)', async ({ page }) => {
+    await signIn(page, ['knowledge:write']);
+    let sent: Record<string, unknown> = {};
+    await page.route('**/api/backend/admin/knowledge-items', (route) => {
+      sent = route.request().postDataJSON();
+      return route.fulfill(json({ ...sent, itemId: id(9), versionId: id(10), version: 1, status: 'DRAFT', checksum: 'x',
+        chunkStrategyVersion: 'v1', effectiveFrom: null, effectiveTo: null }, 201));
+    });
+    await page.goto('/admin/knowledge');
+    await page.getByLabel('Slug định danh').fill('nghi-di-nghi-lai');
+    await page.getByLabel('Chủ đề kiến thức').selectOption('TP_RUMINATION');
+    await page.getByLabel('Tên nguồn trích dẫn').fill('Nguồn synthetic');
+    await page.getByLabel('Tiêu đề phiên bản').fill('Nghĩ đi nghĩ lại');
+    await page.getByLabel('Nội dung kiến thức').fill('Nội dung synthetic.');
+    await page.getByRole('button', { name: 'Tạo bản nháp kiến thức' }).click();
+    await expect(page.getByText('Bản nháp', { exact: true })).toBeVisible();
+    expect(sent).toMatchObject({ topicCode: 'TP_RUMINATION', locale: 'vi' });
+  });
+
+  const failedJob = {
+    id: id(30), userId: id(2), type: 'JOURNAL_ANALYSIS', status: 'DEAD', attempt: 5, errorCode: 'PROVIDER_UNAVAILABLE',
+    createdAt: '2026-11-10T00:00:00Z', availableAt: '2026-11-10T00:00:00Z',
+  };
+
+  const systemStatus = {
+    checkedAt: '2026-12-24T03:00:00Z', ai: { level: 'PROBLEM', failedCalls: 3 },
+    queue: { level: 'ATTENTION', waiting: 2, oldestWaitSeconds: 1200 },
+    aiLimit: { level: 'NOT_CONFIGURED', usedTokens: 800, limitTokens: 0, resetsAt: '2026-12-25T00:00:00Z' },
+    api: { level: 'OK', requests: 0, serverErrors: 0 },
+  };
+  const zero = { requests: 0, serverErrors: 0, rateLimited: 0, aiCalls: 0, tokens: 0, estimatedCostUsd: 0 };
+  const usageOf = (days: number, empty = false) => {
+    const daily = Array.from({ length: days }, (_, i) => ({
+      date: new Date(Date.UTC(2026, 11, 24 - (days - 1 - i))).toISOString().slice(0, 10),
+      ...(empty ? zero : { requests: 100 + i * 10, serverErrors: 1, rateLimited: 2, aiCalls: 5 + i, tokens: 4000, estimatedCostUsd: 0.0125 }),
+    }));
+    return {
+      days, from: daily[0].date, to: '2026-12-24', daily,
+      totals: empty ? zero : { requests: 1000, serverErrors: 10, rateLimited: 14, aiCalls: 56, tokens: 28_000, estimatedCostUsd: 0.0875 },
+      operations: empty ? [] : [{ operation: 'COMPANION_TURN', model: '@cf/synthetic/model', aiCalls: 56, tokens: 28_000, estimatedCostUsd: 0.0875 }],
+      topUsers: empty ? [] : [{ userId: id(2), effectivePlan: 'PRO', ...zero, requests: 640, aiCalls: 40 }],
+    };
+  };
+
+  test('usage page: totals, period, sorting, table view and an audited detail (UC-31)', async ({ page }) => {
+    await signIn(page, ['usage:read']);
+    const lists: string[] = [];
+    const opened: string[] = [];
+    await page.route('**/api/backend/admin/usage?**', (route) => {
+      const query = new URL(route.request().url()).searchParams;
+      lists.push(`${query.get('days')} ${query.get('sort')}`);
+      return route.fulfill(json(usageOf(Number(query.get('days')))));
+    });
+    await page.route('**/api/backend/admin/users/*/usage?**', (route) => { opened.push(route.request().url()); return route.fulfill(json(usageOf(7))); });
+    await page.goto('/admin/usage');
+
+    await expect(page.getByRole('region', { name: 'Tổng cộng' })).toContainText('1.000');
+    await expect(page.getByRole('region', { name: 'Tổng cộng' })).toContainText('$0,0875');
+    await expect(page.getByText('Gợi ý viết')).toBeVisible();
+    await expect(page.getByRole('listitem', { name: '24/12: 160' })).toBeVisible();
+    await page.getByRole('button', { name: 'Lượt AI' }).click();
+    await expect(page.getByRole('listitem', { name: '24/12: 11' })).toBeVisible();
+    await page.getByText('Xem dạng bảng').click();
+    await expect(page.getByRole('row', { name: /24\/12 160 11/ })).toBeVisible();
+
+    await page.getByRole('button', { name: '30 ngày' }).click();
+    await page.getByLabel('Sắp xếp theo').selectOption('requests');
+    await expect.poll(() => lists).toEqual(['7 cost', '30 cost', '30 requests']);
+
+    // Each opening is audited, so nothing is fetched before the admin asks.
+    expect(opened).toEqual([]);
+    await page.getByRole('button', { name: `Chi tiết mức sử dụng ${id(2)}` }).click();
+    await expect(page.getByText('Hệ thống đã ghi lại việc bạn mở số liệu này.')).toBeVisible();
+    expect(opened).toHaveLength(1);
+  });
+
+  test('usage page without any data', async ({ page }) => {
+    await signIn(page, ['usage:read']);
+    await page.route('**/api/backend/admin/usage?**', (route) => route.fulfill(json(usageOf(7, true))));
+    await page.goto('/admin/usage');
+    await expect(page.getByText('Chưa có số liệu trong khoảng này.')).toHaveCount(2);
+    await expect(page.getByText('Chưa có lượt AI nào trong khoảng này.')).toBeVisible();
+  });
+
+  test('user drawer loads usage only on request and only with usage:read (UC-31)', async ({ page }) => {
+    await signIn(page, [...USERS, 'usage:read']);
+    let calls = 0;
+    await page.route('**/api/backend/admin/users?**', (route) => route.fulfill(json({ items: [user(2)], nextCursor: null })));
+    await page.route('**/api/backend/admin/users/*/metadata', (route) => route.fulfill(json(user(2))));
+    await page.route('**/api/backend/admin/users/*/usage?**', (route) => { calls += 1; return route.fulfill(json(usageOf(7))); });
+    await page.goto('/admin/users');
+    await page.getByRole('button', { name: 'Chi tiết' }).click();
+    const open = page.getByRole('button', { name: 'Xem mức sử dụng 7 ngày' });
+    await expect(open).toBeVisible();
+    expect(calls).toBe(0);
+    await open.click();
+    await expect(page.getByRole('region', { name: 'Mức sử dụng 7 ngày' })).toContainText('28.000');
+    expect(calls).toBe(1);
+  });
+
+  test('overview counts failed jobs, leads to them, and never lists feedback', async ({ page }) => {
+    await signIn(page, ['admin:dashboard', 'jobs:read', 'feedback:read']);
+    const feedbackCalls: string[] = [];
+    await page.route('**/api/backend/admin/feedback**', (route) => { feedbackCalls.push(route.request().url()); return route.fulfill(json([])); });
+    await page.route('**/api/backend/admin/dashboard', (route) => route.fulfill(json({
+      suppressed: true, activeUsers: null, journalEntries: null, dailyCheckins: null, minimumCohortSize: 20,
+    })));
+    await page.route('**/api/backend/admin/ai-jobs?**', (route) => route.fulfill(json({
+      items: [failedJob, { ...failedJob, id: id(31), status: 'SUCCEEDED', errorCode: null }], nextCursor: null,
+    })));
+    await page.route('**/api/backend/admin/system-status', (route) => route.fulfill(json(systemStatus)));
+    await page.goto('/admin');
+    await expect(page.getByText('Đã ẩn')).toHaveCount(3);
+    const health = page.getByRole('region', { name: 'Tình trạng hệ thống' });
+    await expect(health.getByText('3 lần lỗi trong 1 giờ qua')).toBeVisible();
+    await expect(health.getByText('2 việc đang chờ, lâu nhất 20 phút')).toBeVisible();
+    await expect(health.getByText('Đã dùng 800 token, chưa đặt mốc cảnh báo')).toBeVisible();
+    // The heading shows the worst level.
+    await expect(health.getByText('Có sự cố')).toHaveCount(2);
+    const card = page.getByRole('link', { name: /Tác vụ AI thất bại/ });
+    await expect(card).toContainText('1');
+    // Listing feedback writes one audit row per item, so the overview must not do it (UC-26 §5).
+    expect(feedbackCalls).toEqual([]);
+
+    await card.click();
+    await expect(page).toHaveURL(/\/admin\/jobs\?status=DEAD$/);
+    await expect(page.locator('tbody tr')).toHaveCount(1);
+    await expect(page.getByLabel('Trạng thái')).toHaveValue('DEAD');
+    // The menu link drops the filter from the URL, so the table shows everything again.
+    const menu = page.getByRole('navigation', { name: 'Mục quản trị' });
+    await menu.getByRole('link', { name: 'Tác vụ nền' }).click();
+    await expect(page.locator('tbody tr')).toHaveCount(2);
+    await expect(menu.getByRole('link', { name: 'Tác vụ nền' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('a typed URL without the permission shows no data and calls no API', async ({ page }) => {
+    await signIn(page, ['knowledge:write']);
+    const calls: string[] = [];
+    await page.route('**/api/backend/admin/**', (route) => { calls.push(route.request().url()); return route.fulfill(json({}, 403)); });
+    for (const [path, label] of [['users', 'Người dùng'], ['jobs', 'Tác vụ nền'], ['feedback', 'Góp ý']]) {
+      await page.goto(`/admin/${path}`);
+      await expect(page.getByText(`Bạn không có quyền xem mục ${label}.`)).toBeVisible();
+    }
+    expect(calls).toEqual([]);
+  });
+
+  test('an account without admin permissions sees no part of /admin', async ({ page }) => {
+    await signIn(page, []);
+    await page.goto('/admin/users');
+    await expect(page.getByText('Không có quyền truy cập quản trị')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Mục quản trị' })).toHaveCount(0);
+  });
+
+  test('the drawer keeps the keyboard inside and gives focus back', async ({ page }) => {
+    await signIn(page, USERS);
+    await page.route('**/api/backend/admin/users?**', (route) => route.fulfill(json({ items: [user(2)], nextCursor: null })));
+    await page.route('**/api/backend/admin/users/*/metadata', (route) => route.fulfill(json(user(2))));
+    await page.goto('/admin/users');
+    const opener = page.getByRole('button', { name: 'Chi tiết' });
+    await opener.click();
+    const dialog = page.getByRole('dialog', { name: 'Chi tiết tài khoản' });
+    await expect(dialog).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(dialog.getByRole('button', { name: 'Lưu gói' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(dialog.getByRole('button', { name: 'Đóng bảng chi tiết' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  });
+
+  test('no page scrolls sideways on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 740 });
+    await signIn(page, ['admin:dashboard', ...USERS, 'usage:read', 'jobs:read', 'jobs:retry', 'feedback:read', 'feedback:manage', 'knowledge:write', 'knowledge:review']);
+    await page.route('**/api/backend/admin/dashboard', (route) => route.fulfill(json({
+      suppressed: false, activeUsers: 1240, journalEntries: 18230, dailyCheckins: 9120, minimumCohortSize: 20,
+    })));
+    await page.route('**/api/backend/admin/users?**', (route) => route.fulfill(json({ items: [user(2), user(3, 'SUSPENDED')], nextCursor: null })));
+    await page.route('**/api/backend/admin/ai-jobs?**', (route) => route.fulfill(json({ items: [failedJob], nextCursor: null })));
+    await page.route('**/api/backend/admin/feedback**', (route) => route.fulfill(json([{
+      id: id(40), userId: id(2), category: 'BUG', status: 'OPEN', message: 'Góp ý synthetic', assignedTo: null,
+      createdAt: '2026-11-11T08:00:00Z', updatedAt: '2026-11-11T08:00:00Z', resolvedAt: null, version: 1,
+    }])));
+    await page.route('**/api/backend/admin/system-status', (route) => route.fulfill(json(systemStatus)));
+    await page.route('**/api/backend/admin/usage?**', (route) => route.fulfill(json(usageOf(30))));
+    for (const [path, ready] of [['', '18.230'], ['/usage', 'Gợi ý viết'], ['/users', 'Đình chỉ'], ['/jobs', 'Phân tích nhật ký'], ['/feedback', 'Mở góp ý'], ['/knowledge', 'Viết bài mới']]) {
+      await page.goto(`/admin${path}`);
+      await expect(page.getByText(ready).first()).toBeVisible();
+      await expect(page.locator('nav[aria-label="Mục quản trị"] [aria-current]')).toBeInViewport({ ratio: 1 });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `/admin${path}`).toBeLessThanOrEqual(0);
+    }
+  });
+});

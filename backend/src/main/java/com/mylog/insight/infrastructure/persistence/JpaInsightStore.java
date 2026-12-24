@@ -187,16 +187,16 @@ class JpaInsightStore implements InsightStore {
     }
 
     @Override @Transactional
-    public void recordNarrationUsage(NarrationUsage usage, Instant now) {
+    public void recordNarrationUsage(UUID userId, NarrationUsage usage, Instant now) {
         em.createNativeQuery("""
                 INSERT INTO ai_usage_records(id, job_id, analysis_id, provider, model, operation, input_tokens,
-                    output_tokens, estimated_cost_usd, latency_ms, request_status, created_at)
-                VALUES (?1, NULL, NULL, ?2, ?3, 'INSIGHT_NARRATIVE', ?4, ?5, ?6, ?7, ?8, ?9)
+                    output_tokens, estimated_cost_usd, latency_ms, request_status, created_at, user_id)
+                VALUES (?1, NULL, NULL, ?2, ?3, 'INSIGHT_NARRATIVE', ?4, ?5, ?6, ?7, ?8, ?9, ?10)
                 """).setParameter(1, ids.next()).setParameter(2, usage.provider()).setParameter(3, usage.model())
                 .setParameter(4, usage.inputTokens()).setParameter(5, usage.outputTokens())
                 .setParameter(6, usage.estimatedCostUsd())
                 .setParameter(7, (int) Math.min(Integer.MAX_VALUE, Math.max(0, usage.latencyMs())))
-                .setParameter(8, usage.succeeded() ? "SUCCEEDED" : "FAILED").setParameter(9, now).executeUpdate();
+                .setParameter(8, usage.succeeded() ? "SUCCEEDED" : "FAILED").setParameter(9, now).setParameter(10, userId).executeUpdate();
     }
 
     private void encryptNarrative(Insight insight, UUID userId, String narrative) {

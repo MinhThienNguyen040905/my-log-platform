@@ -8,7 +8,7 @@ Người dùng gửi phản hồi; quản trị xem và xử lý.
 
 - **Module backend:** `com.mylog.feedback`
 - **API gốc:** `/api/v1/feedback` (người dùng), `/api/v1/admin/feedback` (quản trị)
-- **Web:** [`features/feedback`](../../front-end/my-app-web/features/feedback) (`UserFeedbackCard`, tab "Góp ý" trong Cài đặt); [`AdminFeedbackTable`](../../front-end/my-app-web/features/admin/components/AdminFeedbackTable.tsx) (tab "Góp Ý Người Dùng" ở `/admin`)
+- **Web:** [`features/feedback`](../../front-end/my-app-web/features/feedback) (`UserFeedbackCard`, tab "Góp ý" trong Cài đặt); [`AdminFeedbackView`](../../front-end/my-app-web/features/admin/components/AdminFeedbackView.tsx) (`/admin/feedback`)
 - **Mobile:** [`src/features/feedback`](../../front-end/my-app-mobile/src/features/feedback) (UC-21, màn Cài đặt)
 - **Migration:** `V14` (trong [`db/migration`](../../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** —

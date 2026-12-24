@@ -23,7 +23,7 @@
 
 **Tra cứu**
 
-1. Quản trị mở `/admin`, tab quản lý người dùng.
+1. Quản trị mở `/admin/users`.
 2. Client gọi `GET /admin/users?limit=20`. Backend trả metadata tối thiểu (`id`, `status`, `createdAt`, `lastLoginAt`, `version`) của tài khoản chưa xóa, sắp theo `id` giảm dần, kèm `nextCursor`.
 3. Quản trị bấm "Chi tiết" để mở drawer; client gọi `GET /admin/users/{id}/metadata` để lấy bản mới nhất.
 
@@ -69,13 +69,14 @@
 
 ## 7. Giao diện web và mobile
 
-- **Web:** `AdminUserTable`, `AdminUserMetadataDrawer`, `AdminUserActionModal` trong [`features/admin`](../../front-end/my-app-web/features/admin) (`/admin`).
+- **Web:** `AdminUserTable`, `AdminUserMetadataDrawer`, `AdminUserActionModal` trong [`features/admin`](../../front-end/my-app-web/features/admin) (`/admin/users`).
   - Mã lý do chọn từ danh sách cố định trên web:
     - Đình chỉ: `SECURITY_VIOLATION`, `SUSPICIOUS_LOGIN_BURST`, `USER_ACCOUNT_LOCKED_REQUEST`, `MALICIOUS_INPUT_PATTERN`.
     - Khôi phục: `APPEAL_APPROVED`, `VERIFICATION_COMPLETED`, `MISTAKEN_SUSPENSION_RESOLVED`.
-  - Tìm kiếm lọc trên trang đã tải (theo id/trạng thái), không gọi backend.
-  - Chỉ tải trang đầu (20 tài khoản); chưa dùng `nextCursor`.
-  - Tab người dùng hiện khi có `users:read-metadata`; nút đình chỉ/khôi phục chỉ hiện khi có `users:suspend` (xem [README](README.md#trang-admin-hiển-thị-theo-quyền)). Như vậy `SUPPORT_AGENT` xem được danh sách và metadata nhưng không thấy nút đình chỉ.
+  - Trạng thái hiện bằng tiếng Việt: `ACTIVE` Hoạt động, `SUSPENDED` Đình chỉ, `PENDING` Chờ xác minh, `DELETION_PENDING` Đang xóa, `DELETED` Đã xóa; trạng thái lạ hiện nguyên mã. Nút đình chỉ chỉ hiện với `ACTIVE`, nút khôi phục chỉ hiện với `SUSPENDED`.
+  - Mỗi lần tải 20 tài khoản; nút "Tải thêm" dùng `nextCursor`. Tìm kiếm chỉ lọc trong phần đã tải (theo id, trạng thái, gói), không gọi backend, và giao diện ghi rõ điều này.
+  - Thao tác lỗi hiện lý do backend trả về (ví dụ không thể tự đình chỉ); gặp `409` thì tải lại danh sách.
+  - Trang người dùng hiện khi có `users:read-metadata`; nút đình chỉ/khôi phục chỉ hiện khi có `users:suspend` (xem [README](README.md#trang-admin-hiển-thị-theo-quyền)). Như vậy `SUPPORT_AGENT` xem được danh sách và metadata nhưng không thấy nút đình chỉ.
 - **Mobile:** không áp dụng (chỉ dành cho quản trị trên web).
 
 ## 8. Tiêu chí chấp nhận
@@ -85,21 +86,21 @@
 - [x] Tài khoản `SUSPENDED` không dùng được access token, refresh token, không đăng nhập được (`IdentityFlowIntegrationTest.pendingAndSuspendedAccountsCannotGetTokens`).
 - [x] Web: mở drawer metadata và lấy bản mới (Playwright KT-07, API mock).
 - [ ] Test riêng cho tự đình chỉ (`409`), mã lý do sai (`400`) và audit `USER_SUSPENDED`/`USER_RESTORED`.
-- [ ] Web: phân trang danh sách người dùng.
-- [x] Web: người chỉ có `users:read-metadata` vào được tab người dùng và không thấy nút đình chỉ/khôi phục (Playwright, API mock).
+- [x] Web: phân trang danh sách người dùng; trạng thái khác `ACTIVE`/`SUSPENDED` không có nút thao tác; khôi phục gửi đúng mã lý do của khôi phục (Playwright `admin-console.spec.ts`, API mock).
+- [x] Web: người chỉ có `users:read-metadata` vào được trang người dùng và không thấy nút đình chỉ/khôi phục (Playwright, API mock).
 
 ## 9. Trạng thái triển khai
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
 | Backend | đã kiểm chứng | `M6IntegrationTest`, `IdentityFlowIntegrationTest`; thiếu test cho nhánh lỗi |
-| Web | xong | Có Playwright cho drawer metadata và hiển thị theo quyền; chưa có Playwright cho đình chỉ/khôi phục; chưa phân trang |
+| Web | đã kiểm chứng | Playwright cho drawer metadata, hiển thị theo quyền, trạng thái, phân trang, đình chỉ/khôi phục (API mock) |
 | Mobile | không áp dụng | Chỉ dành cho quản trị trên web |
 
 ## 10. Câu hỏi mở
 
 - Danh mục mã lý do nằm cứng ở web, backend chấp nhận mọi mã đúng định dạng. Có cần danh mục do backend quản lý không?
-- Không tìm được tài khoản theo email (có chủ đích để hạn chế dữ liệu). Khi người dùng liên hệ hỗ trợ, quản trị tìm tài khoản bằng cách nào?
+- ~~Tìm tài khoản theo email?~~ Quyết định 2026-12-24: cho tìm bằng email chính xác, không trả email, có audit; chưa làm ([14-admin](README.md#quyết-định-ngày-2026-12-24)).
 - Người dùng bị đình chỉ không được báo lý do; đăng nhập chỉ trả lỗi chung. Có cần thông báo hoặc kênh khiếu nại không?
 - Đình chỉ hay khôi phục tài khoản không tồn tại trả `409` thay vì `404`.
 - Chưa có giới hạn quản trị đình chỉ quản trị khác (chỉ chặn tự đình chỉ).

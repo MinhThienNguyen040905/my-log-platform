@@ -26,5 +26,6 @@ class AdminAccessTest {
         assertTrue(AdminAccess.canOpenConsole(List.of("feedback:read")));
         assertTrue(AdminAccess.canOpenConsole(List.of("knowledge:review")));
         assertTrue(AdminAccess.canOpenConsole(List.of("admin:dashboard")));
+        assertTrue(AdminAccess.canOpenConsole(List.of("usage:read")));
     }
 }

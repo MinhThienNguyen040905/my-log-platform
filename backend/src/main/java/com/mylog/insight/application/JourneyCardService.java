@@ -157,7 +157,7 @@ public class JourneyCardService {
             long started = System.nanoTime();
             var result = provider.faded(prompt);
             calls++;
-            store.recordUsage("FADED_CHECK", result, (System.nanoTime() - started) / 1_000_000, clock.instant());
+            store.recordUsage(userId, "FADED_CHECK", result, (System.nanoTime() - started) / 1_000_000, clock.instant());
             if (!result.succeeded() || result.items().size() != 1) continue;
             var answer = result.items().getFirst();
             store.saveFadedCheck(userId, new JourneyCardStore.FadedCheck(probe.groupId(), probe.lastMention(), today,

@@ -27,7 +27,7 @@
 
 ## 4. Luồng chính
 
-1. Quản trị mở `/admin`, tab người dùng. Bảng có cột "Gói" hiển thị gói đang hiệu lực.
+1. Quản trị mở `/admin/users`. Bảng có cột "Gói" hiển thị gói đang hiệu lực.
 2. Quản trị bấm "Chi tiết". Drawer hiện gói đã lưu, ngày hết hạn và gói đang hiệu lực.
 3. Với quyền `users:manage-plan`, drawer có form đổi gói: chọn `FREE` hoặc `PRO`; với `PRO`, chọn ngày hết hạn hoặc để trống (không thời hạn); chọn mã lý do.
 4. Client gọi `PUT /admin/users/{id}/plan {plan, expiresAt, reasonCode}`.
@@ -81,14 +81,15 @@
 - [x] Pro đã hết hạn: `effectivePlan` và `GET /me` trả `FREE`, `plan` đã lưu vẫn `PRO` (`AccountPlanIntegrationTest`, `AccountPlanTest`).
 - [x] Thiếu quyền `403`; dữ liệu sai `400`; tự đổi gói `409`; tài khoản không tồn tại `404`; tài khoản đang xóa `409` (`AccountPlanIntegrationTest`).
 - [x] Có audit `USER_PLAN_SET_PRO`/`USER_PLAN_SET_FREE` kèm mã lý do (`AccountPlanIntegrationTest`).
-- [ ] Web: form đổi gói ẩn khi thiếu `users:manage-plan` (có trong code, chưa có Playwright).
+- [x] Web: đổi gói qua form trong drawer; form ẩn khi thiếu `users:manage-plan` hoặc tài khoản đang xóa/đã xóa (Playwright `admin-console.spec.ts`, API mock).
+- [x] BFF của web cho phép `PUT admin/users/{id}/plan` (Playwright gọi thẳng proxy thật).
 
 ## 11. Trạng thái triển khai
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
 | Backend | đã kiểm chứng | V27, `PUT /admin/users/{id}/plan`, trường gói trong `AdminUser` và `GET /me`. Ngày 2026-12-20: `AccountPlanIntegrationTest` (PostgreSQL Testcontainers), `AccountPlanTest`, `AdminAccessTest`, `M6IntegrationTest`, `IdentityFlowIntegrationTest` đều qua. V27 chưa áp dụng lên database đang cấu hình |
-| Web | xong, chưa kiểm chứng trên trình duyệt | Cột gói, form đổi gói trong drawer, thẻ gói trong Cài đặt → Hồ sơ, huy hiệu gói ở menu Navbar lấy gói thật. Mới qua `tsc` và ESLint |
+| Web | đang kiểm chứng | Cột gói và form đổi gói: đã kiểm chứng bằng Playwright (API mock), sau khi sửa BFF thiếu route đổi gói (trước đó luôn `404`). Thẻ gói trong Cài đặt → Hồ sơ và huy hiệu gói ở Navbar: mới qua `tsc` và ESLint |
 | Mobile | xong, chưa kiểm chứng trên thiết bị | Thẻ gói trên màn hình Tài khoản và dữ liệu. Mới qua `tsc` và ESLint |
 
 ## 12. Câu hỏi mở

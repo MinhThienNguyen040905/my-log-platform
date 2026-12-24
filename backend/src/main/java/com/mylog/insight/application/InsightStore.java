@@ -30,7 +30,7 @@ public interface InsightStore {
     /** Owner-scoped; false when the insight does not exist for this user. */
     boolean hide(UUID userId, UUID insightId);
 
-    void recordNarrationUsage(NarrationUsage usage, Instant now);
+    void recordNarrationUsage(UUID userId, NarrationUsage usage, Instant now);
 
     InsightPage list(UUID userId, LocalDate from, LocalDate to, String cursor, int limit);
 

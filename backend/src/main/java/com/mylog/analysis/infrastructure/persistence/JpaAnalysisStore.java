@@ -99,6 +99,7 @@ class JpaAnalysisStore implements AnalysisStore {
         }
         AiUsageRecord usage = new AiUsageRecord();
         usage.id = ids.next();
+        usage.userId = userId;
         usage.jobId = jobId;
         usage.analysisId = analysis.id;
         usage.provider = result.provider();

@@ -182,16 +182,16 @@ class JpaPatternSignalStore implements PatternSignalStore {
     }
 
     @Override @Transactional
-    public void recordUsage(PatternExtractor.Result result, long latencyMs, Instant now) {
+    public void recordUsage(UUID userId, PatternExtractor.Result result, long latencyMs, Instant now) {
         em.createNativeQuery("""
                 INSERT INTO ai_usage_records(id, job_id, analysis_id, provider, model, operation, input_tokens,
-                    output_tokens, estimated_cost_usd, latency_ms, request_status, created_at)
-                VALUES (?1, NULL, NULL, ?2, ?3, 'PATTERN_EXTRACTION', ?4, ?5, ?6, ?7, ?8, ?9)
+                    output_tokens, estimated_cost_usd, latency_ms, request_status, created_at, user_id)
+                VALUES (?1, NULL, NULL, ?2, ?3, 'PATTERN_EXTRACTION', ?4, ?5, ?6, ?7, ?8, ?9, ?10)
                 """).setParameter(1, ids.next()).setParameter(2, result.provider()).setParameter(3, result.model())
                 .setParameter(4, Math.max(0, result.inputTokens())).setParameter(5, Math.max(0, result.outputTokens()))
                 .setParameter(6, result.estimatedCostUsd())
                 .setParameter(7, (int) Math.min(Integer.MAX_VALUE, Math.max(0, latencyMs)))
                 .setParameter(8, result.succeeded() ? "SUCCEEDED" : "FAILED")
-                .setParameter(9, Timestamp.from(now)).executeUpdate();
+                .setParameter(9, Timestamp.from(now)).setParameter(10, userId).executeUpdate();
     }
 }

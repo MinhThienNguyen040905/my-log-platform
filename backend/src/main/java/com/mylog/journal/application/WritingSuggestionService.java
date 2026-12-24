@@ -89,7 +89,7 @@ public class WritingSuggestionService {
         }
         CompanionReply reply;
         try {
-            reply = responder.respond(command);
+            reply = responder.respond(userId, command);
         } catch (CompanionAiLimitReachedException providerOutOfQuota) {
             return CompanionTurnResult.of("DAILY_LIMIT", dailyLimitReply());
         }

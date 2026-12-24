@@ -52,7 +52,7 @@ class CompanionDailyLimitTest {
         assertTrue(result.reply().questions().isEmpty());
         assertTrue(result.reply().immediateActions().isEmpty());
         assertTrue(result.reply().chips().isEmpty());
-        verify(responder, never()).respond(any());
+        verify(responder, never()).respond(any(), any());
     }
 
     @Test void safetyStillRunsBeforeTheCapAndRiskyTurnsDoNotConsumeIt() {
@@ -80,7 +80,7 @@ class CompanionDailyLimitTest {
 
         // A template-only responder never touches the AI cap.
         CompanionResponder templateOnly = mock(CompanionResponder.class);
-        when(templateOnly.respond(any())).thenReturn(reply());
+        when(templateOnly.respond(any(), any())).thenReturn(reply());
         new WritingSuggestionService(users, text -> decision("ALLOW"), templateOnly, null, quota, true)
                 .suggest(userId, turn("FREE_TEXT", "Synthetic message"));
         assertEquals(2, consumed.get());
@@ -89,7 +89,7 @@ class CompanionDailyLimitTest {
     @Test void providerOutOfQuotaDuringTheTurnBecomesDailyLimit() {
         when(users.isConsentGranted(userId, "AI_PROCESSING")).thenReturn(true);
         CompanionResponder responder = aiResponder();
-        when(responder.respond(any())).thenThrow(new CompanionAiLimitReachedException());
+        when(responder.respond(any(), any())).thenThrow(new CompanionAiLimitReachedException());
         var service = new WritingSuggestionService(users, text -> decision("ALLOW"), responder, null,
                 id -> true, true);
 
@@ -142,6 +142,25 @@ class CompanionDailyLimitTest {
         assertTrue(responder.generatesWithAi());
     }
 
+    /** Spec 14-admin UC-31: each provider call is recorded for its user, and recording never breaks the reply. */
+    @Test void providerCallsAreRecordedForTheUser() {
+        List<String> recorded = new java.util.ArrayList<>();
+        AtomicReference<LlmCompanionResponder.HttpTransport.Response> next = new AtomicReference<>(
+                new LlmCompanionResponder.HttpTransport.Response(200, "{\"usage\":{\"prompt_tokens\":120,\"completion_tokens\":30}}"));
+        LlmCompanionResponder responder = llm((uri, key, timeout, body) -> next.get(), Clock.systemUTC())
+                .recordingTo((user, model, in, out, latency, ok) -> {
+                    recorded.add(user.equals(userId) + " " + in + " " + out + " " + ok);
+                    throw new IllegalStateException("synthetic database failure");
+                });
+
+        assertEquals("TEMPLATE", responder.respond(userId, turn("FREE_TEXT", "Synthetic")).source());
+        next.set(new LlmCompanionResponder.HttpTransport.Response(500, "{}"));
+        responder.respond(userId, turn("FREE_TEXT", "Synthetic"));
+        responder.respond(userId, turn("CLOSING", ""));
+
+        assertEquals(List.of("true 120 30 true", "true 0 0 false"), recorded, "CLOSING never calls the provider");
+    }
+
     private LlmCompanionResponder llm(LlmCompanionResponder.HttpTransport transport, Clock clock) {
         SafetyScreeningUseCase allow = text -> decision("ALLOW");
         return new LlmCompanionResponder("https://api.cloudflare.com/client/v4/accounts/synthetic/ai/v1/chat/completions",
@@ -152,7 +171,7 @@ class CompanionDailyLimitTest {
     private static CompanionResponder aiResponder() {
         CompanionResponder responder = mock(CompanionResponder.class);
         when(responder.generatesWithAi()).thenReturn(true);
-        when(responder.respond(any())).thenReturn(reply());
+        when(responder.respond(any(), any())).thenReturn(reply());
         return responder;
     }
 

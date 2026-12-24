@@ -58,7 +58,7 @@ public class NarrativeRewriter {
         } catch (RuntimeException e) {
             return Map.of();
         }
-        store.recordNarrationUsage(new InsightStore.NarrationUsage(result.provider(), result.model(),
+        store.recordNarrationUsage(userId, new InsightStore.NarrationUsage(result.provider(), result.model(),
                 result.inputTokens(), result.outputTokens(), result.estimatedCostUsd(), result.latencyMs(),
                 result.succeeded()), clock.instant());
         Map<String, Rewrite> accepted = new HashMap<>();

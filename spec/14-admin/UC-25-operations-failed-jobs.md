@@ -31,11 +31,11 @@ Quản trị viên vận hành. Seed `V12` cấp cho `SYSTEM_ADMIN`:
 3. Backend che số liệu theo ngưỡng nhóm tối thiểu 20 người:
    - Dưới 20 tài khoản hoạt động: che tất cả (`suppressed = true`, các số là `null`).
    - Dưới 20 người viết nhật ký: che số bài nhật ký. Dưới 20 người check-in: che số check-in. Khi có số bị che, `suppressed = true`.
-4. Web hiện ba ô số liệu; khi bị che thì hiện thông báo dưới ngưỡng an toàn.
+4. Web hiện ba số liệu; số nào bị che thì hiện "Đã ẩn". Trang luôn ghi ngưỡng tối thiểu.
 
 **Job AI**
 
-5. Quản trị chuyển sang tab job. Client gọi `GET /admin/ai-jobs?limit=20`.
+5. Quản trị mở `/admin/jobs`, hoặc bấm ô "Tác vụ AI thất bại" ở trang tổng quan (mở `/admin/jobs?status=DEAD`, đã lọc sẵn). Client gọi `GET /admin/ai-jobs?limit=100`.
 6. Backend trả metadata job, mới nhất trước: `id`, `userId`, `type`, `status`, `attempt`, `errorCode`, `createdAt`, `availableAt`. Không trả payload, nội dung nhật ký, prompt hay mô tả lỗi.
 7. Với job được phép chạy lại, quản trị bấm thử lại. Client gọi `POST /admin/ai-jobs/{id}:retry`.
 8. Backend chỉ chạy lại job thỏa **tất cả**:
@@ -71,12 +71,13 @@ Quản trị viên vận hành. Seed `V12` cấp cho `SYSTEM_ADMIN`:
 
 ## 7. Giao diện web và mobile
 
-- **Web:** `AdminDashboardMetrics` (đầu trang `/admin`) và `AdminJobTable` (tab job) trong [`features/admin`](../../front-end/my-app-web/features/admin).
-  - Bảng job có lọc trạng thái và tìm theo id/loại/mã lỗi trên trang đã tải; chỉ tải trang đầu (20 job).
-  - Web dùng đúng 6 trạng thái của backend: `PENDING`, `RETRY_WAIT`, `PROCESSING`, `SUCCEEDED`, `FAILED`, `DEAD`. Bộ lọc có `ALL` và 6 trạng thái này. Trạng thái lạ (backend thêm sau) hiện nguyên mã, không bị lỗi.
-  - Nút thử lại chỉ hiện khi **đồng thời**: `status = DEAD`, `errorCode = PROVIDER_UNAVAILABLE`, `type = JOURNAL_ANALYSIS`, và người dùng có `jobs:retry`. Điều kiện "dừng hơn 60 giây" và trạng thái bài nhật ký do backend kiểm; `409` hiện thông báo "Job này hiện không thể thử lại" và tải lại danh sách.
-  - Job `FAILED` (`CONSENT_REQUIRED`/`POLICY_BLOCKED`) và `DEAD` do `INVALID_OUTPUT` không có nút; cột lỗi hiện mã lỗi để quản trị biết nguyên nhân.
-  - Tab chỉ hiện khi có `jobs:read`; số liệu tổng hợp chỉ hiện khi có `admin:dashboard` (xem [README](README.md#trang-admin-hiển-thị-theo-quyền)).
+- **Web:** `AdminDashboardMetrics` (trang tổng quan `/admin`) và `AdminJobTable` (`/admin/jobs`) trong [`features/admin`](../../front-end/my-app-web/features/admin).
+  - Mỗi lần tải 100 job (mức tối đa của API), dùng chung cho ô đếm ở trang tổng quan; nút "Tải thêm" dùng `nextCursor`. Lọc trạng thái và tìm theo id/loại/mã lỗi chỉ áp dụng cho phần đã tải, giao diện ghi rõ điều này.
+  - Loại job, trạng thái và lỗi thường gặp hiện bằng tiếng Việt; mã gốc của lỗi nằm trong tooltip.
+  - Web dùng đúng 6 trạng thái của backend: `PENDING`, `RETRY_WAIT`, `PROCESSING`, `SUCCEEDED`, `FAILED`, `DEAD`. Bộ lọc có "Tất cả" và 6 trạng thái này. Trạng thái lạ (backend thêm sau) hiện nguyên mã, không bị lỗi.
+  - Nút thử lại chỉ hiện khi **đồng thời**: `status = DEAD`, `errorCode = PROVIDER_UNAVAILABLE`, `type = JOURNAL_ANALYSIS`, và người dùng có `jobs:retry`. Điều kiện "dừng hơn 60 giây" và trạng thái bài nhật ký do backend kiểm; `409` hiện thông báo "Tác vụ này hiện không thể thử lại" và tải lại danh sách.
+  - Job `FAILED` (`CONSENT_REQUIRED`/`POLICY_BLOCKED`) và `DEAD` do `INVALID_OUTPUT` không có nút; cột lỗi cho biết nguyên nhân.
+  - Trang chỉ hiện khi có `jobs:read`; số liệu tổng hợp chỉ hiện khi có `admin:dashboard` (xem [README](README.md#trang-admin-hiển-thị-theo-quyền)).
 - **Mobile:** không áp dụng (chỉ dành cho quản trị trên web).
 
 ## 8. Tiêu chí chấp nhận
@@ -84,8 +85,10 @@ Quản trị viên vận hành. Seed `V12` cấp cho `SYSTEM_ADMIN`:
 - [x] Dashboard che số liệu khi dưới ngưỡng (`M6IntegrationTest`: `suppressed = true`).
 - [ ] Test tích hợp cho `GET /admin/ai-jobs` và `:retry` (điều kiện `DEAD` + `PROVIDER_UNAVAILABLE`, `409`, audit).
 - [x] Web hiện đúng 6 trạng thái job của backend.
+- [x] Web tải thêm job bằng `nextCursor` (Playwright `admin-console.spec.ts`, API mock).
 - [x] Web chỉ hiện nút thử lại cho job `DEAD` + `PROVIDER_UNAVAILABLE` + `JOURNAL_ANALYSIS` khi có `jobs:retry`; job `FAILED` không có nút (Playwright, API mock).
-- [ ] Playwright cho người chỉ có `jobs:read` (thấy tab job, không thấy nút thử lại). Code đã xử lý, chưa có test riêng.
+- [x] Người chỉ có `jobs:read` thấy trang job, không thấy nút thử lại (Playwright `admin-console.spec.ts`, API mock).
+- [x] Trang tổng quan đếm job thất bại và mở danh sách đã lọc (Playwright `admin-console.spec.ts`, API mock).
 
 ## 9. Trạng thái triển khai
 

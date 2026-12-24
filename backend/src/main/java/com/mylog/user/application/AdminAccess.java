@@ -9,15 +9,15 @@ import java.util.Set;
  * Display only: every admin endpoint still checks its own permission.
  */
 public final class AdminAccess {
-    /** Every admin permission seeded by V12/V14/V27. */
+    /** Every admin permission seeded by V12/V14/V27/V28. */
     private static final Set<String> ADMIN_PERMISSIONS = Set.of(
             "admin:dashboard", "users:read-metadata", "users:suspend", "users:manage-plan", "jobs:read", "jobs:retry",
             "feedback:read", "feedback:manage", "knowledge:write", "knowledge:review",
-            "safety:manage", "audit:read");
+            "usage:read", "safety:manage", "audit:read");
     /** Permissions that open a section of {@code /admin}; the others only unlock actions inside one. */
     private static final Set<String> CONSOLE_PERMISSIONS = Set.of(
             "admin:dashboard", "users:read-metadata", "jobs:read", "feedback:read",
-            "knowledge:write", "knowledge:review");
+            "knowledge:write", "knowledge:review", "usage:read");
 
     private AdminAccess() {}
 

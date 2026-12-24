@@ -33,7 +33,7 @@ class JourneyReaderFailureTest {
         var result = reader.readRecent(user, date, 5);
         assertEquals("READER_FAILED", result.status()); assertEquals(1, result.failed()); assertTrue(result.more());
         verify(extractor, times(1)).read(any(), any());
-        verify(store).recordUsage(any(), anyLong(), any());
+        verify(store).recordUsage(any(), any(), anyLong(), any());
         verify(store, never()).saveReading(any(), any(), any(), any(), any(), any(), any());
         verify(journal, never()).loadForPatterns(user, second, 1);
     }

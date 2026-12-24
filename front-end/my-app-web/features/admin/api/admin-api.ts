@@ -1,5 +1,5 @@
 import { apiJson, apiJsonBody, apiQuery, apiResponse } from '@/lib/api/client';
-import type { AdminActionPayload, ChangePlanPayload, AdminDashboardData, AdminJobsResponse, AdminUserItem, AdminUsersResponse } from './types';
+import type { AdminActionPayload, ChangePlanPayload, AdminDashboardData, AdminJobsResponse, AdminUsage, AdminUserItem, AdminUsersResponse, AdminUserUsage, SystemStatus, UsageDays, UsageSort } from './types';
 
 export const fetchAdminDashboard = () => apiJson<AdminDashboardData>('admin/dashboard');
 
@@ -31,3 +31,12 @@ export async function retryAdminJob(jobId: string): Promise<boolean> {
   const response = await apiResponse(`admin/ai-jobs/${encodeURIComponent(jobId)}:retry`, { method: 'POST' });
   return response.status === 202;
 }
+
+export const fetchSystemStatus = () => apiJson<SystemStatus>('admin/system-status');
+
+export const fetchAdminUsage = (days: UsageDays, sort: UsageSort) =>
+  apiJson<AdminUsage>(`admin/usage${apiQuery({ days, sort })}`);
+
+/** Every call writes an audit entry (UC-31): call it only when the admin asks for this person. */
+export const fetchAdminUserUsage = (userId: string, days: UsageDays) =>
+  apiJson<AdminUserUsage>(`admin/users/${encodeURIComponent(userId)}/usage${apiQuery({ days })}`);

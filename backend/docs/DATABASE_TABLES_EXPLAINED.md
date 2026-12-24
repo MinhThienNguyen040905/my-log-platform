@@ -393,3 +393,11 @@ V25 thêm 6 bảng, thành 58 bảng; thiết kế ở [spec 15 §7.2](../../spe
 - `pattern_recognition_progress`: kết quả theo dõi trước/sau mới nhất của thẻ có kế hoạch.
 
 Sửa bảng cũ: `entry_pattern_extractions` thêm `entry_valence`, `topics_stored`; `pattern_recognitions` thêm `card_type`, `direction`, `topic_group_id` (`ON DELETE SET NULL`), nhãn chủ đề mã hóa, `hit_count`, `base_rate`, `silence_days`; `pattern_code`/`average_confidence` cho phép null theo loại thẻ; unique index cũ được thay bằng hai index một phần (một thẻ sống mỗi mã, một thẻ sống mỗi nhóm). Mọi bảng mới cascade theo user, thu hồi grant `PUBLIC`/`anon`/`authenticated` và bật RLS. Account reset xóa cả nhóm chủ đề.
+
+## Bổ sung V28 (2026-12-24): mức sử dụng
+
+V28 thêm 1 bảng, thành 59 bảng; hành vi ở [spec 14 UC-31](../../spec/14-admin/UC-31-usage-system-status.md). Chưa áp dụng lên database đang cấu hình; mới kiểm chứng bằng Testcontainers (`UsageMeteringIntegrationTest`).
+
+- `api_usage_daily`: số request, lỗi 5xx và lần 429 của mỗi người mỗi ngày UTC, khóa `(user_id, usage_date)`. Không có đường dẫn, IP hay giờ.
+- `ai_usage_records.user_id`: người dùng của lượt gọi AI, điền lại từ job hoặc phân tích; bản ghi cũ không suy ra được giữ `NULL`.
+- Cả hai cascade theo user và bị xóa sau 90 ngày. RLS và grant theo ADR-0008.

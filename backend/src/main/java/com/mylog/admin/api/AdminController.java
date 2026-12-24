@@ -4,6 +4,8 @@ import com.mylog.admin.api.request.AdminActionRequest;
 import com.mylog.admin.api.request.ChangePlanRequest;
 import com.mylog.admin.api.response.*;
 import com.mylog.admin.application.AdminDashboardService;
+import com.mylog.admin.application.AdminUsageService;
+import com.mylog.admin.application.SystemStatusService;
 import com.mylog.analysis.application.AdminJobService;
 import com.mylog.identity.application.AdminAccountService;
 import com.mylog.identity.application.AdminAccountStore;
@@ -24,10 +26,14 @@ public class AdminController {
     private final AdminAccountService accounts;
     private final AdminJobService jobs;
     private final AdminDashboardService dashboard;
+    private final AdminUsageService usage;
+    private final SystemStatusService status;
     private final CurrentUserProvider current;
     public AdminController(AdminAccountService accounts,AdminJobService jobs,
-                           AdminDashboardService dashboard,CurrentUserProvider current) {
-        this.accounts=accounts; this.jobs=jobs; this.dashboard=dashboard; this.current=current;
+                           AdminDashboardService dashboard,AdminUsageService usage,
+                           SystemStatusService status,CurrentUserProvider current) {
+        this.accounts=accounts; this.jobs=jobs; this.dashboard=dashboard;
+        this.usage=usage; this.status=status; this.current=current;
     }
     @GetMapping("/users") @PreAuthorize("hasAuthority('users:read-metadata')")
     public AdminUsersResponse users(@RequestParam(required=false) UUID cursor,@RequestParam(defaultValue="20") int limit) {
@@ -59,6 +65,16 @@ public class AdminController {
     }
     @GetMapping("/dashboard") @PreAuthorize("hasAuthority('admin:dashboard')")
     public AdminDashboardResponse dashboard() { return AdminDashboardResponse.from(dashboard.get()); }
+    @GetMapping("/usage") @PreAuthorize("hasAuthority('usage:read')")
+    public AdminUsageResponse usage(@RequestParam(defaultValue="7") int days,@RequestParam(defaultValue="cost") String sort) {
+        return AdminUsageResponse.from(usage.overview(days,sort));
+    }
+    @GetMapping("/users/{userId}/usage") @PreAuthorize("hasAuthority('usage:read')")
+    public AdminUserUsageResponse userUsage(@PathVariable UUID userId,@RequestParam(defaultValue="7") int days) {
+        return AdminUserUsageResponse.from(usage.user(user(),userId,days));
+    }
+    @GetMapping("/system-status") @PreAuthorize("hasAuthority('admin:dashboard')")
+    public SystemStatusResponse systemStatus() { return SystemStatusResponse.from(status.get()); }
     private AdminUserResponse userResponse(AdminAccountStore.Metadata m) {
         return AdminUserResponse.from(m,accounts.effectivePlan(m));
     }

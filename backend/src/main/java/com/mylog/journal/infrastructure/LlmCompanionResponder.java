@@ -2,6 +2,7 @@ package com.mylog.journal.infrastructure;
 
 import com.mylog.journal.application.CompanionAiLimitReachedException;
 import com.mylog.journal.application.CompanionOutputValidator;
+import com.mylog.journal.application.CompanionAiUsage;
 import com.mylog.journal.application.CompanionResponder;
 import com.mylog.journal.application.command.CompanionTurnCommand;
 import com.mylog.journal.application.result.CompanionReply;
@@ -9,6 +10,8 @@ import com.mylog.journal.domain.CompanionActionCode;
 import com.mylog.journal.domain.HabitTemplateCatalog;
 import com.mylog.safety.application.SafetyDecision;
 import com.mylog.safety.application.SafetyScreeningUseCase;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -27,6 +30,7 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -47,6 +51,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Never logs draft text, user messages, history, or raw provider responses.
  */
 public final class LlmCompanionResponder implements CompanionResponder {
+    private static final Logger log = LoggerFactory.getLogger(LlmCompanionResponder.class);
     public static final String PROMPT_VERSION = "companion-openai-v2";
 
     private static final List<String> AI_ACTION_CODES = Arrays.stream(CompanionActionCode.values())
@@ -125,6 +130,7 @@ public final class LlmCompanionResponder implements CompanionResponder {
     private final Clock clock;
     /** In-memory per instance: after a restart the instance tries the provider once more. */
     private volatile Instant providerExhaustedUntil = Instant.MIN;
+    private CompanionAiUsage usage;
 
     public LlmCompanionResponder(String endpoint, String model, String apiKey, int timeoutMs,
                                  ObjectMapper mapper, TemplateCompanionResponder fallback,
@@ -192,8 +198,19 @@ public final class LlmCompanionResponder implements CompanionResponder {
         return true;
     }
 
+    /** Records every provider call made for a known user. */
+    public LlmCompanionResponder recordingTo(CompanionAiUsage usage) {
+        this.usage = usage;
+        return this;
+    }
+
     @Override
     public CompanionReply respond(CompanionTurnCommand command) {
+        return respond(null, command);
+    }
+
+    @Override
+    public CompanionReply respond(UUID userId, CompanionTurnCommand command) {
         CompanionReply baseline = fallback.respond(command);
         if ("TOOL_COMPLETED".equals(command.intent()) || "CLOSING".equals(command.intent())) {
             return baseline;
@@ -214,8 +231,7 @@ public final class LlmCompanionResponder implements CompanionResponder {
                             "type", "json_schema",
                             "json_schema", Map.of("name", "companion_turn", "strict", true, "schema", SCHEMA)));
 
-            HttpTransport.Response response = transport.postJson(
-                    endpoint, apiKey, timeout, mapper.writeValueAsString(requestBody));
+            HttpTransport.Response response = call(userId, mapper.writeValueAsString(requestBody));
             if (response.statusCode() != 200 && isDailyAllocationUsedUp(response)) {
                 providerExhaustedUntil = nextUtcMidnight();
                 providerDailyLimitHits.incrementAndGet();
@@ -298,6 +314,38 @@ public final class LlmCompanionResponder implements CompanionResponder {
         } catch (Exception e) {
             fallbackCount.incrementAndGet();
             return baseline;
+        }
+    }
+
+    private HttpTransport.Response call(UUID userId, String body) throws Exception {
+        long started = System.nanoTime();
+        HttpTransport.Response response = null;
+        try {
+            response = transport.postJson(endpoint, apiKey, timeout, body);
+            return response;
+        } finally {
+            record(userId, response, (System.nanoTime() - started) / 1_000_000);
+        }
+    }
+
+    /** Best effort: the user's reply must not depend on bookkeeping. */
+    private void record(UUID userId, HttpTransport.Response response, long latencyMs) {
+        if (usage == null || userId == null) return;
+        boolean succeeded = response != null && response.statusCode() == 200;
+        int input = 0, output = 0;
+        try {
+            if (succeeded && response.body() != null) {
+                JsonNode tokens = mapper.readTree(response.body()).path("usage");
+                input = Math.max(0, tokens.path("prompt_tokens").asInt(0));
+                output = Math.max(0, tokens.path("completion_tokens").asInt(0));
+            }
+        } catch (RuntimeException unreadable) {
+            succeeded = false;
+        }
+        try {
+            usage.record(userId, model, input, output, latencyMs, succeeded);
+        } catch (RuntimeException e) {
+            log.warn("Companion usage not recorded: {}", e.getClass().getSimpleName());
         }
     }
 

@@ -66,7 +66,7 @@ public class JourneyReadService {
             if (input == null) { skipped++; continue; }
             long started = System.nanoTime();
             PatternExtractor.Result result = extractor.read(input.title(), input.plainText());
-            store.recordUsage(result, Duration.ofNanos(System.nanoTime() - started).toMillis(), clock.instant());
+            store.recordUsage(userId, result, Duration.ofNanos(System.nanoTime() - started).toMillis(), clock.instant());
             // Stop on provider failure (including quota/cooldown); do not spend a request for every pending entry.
             if (!result.succeeded())
                 return new Summary("READER_FAILED", read, signals, topics, skipped, 1, true);

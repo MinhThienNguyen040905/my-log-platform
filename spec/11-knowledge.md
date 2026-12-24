@@ -8,7 +8,7 @@ Biên tập, duyệt và phát hành nội dung hỗ trợ; truy xuất đoạn 
 
 - **Module backend:** `com.mylog.knowledge`
 - **API gốc:** `/api/v1/admin/knowledge-items`, `/api/v1/recommendations`
-- **Web:** [`features/knowledge`](../front-end/my-app-web/features/knowledge) (`AdminKnowledgePanel.tsx`), trang `app/(app)/admin`
+- **Web:** [`features/knowledge`](../front-end/my-app-web/features/knowledge) (`AdminKnowledgePanel.tsx`), trang `/admin/knowledge`
 - **Mobile:** —
 - **Migration:** `V11`, `V13`, `V18` (trong [`db/migration`](../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** [`KNOWLEDGE_M6_API.md`](../backend/docs/KNOWLEDGE_M6_API.md), [`knowledge-content/README.md`](../knowledge-content/README.md)
@@ -65,7 +65,7 @@ Xem mục 4 bên dưới.
 
 #### 7. Giao diện web và mobile
 
-- **Web:** `AdminKnowledgePanel` trong trang quản trị.
+- **Web:** `AdminKnowledgePanel` ở `/admin/knowledge`. Nút phê duyệt chỉ bấm được sau khi đánh dấu "Tôi đã đọc lại nội dung và kiểm tra nguồn"; đây là bước xác nhận trên web, chưa gửi lên backend. Form tạo mới chọn được các chủ đề chung, 19 chủ đề `TP_*` và 3 chủ đề `JR_*`; ngôn ngữ mặc định `vi` để khớp hồ sơ người dùng. Trạng thái hiện bằng tiếng Việt. Chưa có danh sách bài (cần API mới), nên vẫn mở bài bằng UUID.
 - **Mobile:** không có (chỉ dành cho quản trị).
 
 #### 8. Tiêu chí chấp nhận
@@ -133,6 +133,8 @@ V13 cho phép xóa tác giả khỏi phiên bản khi tài khoản bị xóa (gi
 | Nội dung | chưa có | 19 bài nháp `tp-v1` trong `knowledge-content/` đang chờ duyệt. 42 card nghiên cứu cũ và 3 PDF của `recommend-model/` đã gỡ khỏi repo ngày 2026-12-10 (còn trong lịch sử git); danh sách nguồn giữ ở `knowledge-content/reference/legacy-source-registry.json` |
 
 Đối chiếu source 2026-12-06: có `KnowledgeEmbeddingWorker`, semantic retrieval/fallback catalog trong `ApprovedKnowledgeRetriever`; không còn là phần “chưa nối”. Gemini generation đã gỡ ngày 2026-12-10. Không gọi API hoặc truy vấn DB online trong đợt này nên dòng Nội dung ở trên là ghi nhận từ tài liệu, chưa được xác nhận lại. Importer cũ `EmbedAllDocsToPgvector.java` (tự đặt `APPROVED`, trái quy trình người viết/người duyệt riêng) đã gỡ ngày 2026-12-10.
+
+> **Quyết định 2026-12-24:** chỉ có một admin nên admin được tự duyệt bài mình soạn, kèm bước xác nhận đã kiểm tra nguồn. **Chưa làm:** backend vẫn trả `409` như mục 4 của UC-27 ([14-admin](14-admin/README.md#quyết-định-ngày-2026-12-24)).
 
 ## 8. Câu hỏi mở
 

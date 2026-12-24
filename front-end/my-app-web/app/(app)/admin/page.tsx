@@ -1,5 +1,5 @@
-import { AdminConsoleView } from '@/features/admin';
+import { AdminOverviewView } from '@/features/admin';
 
 export default function AdminPage() {
-  return <AdminConsoleView />;
+  return <AdminOverviewView />;
 }

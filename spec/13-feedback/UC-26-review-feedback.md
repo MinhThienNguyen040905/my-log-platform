@@ -20,12 +20,12 @@ Nhân viên hỗ trợ hoặc quản trị viên có quyền `feedback:read` (xe
 
 ## 3. Luồng chính
 
-1. Quản trị mở `/admin`, tab "Góp Ý Người Dùng".
+1. Quản trị mở `/admin/feedback`.
 2. Client gọi `GET /admin/feedback?limit=50` (kèm `status` nếu đang lọc). Backend trả tối đa 50 góp ý mới nhất trước, nội dung đã giải mã, và ghi `FEEDBACK_READ` cho từng dòng.
-3. Bảng hiện mã phiếu rút gọn, loại, trạng thái và nội dung cắt ngắn. Có bộ lọc trạng thái (`ALL`, `OPEN`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`) và nút "Làm mới".
-4. Quản trị bấm "Xử lý" trên một dòng. Client gọi `GET /admin/feedback/{id}` để lấy bản mới nhất (ghi thêm `FEEDBACK_READ`) và hiện toàn bộ nội dung, mã góp ý, mã người dùng, phiên bản.
-5. Quản trị chọn trạng thái mới, tùy chọn nhập UUID người phụ trách, rồi bấm "Lưu cập nhật".
-6. Client gọi `PATCH /admin/feedback/{id}` với `If-Match: "<version>"` và `{status, assignedTo}`.
+3. Bảng hiện mã rút gọn, loại, trạng thái và ngày gửi, không hiện nội dung. Có bộ lọc trạng thái (tất cả, `OPEN`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`) và nút "Làm mới".
+4. Quản trị bấm "Mở góp ý" trên một dòng. Client gọi `GET /admin/feedback/{id}` để lấy bản mới nhất (ghi thêm `FEEDBACK_READ`) và hiện toàn bộ nội dung, mã góp ý, loại, trạng thái, lúc gửi và mã người gửi rút gọn.
+5. Quản trị chọn trạng thái mới rồi bấm "Lưu cập nhật".
+6. Client gọi `PATCH /admin/feedback/{id}` với `If-Match: "<version>"` và `{status, assignedTo: null}` (giữ nguyên người phụ trách).
 7. Backend kiểm trạng thái, người phụ trách và phiên bản, cập nhật, đặt `resolved_at` khi trạng thái là `RESOLVED`/`CLOSED` (xóa về `null` với trạng thái khác), ghi audit và trả bản mới.
 8. Web báo "Đã cập nhật góp ý" và tải lại danh sách.
 
@@ -37,7 +37,7 @@ Nhân viên hỗ trợ hoặc quản trị viên có quyền `feedback:read` (xe
 - Người phụ trách không phải tài khoản `ACTIVE` có vai trò `SUPPORT_AGENT`/`SYSTEM_ADMIN` còn hiệu lực: `400`.
 - `If-Match` không phải số: `400`. Phiên bản lệch (người khác vừa sửa): `409`.
 - Góp ý không tồn tại: `404`.
-- Lỗi cập nhật: web báo "Cập nhật thất bại", giữ nguyên form.
+- Lỗi cập nhật: web báo "Cập nhật thất bại", giữ nguyên form; gặp `409` thì tải lại bản mới nhất.
 - Lấy chi tiết lỗi: web giữ dữ liệu của dòng trong bảng.
 
 ## 5. Business rule
@@ -59,8 +59,8 @@ Nhân viên hỗ trợ hoặc quản trị viên có quyền `feedback:read` (xe
 
 ## 7. Giao diện web và mobile
 
-- **Web:** [`AdminFeedbackTable`](../../front-end/my-app-web/features/admin/components/AdminFeedbackTable.tsx) trong `AdminConsoleView` (`/admin`). Trạng thái và loại hiện bằng mã tiếng Anh (`OPEN`, `BUG`...). Người phụ trách nhập tay bằng UUID.
-  - Tab góp ý hiện khi có `feedback:read`; form cập nhật chỉ hiện khi có `feedback:manage`, nếu không thì chi tiết chỉ để xem (xem [14-admin](../14-admin/README.md#trang-admin-hiển-thị-theo-quyền)). Như vậy `SUPPORT_AGENT` dùng được tab này.
+- **Web:** [`AdminFeedbackView`](../../front-end/my-app-web/features/admin/components/AdminFeedbackView.tsx) và `AdminFeedbackDrawer` (`/admin/feedback`). Trạng thái hiện bằng tiếng Việt. Danh sách trên web không hiện nội dung; nội dung chỉ hiện khi mở chi tiết. API danh sách vẫn trả nội dung và ghi audit từng dòng như mục 5. Web không có ô người phụ trách, vì chỉ có một admin (quyết định 2026-12-24); API vẫn nhận `assignedTo`.
+  - Trang góp ý hiện khi có `feedback:read`; form cập nhật chỉ hiện khi có `feedback:manage`, nếu không thì chi tiết chỉ để xem (xem [14-admin](../14-admin/README.md#trang-admin-hiển-thị-theo-quyền)). Như vậy `SUPPORT_AGENT` dùng được trang này.
 - **Mobile:** không áp dụng (chỉ dành cho quản trị trên web).
 
 ## 8. Tiêu chí chấp nhận
@@ -69,8 +69,7 @@ Nhân viên hỗ trợ hoặc quản trị viên có quyền `feedback:read` (xe
 - [x] Mỗi lần xem (chi tiết và từng dòng danh sách) ghi `FEEDBACK_READ`.
 - [x] Chỉ `feedback:manage` mới cập nhật được; giao cho `SUPPORT_AGENT` hợp lệ; `If-Match` cũ trả `409`.
 - [x] Web: lọc, xem chi tiết và chuyển sang `RESOLVED` (Playwright KT-04 admin, API mock).
-- [ ] Chọn người phụ trách từ danh sách thay vì nhập UUID.
-- [x] `SUPPORT_AGENT` (không có `admin:dashboard`) mở `/admin` và thấy tab góp ý; dashboard không được gọi (Playwright, API mock).
+- [x] `SUPPORT_AGENT` (không có `admin:dashboard`) mở `/admin` và thấy mục góp ý; dashboard không được gọi (Playwright, API mock).
 - [ ] Playwright cho người chỉ có `feedback:read` (không thấy form cập nhật). Code đã xử lý, chưa có test riêng.
 
 ## 9. Trạng thái triển khai

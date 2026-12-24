@@ -13,6 +13,8 @@ import java.util.UUID;
 @Table(name = "ai_usage_records")
 public class AiUsageRecord {
     @Id public UUID id;
+    /** Whose data the call was about; null only for rows older than V28 that could not be attributed. */
+    @Column(name = "user_id") public UUID userId;
     @Column(name = "job_id") public UUID jobId;
     @Column(name = "analysis_id") public UUID analysisId;
     @Column(nullable = false) public String provider;
