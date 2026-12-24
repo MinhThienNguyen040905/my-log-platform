@@ -18,6 +18,14 @@ Không áp quy ước package Java của backend cho frontend hoặc Python; kh�
 
 ## Nguyên tắc chung
 
+### Giữ workspace gọn
+
+- Ưu tiên sửa công cụ hiện có; không tạo script riêng theo từng nhân vật, lần chạy hoặc câu hỏi. Công cụ mới phải có mục đích tái sử dụng và tham số đầu vào rõ ràng.
+- Mặc định trả trace/eval trong chat hoặc console. Chỉ xuất báo cáo khi người dùng yêu cầu hoặc cần giữ bằng chứng; dùng vị trí ổn định, không sinh các bản `final`, `v2`, `cleanup-log`.
+- File tạm đặt trong thư mục đã gitignore và dọn sau tác vụ. Cache API, checkpoint, fixture và đáp án kiểm chứng phải giữ cho đến khi đã đối chiếu bản thay thế; không gọi lại model chỉ để dọn file.
+- Không xóa cả thư mục `scratch` hoặc thư mục kết quả theo tên: kiểm tra Git worktree, tiến trình đang ghi log và phụ thuộc thực tế trước. Không coi file chưa commit là file rác.
+- Trước khi kết thúc, rà file vừa tạo: tích hợp vào công cụ chính, giữ làm bằng chứng có mục đích, hoặc xóa. Không tạo thêm báo cáo cho chính việc dọn.
+
 - **mylog** là ứng dụng nhật ký và tự suy ngẫm, không chẩn đoán hoặc điều trị. Nội dung nhật ký, email, token và dữ liệu sức khỏe tinh thần là nhạy cảm.
 - Giữ ranh giới giữa các phần: frontend gọi API theo contract; backend sở hữu business rule, authorization, safety và quyền truy cập dữ liệu; `safety-model` chỉ cung cấp kết quả classifier theo contract được duyệt. Khi đổi contract, cập nhật bên sử dụng và tài liệu liên quan.
 - Không log, commit hoặc đưa vào fixture dữ liệu người dùng thật, nội dung nhật ký, `.env`, khóa, token, mật khẩu, raw prompt/response hoặc URL có chữ ký. Dùng dữ liệu synthetic trong test và ví dụ.
