@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { BACKEND_URL, createOnboardedAccount, localStackAvailable } from './helpers/mailpit';
 
 /**
- * Weekly/monthly reflection ("Nhìn lại"): on-demand creation from /insight and the detail page.
+ * Weekly/monthly reflection ("Nhìn lại"): on-demand creation from /dashboard and the detail page.
  * The real-backend test needs MYLOG_REPORTS_ENABLED=true so the worker builds the report; the detail
  * test serves a synthetic report through a browser route.
  */
@@ -25,7 +25,7 @@ test.describe('reflection reports', () => {
 
   test('last week’s reflection appears in full on the tab without any click (real backend)', async ({ page, request }) => {
     const account = await createOnboardedAccount(request, 'report-create');
-    // /insight needs at least 3 journal days before it shows reflections; write them in last week (Mon–Wed).
+    // /dashboard needs at least 3 journal days before it shows reflections; write them in last week (Mon–Wed).
     const today = new Date();
     const monday = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - ((today.getUTCDay() + 6) % 7) - 7, 13));
     for (let i = 0; i < 3; i++) {
@@ -40,14 +40,15 @@ test.describe('reflection reports', () => {
     await login(page, account.email, account.password);
     let creates = 0;
     page.on('request', (r) => { if (r.method() === 'POST' && /\/api\/backend\/reports$/.test(r.url())) creates++; });
-    await page.goto('/insight');
-    // No button: the tab asks for last week's reflection by itself and stays on /insight while it is prepared.
+    await page.goto('/dashboard?view=weekly');
+    // No button: the tab asks for last week's reflection by itself and stays on /dashboard while it is prepared.
     await expect(page.getByRole('button', { name: 'Tạo bản nhìn lại tuần trước' })).toHaveCount(0);
-    const latest = page.getByRole('article', { name: /^Tuần · / });
+    const latest = page.getByRole('dialog');
+    await page.getByRole('button', { name: /^Mở tuần / }).click({ timeout: 30000 });
     await expect(latest.getByText(/Tuần này bạn viết nhật ký 3\/7 ngày/)).toBeVisible({ timeout: 30000 });
     await expect(latest.getByRole('heading', { name: 'Tuần của bạn' })).toBeVisible();
-    await expect(latest.getByRole('region', { name: 'Ngày nổi bật' })).toContainText('Mở bài "Synthetic report day 2"');
-    expect(page.url()).toMatch(/\/insight$/);
+    await expect(latest.getByRole('region', { name: 'Những ngày để nhìn lại' })).toContainText('Mở bài "Synthetic report day 2"');
+    expect(page.url()).toContain('/dashboard?view=weekly&report=');
 
     // Reopening the tab does not ask again: the week already has its reflection.
     await page.reload();
@@ -55,8 +56,9 @@ test.describe('reflection reports', () => {
     expect(creates).toBe(1);
   });
 
-  test('earlier periods list only the 4 previous weeks or the previous month', async ({ page, request }) => {
+  test('period selector lists saved weekly and monthly snapshots', async ({ page, request }) => {
     const account = await createOnboardedAccount(request, 'report-older');
+    await page.route('**/api/backend/reports/availability', (route) => route.fulfill({ json: { enabled: false } }));
     const report = (type: string, i: number) => ({
       id: `00000000-0000-7000-8000-${String(i).padStart(12, '0')}`, type, from: `2026-${type === 'WEEKLY' ? '10' : String(10 - i).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`,
       to: '2026-11-08', timezone: 'Asia/Ho_Chi_Minh', version: 1, status: 'READY', sampleSize: 7, generatedBy: 'RULE',
@@ -74,21 +76,18 @@ test.describe('reflection reports', () => {
       body: JSON.stringify({ range: '90d', timeline: [1, 2, 3].map((d) => ({ date: `2026-11-0${d}`, journalCount: 1 })), topMoods: [], topEmotions: [], topTopics: [] }) }));
     await page.route('**/api/backend/reports', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(report('WEEKLY', 0)) }));
     await login(page, account.email, account.password);
-    await page.goto('/insight');
+    await page.goto('/dashboard?view=weekly');
 
-    const older = page.getByRole('region', { name: 'Các kỳ trước' });
-    await expect(older.getByRole('article')).toHaveCount(4);
-    await expect(older).toContainText('Synthetic WEEKLY 4');
-    await expect(older).not.toContainText('Synthetic WEEKLY 5');
-
-    await page.getByRole('button', { name: 'Tháng', exact: true }).click();
-    await expect(older.getByRole('article')).toHaveCount(1);
-    await expect(older).toContainText('Synthetic MONTHLY 1');
+    await expect(page.getByRole('button', { name: /^Mở tuần / })).toHaveCount(7);
+    const periods = page.getByRole('combobox');
+    await page.getByRole('button', { name: 'Nhìn lại tháng', exact: true }).click();
+    await expect(periods.locator('option')).toHaveCount(3);
   });
 
   test('detail page shows comparison, highlight days with titles and tones', async ({ page, request }) => {
     const account = await createOnboardedAccount(request, 'report-detail');
     let regenerated = 0;
+    await page.route('**/api/backend/reports/availability', (route) => route.fulfill({ json: { enabled: true } }));
     await page.route(`**/api/backend/reports/${REPORT_ID}`, (route) => route.fulfill({
       status: 200, contentType: 'application/json',
       body: JSON.stringify({

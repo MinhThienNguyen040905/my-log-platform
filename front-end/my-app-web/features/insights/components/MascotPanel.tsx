@@ -16,7 +16,7 @@ export const MASCOT_CARE_ICON: Record<MascotId, LucideIcon> = { sprout: Droplets
  * The chosen mascot wearing the mood the user picked most in the last 7 days, with a short message.
  * Renders nothing when the mascot is hidden in Settings.
  */
-export function MascotPanel({ className = '' }: { className?: string }) {
+export function MascotPanel({ className = '', size = 136 }: { className?: string; size?: number | string }) {
   const { t } = useTranslation();
   const { userId, userProfile } = useAccount();
   const choice = toMascotChoice(userProfile.mascot);
@@ -35,7 +35,7 @@ export function MascotPanel({ className = '' }: { className?: string }) {
       <Mascot
         mood={toMascotExpression(shown, calm)}
         interactive={!calm}
-        size={136}
+        size={size}
         label={t('mascot.ariaLabel', { name, mood: t(`mascot.moods.${shown}`) })}
       />
       <h2 id="mascot-card-title" className="font-space text-sm font-extrabold text-black">{t('mascot.cardTitle', { name })}</h2>

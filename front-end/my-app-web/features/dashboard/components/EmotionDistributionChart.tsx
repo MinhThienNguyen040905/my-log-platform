@@ -39,7 +39,7 @@ export function EmotionDistributionChart({ items, emptyText, formatValue, maxVal
           <span className="truncate font-bold text-on-surface">{row.label}</span>
           <span className="h-4 rounded-r-md" aria-hidden="true">
             <span
-              className="block h-full rounded-r-md border-2 border-black"
+              className="block h-full rounded-full"
               style={{ width: `${Math.max(3, (row.value / scale) * 100)}%`, backgroundColor: row.color }}
             />
           </span>

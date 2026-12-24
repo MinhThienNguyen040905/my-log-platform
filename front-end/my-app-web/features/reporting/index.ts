@@ -4,3 +4,4 @@ export type { Report, ReportEvidence, ReportPage, ReportType } from './api/repor
 export { WeeklyReportPrintView } from './components/WeeklyReportPrintView';
 export { ReportDetailContent } from './components/ReportDetailContent';
 export { WeeklyEvidenceTimelineChart } from './components/WeeklyEvidenceTimelineChart';
+export { ReportsOverview } from './components/ReportsOverview';

@@ -46,16 +46,25 @@ public class ReportService {
     private final NarrativeRewriter rewriter;
     private final JournalService journal;
     private final Clock clock;
+    private final boolean generationEnabled;
 
     /** true: one regeneration per user per local week; false (local testing): regenerate any time. */
     private final boolean weeklyRegenerateLimit;
 
     public ReportService(ReportStore reports, DailyAggregateSource metrics, InsightService insights,
                          NarrativeRewriter rewriter, JournalService journal, Clock clock,
-                         @Value("${mylog.reports.weekly-regenerate-limit:true}") boolean weeklyRegenerateLimit) {
+                         @Value("${mylog.reports.weekly-regenerate-limit:true}") boolean weeklyRegenerateLimit,
+                         @Value("${mylog.reports.enabled:false}") boolean generationEnabled) {
         this.reports = reports; this.metrics = metrics; this.insights = insights;
         this.rewriter = rewriter; this.journal = journal; this.clock = clock;
         this.weeklyRegenerateLimit = weeklyRegenerateLimit;
+        this.generationEnabled = generationEnabled;
+    }
+
+    public boolean generationEnabled() { return generationEnabled; }
+
+    public void requireGeneration() {
+        if (!generationEnabled) throw new ReportsUnavailableException();
     }
 
     public void scheduleDue() {
@@ -89,6 +98,7 @@ public class ReportService {
      */
     public ReportView requestLatest(UUID userId, String type) {
         if (!"WEEKLY".equals(type) && !"MONTHLY".equals(type)) throw new InvalidRequestException();
+        requireGeneration();
         String timezone = metrics.timezone(userId);
         LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(timezone)));
         ReportPeriod period = "WEEKLY".equals(type) ? ReportPeriod.previousWeek(today) : ReportPeriod.previousMonth(today);
@@ -176,6 +186,7 @@ public class ReportService {
     }
 
     public UUID regenerate(UUID userId, UUID reportId) {
+        requireGeneration();
         Instant weekStart = weeklyRegenerateLimit ? weekStart(userId, thisMonday(userId)) : null;
         UUID id = reports.regenerateOnce(userId, reportId, weekStart, clock.instant());
         if (id == null) throw new ConflictException("Bạn đã tạo lại bản nhìn lại trong tuần này. Tuần sau bạn có thể tạo lại.");

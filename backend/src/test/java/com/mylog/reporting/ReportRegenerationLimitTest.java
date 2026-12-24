@@ -31,7 +31,7 @@ class ReportRegenerationLimitTest {
         DailyAggregateSource metrics = mock(DailyAggregateSource.class);
         when(metrics.timezone(user)).thenReturn("Asia/Ho_Chi_Minh");
         return new ReportService(store, metrics, mock(InsightService.class), mock(NarrativeRewriter.class),
-                mock(JournalService.class), WEDNESDAY, limit);
+                mock(JournalService.class), WEDNESDAY, limit, true);
     }
 
     @Test void withoutTheLimitRegenerationIsAlwaysAvailable() {
