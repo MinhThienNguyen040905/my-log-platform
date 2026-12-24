@@ -332,9 +332,11 @@ public class JournalService implements JournalAnalysisAccess {
 
     @Override @Transactional
     public void block(UUID userId, UUID entryId, int contentVersion, Instant now) {
-        store.transitionAnalysis(userId, entryId, contentVersion,
+        // The entry had passed screening, so the policy changed since: screen it again under the current one.
+        if (store.transitionAnalysis(userId, entryId, contentVersion,
                 List.of("PENDING", "ANALYSIS_OUTDATED", "ANALYZING", "ANALYSIS_FAILED"),
-                "BLOCKED_BY_SAFETY", null, now);
+                "BLOCKED_BY_SAFETY", null, now))
+            outbox.publish("JOURNAL_ENTRY", entryId, "SafetyRescreenRequested", contentVersion, now);
     }
 
     @Override @Transactional

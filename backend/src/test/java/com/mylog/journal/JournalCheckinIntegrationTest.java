@@ -291,6 +291,7 @@ class JournalCheckinIntegrationTest {
                 """, policy, version, config, java.sql.Timestamp.from(now));
         assertTrue(policyGate.approvedPolicy("m2-curated-draft-v1", provider, "v1",
                 new BigDecimal("0.95"), now).isEmpty());
+        jdbc.update("update safety_policy_versions set status='RETIRED' where status='APPROVED'");
         jdbc.update("""
                 update safety_policy_versions set status='APPROVED', approved_by=?,approved_at=?,effective_from=?
                 where id=?

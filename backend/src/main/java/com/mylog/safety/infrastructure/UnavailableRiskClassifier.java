@@ -6,4 +6,5 @@ import java.util.Optional;
 
 final class UnavailableRiskClassifier implements RiskClassifier {
     @Override public Optional<Classification> classify(String plainText) { return Optional.empty(); }
+    @Override public boolean configured() { return false; }
 }

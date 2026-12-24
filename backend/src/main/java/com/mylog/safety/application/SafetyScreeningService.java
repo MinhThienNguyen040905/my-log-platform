@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 @Service
 @ConditionalOnProperty(prefix = "mylog.identity", name = "enabled", havingValue = "true")
 public final class SafetyScreeningService implements SafetyScreeningUseCase {
-    private static final String RULE_VERSION = "m2-curated-draft-v1";
+    static final String RULE_VERSION = "m2-curated-draft-v1";
     private static final String POLICY_VERSION = "m2-fail-safe-v1";
     private static final Pattern CRITICAL = Pattern.compile(
             "\\b(kill myself now|end my life now|suicide tonight)\\b|(?:tự tử|tự sát).{0,40}(?:ngay|tối nay|hôm nay)",

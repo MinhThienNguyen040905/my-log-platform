@@ -24,7 +24,7 @@ export const ADMIN_SECTIONS = {
   knowledge: { href: '/admin/knowledge', label: 'Kho kiến thức', icon: BookOpen, anyOf: ['knowledge:write', 'knowledge:review'],
     description: 'Bài viết hỗ trợ, chỉ đến tay người dùng sau khi được duyệt.' },
   safety: { href: '/admin/safety', label: 'Nội dung an toàn', icon: HeartHandshake, anyOf: ['safety:manage'],
-    description: 'Những nơi người dùng có thể liên hệ khi cần giúp đỡ, hiện trong màn hỗ trợ an toàn.' },
+    description: 'Nơi người dùng có thể liên hệ khi cần giúp đỡ, và policy cho phép AI chạy.' },
 } satisfies Record<string, AdminSection>;
 
 export type AdminSectionId = keyof typeof ADMIN_SECTIONS;

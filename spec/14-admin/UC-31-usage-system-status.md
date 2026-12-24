@@ -102,7 +102,7 @@
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đang làm | Đã kiểm chứng việc đếm, phân quyền, audit, lưu 90 ngày, xóa dữ liệu và ngưỡng (`UsageMeteringIntegrationTest`, `SystemStatusServiceTest`). Còn thiếu test gắn người dùng cho từng luồng AI. `V28` chưa áp dụng lên database đang cấu hình |
+| Backend | đang làm | Đã kiểm chứng việc đếm, phân quyền, audit, lưu 90 ngày, xóa dữ liệu và ngưỡng (`UsageMeteringIntegrationTest`, `SystemStatusServiceTest`). Còn thiếu test gắn người dùng cho từng luồng AI. `V28` đã áp dụng lên database đang cấu hình ngày 2026-12-24 |
 | Web | đã kiểm chứng | Playwright `admin-console.spec.ts` với API mock; chưa chạy cùng backend thật |
 | Mobile | không áp dụng | Chỉ dành cho quản trị trên web |
 

@@ -5,15 +5,15 @@ import Link from 'next/link';
 import { SafetyResourceCard } from '@/features/journal';
 import { retireSafetyResource, verifySafetyResource, type AdminSafetyResource } from '../api/safety-api';
 import { SAFETY_RETIRE_REASONS, safetyResourceHref, safetyResourceTypeLabel } from '../utils/safety-resources';
+import type { RunSafetyAction } from '../hooks/useSafetyContent';
 import styles from '../styles/admin.module.css';
 import { AdminSafetyResourceStatus } from './AdminSafetyResourceStatus';
-import type { RunSafetyAction } from './AdminSafetyView';
 
 interface AdminSafetyResourceDetailProps {
   item: AdminSafetyResource;
   items: AdminSafetyResource[];
   busy: boolean;
-  run: RunSafetyAction;
+  run: RunSafetyAction<AdminSafetyResource>;
 }
 
 const day = (value: string | null) => (value ? new Date(value).toLocaleDateString('vi-VN') : 'Chưa có');

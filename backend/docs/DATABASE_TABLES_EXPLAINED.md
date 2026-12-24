@@ -171,8 +171,8 @@ Nguồn schema: [V6](../src/main/resources/db/migration/V6__platform_outbox_idem
 
 ### 4.3 `safety_policy_versions` — phiên bản quyết định safety
 
-- **Khóa/quan hệ:** PK `id`, `version` unique; `approved_by` FK `ON DELETE SET NULL`.
-- **Cột quan trọng:** status `DRAFT/APPROVED/RETIRED`, `config JSONB`, thời điểm duyệt và cửa sổ hiệu lực.
+- **Khóa/quan hệ:** PK `id`, `version` unique; `created_by`, `approved_by` FK `ON DELETE SET NULL`; tối đa một dòng `APPROVED` (`V32`).
+- **Cột quan trọng:** status `DRAFT/APPROVED/RETIRED`, `config JSONB`, `evaluation_ref` (đường dẫn hoặc tên báo cáo đánh giá), thời điểm duyệt, thời điểm rút và cửa sổ hiệu lực.
 - **Cách dùng:** policy gate chỉ mở ordinary analysis khi policy được duyệt, còn hiệu lực và khớp rule/classifier/version/confidence. Bảng tồn tại không có nghĩa đã có policy production được duyệt.
 
 ### 4.4 `safety_resources` — nguồn hỗ trợ được biên tập
@@ -404,6 +404,8 @@ V28 thêm 1 bảng, thành 59 bảng; hành vi ở [spec 14 UC-31](../../spec/14
 
 V29 không thêm bảng: chỉ cấp quyền `audit:read` cho `SYSTEM_ADMIN` để xem lịch sử thao tác trên một tài khoản ([UC-24](../../spec/14-admin/UC-24-user-account-status.md)).
 
-V30 không thêm bảng: đổi `SYSTEM_ADMIN` thành `ADMIN` với mọi quyền quản trị, xóa năm role quản trị còn lại và các phân công của chúng ([spec 14 §3](../../spec/14-admin/README.md#3-business-rule-và-phân-quyền)). Chưa áp dụng lên database đang cấu hình; mới kiểm chứng bằng Testcontainers (`SingleAdminRoleMigrationTest`).
+V30 không thêm bảng: đổi `SYSTEM_ADMIN` thành `ADMIN` với mọi quyền quản trị, xóa năm role quản trị còn lại và các phân công của chúng ([spec 14 §3](../../spec/14-admin/README.md#3-business-rule-và-phân-quyền)). Đã áp dụng lên database đang cấu hình ngày 2026-12-24; kiểm chứng bằng Testcontainers (`SingleAdminRoleMigrationTest`).
 
-V31 không thêm bảng: thêm `replaces_id`, `created_by`, `approved_by` vào `safety_resources` để admin soạn, duyệt và thay thế nguồn hỗ trợ (mục 4.4). Chưa áp dụng lên database đang cấu hình; mới kiểm chứng bằng Testcontainers (`AdminSafetyResourceIntegrationTest`).
+V31 không thêm bảng: thêm `replaces_id`, `created_by`, `approved_by` vào `safety_resources` để admin soạn, duyệt và thay thế nguồn hỗ trợ (mục 4.4). Đã áp dụng lên database đang cấu hình ngày 2026-12-24; kiểm chứng bằng Testcontainers (`AdminSafetyResourceIntegrationTest`).
+
+V32 không thêm bảng: thêm `created_by`, `evaluation_ref`, `retired_at` vào `safety_policy_versions` và giới hạn một policy `APPROVED` (mục 4.3). Migration dừng nếu database đã có hơn một policy `APPROVED`. Chưa áp dụng lên database đang cấu hình; mới kiểm chứng bằng Testcontainers (`AdminSafetyPolicyIntegrationTest`).

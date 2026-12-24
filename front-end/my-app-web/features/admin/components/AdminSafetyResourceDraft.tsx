@@ -7,8 +7,8 @@ import {
   type AdminSafetyResource, type SafetyResourceInput,
 } from '../api/safety-api';
 import { SAFETY_RESOURCE_TYPES } from '../utils/safety-resources';
+import type { RunSafetyAction } from '../hooks/useSafetyContent';
 import styles from '../styles/admin.module.css';
-import type { RunSafetyAction } from './AdminSafetyView';
 
 interface AdminSafetyResourceDraftProps {
   /** Missing while the draft is not saved yet. */
@@ -16,7 +16,7 @@ interface AdminSafetyResourceDraftProps {
   /** The resource this one takes over from; a new draft starts from its content. */
   replaced?: AdminSafetyResource;
   busy: boolean;
-  run: RunSafetyAction;
+  run: RunSafetyAction<AdminSafetyResource>;
 }
 
 const isHttps = (value: string) => value.startsWith('https://') && URL.canParse(value);

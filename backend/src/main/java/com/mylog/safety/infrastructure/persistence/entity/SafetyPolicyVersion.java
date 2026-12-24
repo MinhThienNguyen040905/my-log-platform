@@ -23,5 +23,8 @@ public class SafetyPolicyVersion {
     @Column(name = "approved_at") public Instant approvedAt;
     @Column(name = "effective_from") public Instant effectiveFrom;
     @Column(name = "effective_to") public Instant effectiveTo;
+    @Column(name = "created_by") public UUID createdBy;
+    @Column(name = "evaluation_ref") public String evaluationRef;
+    @Column(name = "retired_at") public Instant retiredAt;
     @Column(name = "created_at", nullable = false) public Instant createdAt;
 }
