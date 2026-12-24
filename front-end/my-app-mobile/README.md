@@ -1,5 +1,7 @@
 # MyLog mobile
 
+Tổng quan có ba góc nhìn **Gần đây / Nhìn lại tuần / Nhìn lại tháng**; `view`, `range`, `report` trong tham số route giữ lựa chọn. Báo cáo tuần/tháng dùng snapshot backend, có chọn kỳ và xem nội dung tại Tổng quan; màn `/report/[id]` giữ tạo lại/CSV/PDF và nút về đúng kỳ trong Tổng quan. Góc thấu hiểu giữ nhận định, kiểu suy nghĩ/hành trình, tự chăm sóc. Client đọc `/reports/availability` trước khi tạo/poll, ngừng hỏi lại khi rời màn hoặc sau 2 phút; khi chức năng tắt vẫn đọc bản cũ.
+
 Ứng dụng Expo SDK 57 / React Native cho MyLog. Auth, onboarding, hồ sơ, nhật ký và một số luồng mở rộng đã được nối với backend. Xem [PROJECT_STATUS.md](PROJECT_STATUS.md) để biết phần đã kiểm tra và phần còn mở.
 
 Read [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for delivery phases, [STRUCTURE.md](STRUCTURE.md) for code ownership, [API_CONTRACT.md](API_CONTRACT.md) for the verified backend endpoints, and [mobile design skill](skills/mylog-mobile-design/SKILL.md) for UI direction.

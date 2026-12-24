@@ -1,108 +1,145 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { AppButton, AppText, SegmentedControl } from '@/components/ui';
-import { Palette, Radius, Spacing } from '@/constants/theme';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, StyleSheet, View } from 'react-native';
+import { AppButton, AppText, Chip, PaperCard } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
 import { formatShortDay } from '@/lib/date';
-import { createReport, getDashboard, listReports, type Report, type ReportType } from '@/features/overview/api';
+import { ApiError } from '@/lib/api/client';
+import { createReport, getDashboard, getReport, getReportAvailability, listReports, type Report, type ReportType } from '@/features/overview/api';
 import { lastFinishedPeriodStart, latestPerPeriod } from './report-summary';
+import { ReportContent } from './report-content';
 
-/** Giống web (`INSIGHT_MIN_JOURNAL_DAYS`): cần ít nhất 3 ngày có nhật ký trong 90 ngày mới tự tạo bản nhìn lại. */
-const MIN_JOURNAL_DAYS = 3;
-/** "Các kỳ trước": 4 tuần hoặc 1 tháng trước bản mới nhất, như web. */
-const OLDER: Record<ReportType, number> = { WEEKLY: 4, MONTHLY: 1 };
-const TITLE: Record<string, string> = { WEEKLY: 'Nhìn lại tuần', MONTHLY: 'Nhìn lại tháng' };
-const STATUS: Record<string, string> = { READY: 'Sẵn sàng', PENDING: 'Đang chuẩn bị', PROCESSING: 'Đang chuẩn bị', FAILED: 'Chưa tạo được' };
-const preparing = (report: Report | undefined) => !!report && ['PENDING', 'PROCESSING'].includes(report.status);
-
-/**
- * Bản nhìn lại tuần/tháng (spec UC-15). Bản của kỳ vừa kết thúc tự xuất hiện: chưa có thì xin máy chủ tạo một lần mỗi
- * lần mở tab (máy chủ trả bản cũ nếu đã có). Trong lúc worker chuẩn bị, tab tự tải lại mỗi 4 giây.
- */
-export function ReportsSection() {
-  const [type, setType] = useState<ReportType>('WEEKLY');
+/** Saved snapshots live on Overview; route params preserve the selected period. */
+export function ReportsSection({ type, timezone, reportId, onSelect }: {
+  type: ReportType; timezone: string; reportId?: string; onSelect: (id: string) => void;
+}) {
   const [reports, setReports] = useState<Report[] | null>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [enabled, setEnabled] = useState<boolean | null>(null);
   const [journalDays, setJournalDays] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState(false);
+  const [historyError, setHistoryError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const requested = useRef(new Set<string>());
-  const pending = useRef(false);
-
-  const load = useCallback(async (kind: ReportType) => {
-    setError(null);
-    try {
-      const [page, history] = await Promise.all([listReports(undefined, kind), getDashboard('90d')]);
-      const latest = latestPerPeriod(page.items);
-      const days = history.timeline.filter((day) => day.journalCount > 0).length;
-      setReports(latest); setJournalDays(days);
-      pending.current = preparing(latest[0]);
-      const expected = lastFinishedPeriodStart(kind);
-      const key = `${kind}|${expected}`;
-      if (days >= MIN_JOURNAL_DAYS && !latest.some((report) => report.from === expected) && !requested.current.has(key)) {
-        requested.current.add(key);
-        setCreating(true);
-        // Lỗi (ví dụ 429) thì bỏ đánh dấu để nút "Thử lại" xin tạo lại được.
-        try { await createReport(kind); } catch (cause) { requested.current.delete(key); throw cause; } finally { setCreating(false); }
-        const again = latestPerPeriod((await listReports(undefined, kind)).items);
-        setReports(again); pending.current = preparing(again[0]);
-      }
-    } catch (cause) { setError(cause instanceof Error && cause.message ? cause.message : 'Không thể tải bản nhìn lại.'); }
-  }, []);
+  const selection = useRef(reportId);
+  useEffect(() => { selection.current = reportId; }, [reportId]);
 
   useFocusEffect(useCallback(() => {
-    void load(type);
-    const timer = setInterval(() => { if (pending.current) void load(type); }, 4000);
-    return () => clearInterval(timer);
-  }, [load, type]));
+    let active = true;
+    async function load() {
+      setError(null); setAvailabilityError(false); setBusy(false);
+      try {
+        const [page, history, availability] = await Promise.all([
+          listReports(undefined, type), getDashboard('90d').catch(() => null), getReportAvailability().catch(() => null),
+        ]);
+        if (!active) return;
+        const latest = latestPerPeriod(page.items).sort((a, b) => b.from.localeCompare(a.from));
+        const days = history?.timeline.filter((day) => day.journalCount > 0).length ?? null;
+        setReports(latest); setCursor(page.nextCursor); setJournalDays(days);
+        setHistoryError(!history);
+        setEnabled(availability?.enabled ?? null); setAvailabilityError(!availability);
+        const expected = lastFinishedPeriodStart(type, new Date(), timezone);
+        const requestKey = `${expected}|${attempt}`;
+        if (availability?.enabled && days !== null && days >= 3 && !selection.current && !latest.some((report) => report.from === expected) && !requested.current.has(requestKey)) {
+          requested.current.add(requestKey); setBusy(true);
+          try {
+            const created = await createReport(type);
+            if (!active) return;
+            setReports(latestPerPeriod([created, ...latest])); onSelect(created.id);
+          } catch (cause) {
+            if (active) {
+              if (cause instanceof ApiError && cause.status === 503) {
+                setEnabled(false); setError('Tạm thời chưa thể tạo bản nhìn lại. Bạn vẫn có thể xem các bản đã lưu.');
+              } else setError(cause instanceof Error ? cause.message : 'Chưa tạo được bản nhìn lại.');
+            }
+          } finally { if (active) setBusy(false); }
+        }
+      } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : 'Không thể tải bản nhìn lại.'); }
+    }
+    void load();
+    return () => { active = false; };
+  }, [type, timezone, onSelect, attempt]));
 
-  const latest = reports?.[0];
-  const older = reports?.slice(1, 1 + OLDER[type]) ?? [];
-  return <View style={styles.section}>
-    <AppText variant="title" accessibilityRole="header">Bản nhìn lại</AppText>
-    <SegmentedControl accessibilityLabel="Loại bản nhìn lại" value={type}
-      onChange={(value) => { setReports(null); setType(value); }}
-      options={[{ value: 'WEEKLY', label: 'Tuần' }, { value: 'MONTHLY', label: 'Tháng' }]} />
-    {error ? <View style={styles.section}>
-      <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText>
-      <AppButton title="Thử lại" variant="secondary" onPress={() => void load(type)} />
+  const loadMore = async () => {
+    if (!cursor || busy) return;
+    setBusy(true);
+    try {
+      const page = await listReports(cursor, type);
+      setReports((current) => latestPerPeriod([...(current ?? []), ...page.items]).sort((a, b) => b.from.localeCompare(a.from))); setCursor(page.nextCursor);
+    } catch { setError('Chưa tải được các kỳ trước.'); }
+    finally { setBusy(false); }
+  };
+  const selected = reportId ?? reports?.[0]?.id;
+  return <View style={styles.stack}>
+    <AppText variant="caption">Bản nhìn lại lưu số liệu của kỳ đã kết thúc, theo múi giờ hồ sơ.</AppText>
+    {enabled === false ? <AppText>Tạm thời chưa thể tạo bản nhìn lại. Bạn vẫn có thể xem các bản đã lưu.</AppText> : null}
+    {availabilityError ? <AppText accessibilityRole="alert">Chưa kiểm tra được khả năng tạo bản nhìn lại.</AppText> : null}
+    {historyError ? <AppText accessibilityRole="alert">Chưa tải được số ngày viết để tạo bản nhìn lại mới.</AppText> : null}
+    {error ? <AppText accessibilityRole="alert">{error}</AppText> : null}
+    {error || availabilityError || historyError ? <AppButton title="Thử lại" variant="secondary" onPress={() => { requested.current.clear(); setAttempt((value) => value + 1); }} /> : null}
+    {!reports && !error ? <AppText>Đang tải…</AppText> : null}
+    {busy ? <AppText accessibilityLiveRegion="polite">Đang chuẩn bị…</AppText> : null}
+    {reports?.length ? <View style={styles.stack}>
+      <AppText variant="heading">Kỳ nhìn lại</AppText>
+      <View style={styles.periods}>{reports.map((report) => <Chip key={report.id}
+        label={`${formatShortDay(report.from)} – ${formatShortDay(report.to)}`} selected={selected === report.id}
+        onPress={() => onSelect(report.id)} />)}</View>
     </View> : null}
-    {!reports && !error ? <AppText variant="caption">Đang tải…</AppText> : null}
-    {creating || preparing(latest) ? <AppText variant="caption" accessibilityLiveRegion="polite">
-      MyLog đang chuẩn bị bản nhìn lại {type === 'MONTHLY' ? 'tháng' : 'tuần'} vừa qua…</AppText> : null}
-    {reports && !reports.length && !creating ? <AppText variant="caption">
-      {journalDays !== null && journalDays < MIN_JOURNAL_DAYS
-        ? `Viết nhật ký ít nhất ${MIN_JOURNAL_DAYS} ngày để MyLog tạo bản nhìn lại đầu tiên.`
-        : 'Chưa có bản nhìn lại nào.'}</AppText> : null}
-    {latest ? <ReportRow report={latest} highlight /> : null}
-    {older.length ? <AppText variant="eyebrow" style={styles.muted}>Các kỳ trước</AppText> : null}
-    {older.map((report) => <ReportRow key={report.id} report={report} />)}
+    {cursor ? <AppButton title="Xem thêm kỳ cũ" variant="secondary" disabled={busy} onPress={() => void loadMore()} /> : null}
+    {selected ? <ReportPreview key={selected} id={selected} /> : reports && !busy ? <AppText variant="caption">
+      {journalDays !== null && journalDays < 3 ? 'Viết nhật ký ít nhất 3 ngày để có bản nhìn lại đầu tiên.' : 'Chưa có bản nhìn lại nào.'}
+    </AppText> : null}
   </View>;
 }
 
-function ReportRow({ report, highlight = false }: { report: Report; highlight?: boolean }) {
-  const range = `${formatShortDay(report.from)} – ${formatShortDay(report.to)}`;
-  return <Pressable accessibilityRole="button" accessibilityLabel={`Mở ${TITLE[report.type] ?? report.type} ${range}`}
-    onPress={() => router.push({ pathname: '/report/[id]', params: { id: report.id } })}
-    style={({ pressed }) => [styles.row, highlight && styles.highlight, pressed && styles.pressed]}>
-    <View style={styles.icon}><Ionicons name="document-text-outline" size={22} color={Palette.ink} /></View>
-    <View style={styles.flex}>
-      <AppText variant="heading">{TITLE[report.type] ?? report.type}</AppText>
-      <AppText variant="caption">{range} · {STATUS[report.status] ?? report.status}</AppText>
-    </View>
-    <Ionicons name="chevron-forward" size={20} color={Palette.ink} />
-  </Pressable>;
+function ReportPreview({ id }: { id: string }) {
+  const [report, setReport] = useState<Report | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let loading = false;
+    const deadline = Date.now() + 120_000;
+    async function load() {
+      if (!active || loading) return;
+      loading = true;
+      try {
+        const [value, availability] = await Promise.all([getReport(id), getReportAvailability().catch(() => null)]);
+        if (!active) return;
+        setReport(value); setMessage(null);
+        if (['PENDING', 'PROCESSING'].includes(value.status)) {
+          if (!availability?.enabled) setMessage(availability ? 'Tạm thời chưa thể tạo bản nhìn lại.' : 'Chưa kiểm tra được khả năng tạo bản nhìn lại.');
+          else if (Date.now() >= deadline) setMessage('Bản nhìn lại đang mất nhiều thời gian hơn dự kiến. Bạn có thể kiểm tra lại sau.');
+          else if (AppState.currentState === 'active') timer = setTimeout(() => void load(), 4000);
+        }
+      } catch { if (active) setMessage('Không thể tải bản nhìn lại.'); }
+      finally { loading = false; }
+    }
+    void load();
+    const subscription = AppState.addEventListener('change', (state) => {
+      clearTimeout(timer);
+      if (state === 'active') void load();
+    });
+    return () => { active = false; clearTimeout(timer); subscription.remove(); };
+  // `attempt` deliberately restarts the focused polling session after an explicit retry.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, attempt]));
+  return <View style={styles.stack}>
+    {message ? <><AppText accessibilityRole="alert">{message}</AppText>
+      <AppButton title="Kiểm tra lại" variant="secondary" onPress={() => setAttempt((value) => value + 1)} /></> : null}
+    {report ? <>
+      <AppText variant="heading">{formatShortDay(report.from)} – {formatShortDay(report.to)}</AppText>
+      <AppText variant="caption">Múi giờ: {report.timezone}</AppText>
+      {report.status === 'READY' ? <><ReportContent report={report} />
+        <AppButton title="Tạo lại / Tải CSV / Lưu PDF" variant="secondary"
+          onPress={() => router.push({ pathname: '/report/[id]', params: { id } })} /></>
+        : ['FAILED', 'DEAD'].includes(report.status) ? <PaperCard><AppText>Bản nhìn lại chưa được tạo thành công.</AppText></PaperCard>
+          : !message ? <AppText accessibilityLiveRegion="polite">Đang chuẩn bị bản nhìn lại…</AppText> : null}
+    </> : !message ? <AppText>Đang tải bản nhìn lại…</AppText> : null}
+  </View>;
 }
 
-const styles = StyleSheet.create({
-  section: { gap: Spacing.three },
-  flex: { flex: 1 },
-  muted: { color: Palette.secondary },
-  error: { color: Palette.danger },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card,
-    borderWidth: 2, borderColor: Palette.ink, backgroundColor: Palette.surface },
-  highlight: { backgroundColor: Palette.paper },
-  pressed: { backgroundColor: Palette.muted },
-  icon: { width: 40, height: 40, borderRadius: 12, backgroundColor: Palette.surface, borderWidth: 2, borderColor: Palette.ink,
-    alignItems: 'center', justifyContent: 'center' },
-});
+const styles = StyleSheet.create({ stack: { gap: Spacing.three }, periods: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two } });

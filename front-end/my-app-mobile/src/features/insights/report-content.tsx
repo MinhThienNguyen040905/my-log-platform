@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AppText, PaperCard } from '@/components/ui';
+import { AppText, PaperCard, SegmentedControl } from '@/components/ui';
 import { Palette, Spacing } from '@/constants/theme';
-import { formatShortDay } from '@/lib/date';
+import { formatShortDay, parseLocalDate, toLocalDate } from '@/lib/date';
+import { MoodStressChart, type TrendView } from '@/features/overview/mood-stress-chart';
 import type { Report } from '@/features/overview/api';
 import { codeChanges, compareMetric, formatScore, highlightDays, metricNumber, type Trend } from './report-summary';
 
@@ -35,8 +37,27 @@ export function ReportContent({ report }: { report: Report }) {
     <Highlights report={report} />
     <Codes report={report} metricsKey="topEmotions" title="Sắc thái trong bài viết" labels={EMOTIONS} monthly={monthly} />
     <Codes report={report} metricsKey="topTopics" title="Chủ đề bạn viết" labels={TOPICS} monthly={monthly} />
+    <ReportChart report={report} />
     <AppText variant="caption">Các chỉ số mô tả dữ liệu đã ghi nhận; không dùng để chẩn đoán.</AppText>
   </View>;
+}
+
+function ReportChart({ report }: { report: Report }) {
+  const [view, setView] = useState<TrendView>('both');
+  const evidence = report.evidence ?? [];
+  if (!evidence.some((item) => item.metric === 'MOOD_SCORE' || item.metric === 'STRESS_SCORE')) return null;
+  const days = [];
+  for (const date = parseLocalDate(report.from), end = parseLocalDate(report.to); date <= end; date.setDate(date.getDate() + 1)) {
+    const day = toLocalDate(date);
+    days.push({ date: day, moodScore: evidence.find((item) => item.date === day && item.metric === 'MOOD_SCORE')?.value ?? null,
+      stressScore: evidence.find((item) => item.date === day && item.metric === 'STRESS_SCORE')?.value ?? null });
+  }
+  return <PaperCard style={styles.card}>
+    <AppText variant="heading">Xu hướng trong kỳ</AppText>
+    <SegmentedControl accessibilityLabel="Chuỗi trong báo cáo" value={view} onChange={setView}
+      options={[{ value: 'mood', label: 'Tâm trạng' }, { value: 'stress', label: 'Stress' }, { value: 'both', label: 'Cả hai' }]} />
+    <MoodStressChart days={days} view={view} />
+  </PaperCard>;
 }
 
 function TrendIcon({ trend, good }: { trend: Trend; good: boolean }) {

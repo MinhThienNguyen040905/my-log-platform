@@ -16,7 +16,7 @@ type Props = {
 export function MetricCard({ label, icon, trend, format }: Props) {
   const value = trend.current === null ? 'Chưa có dữ liệu' : format(trend.current);
   const comparison = trend.direction === null ? 'Chưa đủ dữ liệu để so sánh'
-    : trend.direction === 'same' ? 'Gần như 30 ngày trước' : `30 ngày trước: ${format(trend.previous as number)}`;
+    : trend.direction === 'same' ? 'Gần như kỳ trước' : `Kỳ trước: ${format(trend.previous as number)}`;
   const arrow = trend.direction === 'up' ? 'arrow-up' : trend.direction === 'down' ? 'arrow-down' : null;
   const color = trend.good === null ? Palette.secondary : trend.good ? '#2E7D32' : '#B26A00';
   return <View style={styles.card} accessible accessibilityLabel={`${label}: ${value}. ${comparison}.`}>

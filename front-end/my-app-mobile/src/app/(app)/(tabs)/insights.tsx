@@ -6,7 +6,6 @@ import { Spacing } from '@/constants/theme';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { isPatternInsight } from '@/features/insights/evidence';
 import { PatternInsightsSection } from '@/features/insights/pattern-insights-section';
-import { ReportsSection } from '@/features/insights/reports-section';
 import { ThinkingPatternsSection } from '@/features/insights/thinking-patterns-section';
 import { MascotPanel } from '@/features/mascot/mascot-panel';
 import { listInsights, type Insight } from '@/features/overview/api';
@@ -34,9 +33,8 @@ export default function InsightsScreen() {
 
   return <Screen edges={TAB_EDGES}><View style={styles.stack}>
     <ScreenHeader eyebrow="GÓC THẤU HIỂU" title="Điều dữ liệu kể lại."
-      subtitle="Báo cáo và góc nhìn do máy chủ tính từ nhật ký của bạn; không dùng để chẩn đoán." />
+      subtitle="Khám phá nhịp điệu, kiểu suy nghĩ và thói quen từ nhật ký; không dùng để chẩn đoán." />
     <MascotPanel mascot={session.profile?.mascot} variant="insight" />
-    {userId ? <ReportsSection key={userId} /> : null}
     {error ? <AppText accessibilityRole="alert">{error}</AppText> : null}
     <PatternInsightsSection insights={insights} loading={loading} onChanged={() => void loadInsights()} />
     <ThinkingPatternsSection onPlanStarted={() => setSelfCareVersion((value) => value + 1)} />
