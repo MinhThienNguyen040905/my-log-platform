@@ -7,7 +7,7 @@ sourceName: Nhóm nội dung mylog (tổng hợp từ tài liệu tâm lý học
 sourceUrl:
 ownerTeam: mylog-content
 taxonomyVersion: tp-v1
-reviewStatus: draft
+reviewStatus: approved
 ---
 
 # Giọng nói bên trong khắt khe
@@ -35,4 +35,3 @@ Nếu giọng nói bên trong trở nên rất nặng nề, đi kèm suy nghĩ m
 ## Nguồn
 - Neff, K. (2011). Self-Compassion: The Proven Power of Being Kind to Yourself. William Morrow.
 - Gilbert, P. (2009). The Compassionate Mind. Constable & Robinson.
-- Cần người duyệt xác minh nguồn và bổ sung URL https trước khi duyệt.

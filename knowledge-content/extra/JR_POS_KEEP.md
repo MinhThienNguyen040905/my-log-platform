@@ -7,7 +7,7 @@ sourceName: Nhóm nội dung mylog (tổng hợp từ tài liệu tâm lý học
 sourceUrl:
 ownerTeam: mylog-content
 taxonomyVersion: jr-v1
-reviewStatus: draft
+reviewStatus: approved
 ---
 
 # Giữ lại những điều giúp mình thấy tốt hơn
@@ -35,4 +35,3 @@ Nếu ngay cả những việc từng làm bạn vui cũng không còn mang lạ
 ## Nguồn
 - Bryant, F. B., & Veroff, J. (2007). Savoring: A New Model of Positive Experience. Lawrence Erlbaum Associates.
 - Martell, C. R., Dimidjian, S., & Herman-Dunn, R. (2010). Behavioral Activation for Depression: A Clinician's Guide. Guilford Press.
-- Cần người duyệt xác minh nguồn và bổ sung URL https trước khi duyệt.

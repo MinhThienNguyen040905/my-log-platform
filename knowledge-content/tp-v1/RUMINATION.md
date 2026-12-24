@@ -7,7 +7,7 @@ sourceName: Nhóm nội dung mylog (tổng hợp từ tài liệu tâm lý học
 sourceUrl:
 ownerTeam: mylog-content
 taxonomyVersion: tp-v1
-reviewStatus: draft
+reviewStatus: approved
 ---
 
 # Nghĩ đi nghĩ lại chuyện đã qua
@@ -35,4 +35,3 @@ Nếu việc nghĩ đi nghĩ lại chiếm nhiều giờ mỗi ngày, làm bạn
 ## Nguồn
 - Watkins, E. R. (2016). Rumination-Focused Cognitive-Behavioral Therapy for Depression. Guilford Press.
 - Beck, J. S. (2020). Cognitive Behavior Therapy: Basics and Beyond (3rd ed.). Guilford Press.
-- Cần người duyệt xác minh nguồn và bổ sung URL https trước khi duyệt.

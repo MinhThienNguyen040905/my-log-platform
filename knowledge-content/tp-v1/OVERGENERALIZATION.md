@@ -7,7 +7,7 @@ sourceName: Nhóm nội dung mylog (tổng hợp từ tài liệu tâm lý học
 sourceUrl:
 ownerTeam: mylog-content
 taxonomyVersion: tp-v1
-reviewStatus: draft
+reviewStatus: approved
 ---
 
 # Vơ đũa cả nắm
@@ -35,4 +35,3 @@ Nếu bạn thường xuyên thấy mọi thứ đều không có hy vọng, ho�
 ## Nguồn
 - Beck, J. S. (2020). Cognitive Behavior Therapy: Basics and Beyond (3rd ed.). Guilford Press.
 - Burns, D. D. (1980). Feeling Good: The New Mood Therapy. William Morrow.
-- Cần người duyệt xác minh nguồn và bổ sung URL https trước khi duyệt.

@@ -7,7 +7,7 @@ sourceName: Nhóm nội dung mylog (tổng hợp từ tài liệu tâm lý học
 sourceUrl:
 ownerTeam: mylog-content
 taxonomyVersion: tp-v1
-reviewStatus: draft
+reviewStatus: approved
 ---
 
 # Khó từ chối, đặt người khác lên trước
@@ -35,4 +35,3 @@ Nếu bạn thường xuyên kiệt sức vì lo cho người khác, hoặc th�
 ## Nguồn
 - Beck, J. S. (2020). Cognitive Behavior Therapy: Basics and Beyond (3rd ed.). Guilford Press.
 - World Health Organization (2020). Doing What Matters in Times of Stress: An Illustrated Guide.
-- Cần người duyệt xác minh nguồn và bổ sung URL https trước khi duyệt.

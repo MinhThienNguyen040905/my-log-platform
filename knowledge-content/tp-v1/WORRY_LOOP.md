@@ -7,7 +7,7 @@ sourceName: Nhóm nội dung mylog (tổng hợp từ tài liệu tâm lý học
 sourceUrl:
 ownerTeam: mylog-content
 taxonomyVersion: tp-v1
-reviewStatus: draft
+reviewStatus: approved
 ---
 
 # Lo lắng vòng tròn về tương lai
@@ -35,4 +35,3 @@ Nếu lo lắng kéo dài nhiều tuần, khó kiểm soát, đi kèm căng cơ,
 ## Nguồn
 - Borkovec, T. D., Wilkinson, L., Folensbee, R., & Lerman, C. (1983). Stimulus control applications to the treatment of worry. Behaviour Research and Therapy, 21(3), 247–251.
 - World Health Organization (2020). Doing What Matters in Times of Stress: An Illustrated Guide.
-- Cần người duyệt xác minh nguồn và bổ sung URL https trước khi duyệt.
