@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Imports knowledge articles (markdown + front matter) into the backend through the admin API, so each one
- * goes through the normal review workflow: create DRAFT -> submit (chunk, IN_REVIEW) -> a different account
- * with knowledge:review approves it in the admin screen. This script never approves.
+ * goes through the normal review workflow: create DRAFT -> submit (chunk, IN_REVIEW) -> the admin reads it
+ * and approves it in the admin screen. This script never approves.
  *
  *   node knowledge-content/tools/import-knowledge.mjs                      # dry run: validate + show chunks
  *   node knowledge-content/tools/import-knowledge.mjs --apply              # create/revise + submit
@@ -10,8 +10,8 @@
  *
  * Options: --dir <folder> (repeatable; default knowledge-content/tp-v1 and knowledge-content/extra),
  *          --env <file> (default backend/.env), --api <url> (default MYLOG_API_URL or http://localhost:8080).
- * Credentials (env file or process env): MYLOG_KNOWLEDGE_EDITOR_EMAIL / _PASSWORD for import,
- * MYLOG_KNOWLEDGE_APPROVER_EMAIL / _PASSWORD for --archive-legacy. Nothing secret is printed.
+ * Credentials (env file or process env) of the ADMIN account: MYLOG_KNOWLEDGE_ADMIN_EMAIL / _PASSWORD.
+ * Nothing secret is printed.
  * Import state (slug -> itemId/version/checksum) is kept in scratch/knowledge-import/state.json (git-ignored).
  */
 import { createHash } from 'node:crypto';
@@ -67,7 +67,7 @@ async function importArticles() {
   }
 
   const state = existsSync(STATE_FILE) ? JSON.parse(readFileSync(STATE_FILE, 'utf8')) : {};
-  const session = await login(env.MYLOG_KNOWLEDGE_EDITOR_EMAIL, env.MYLOG_KNOWLEDGE_EDITOR_PASSWORD, 'editor');
+  const session = await login();
   const summary = { created: 0, revised: 0, unchanged: 0 };
   for (const a of articles) {
     const known = state[a.meta.slug];
@@ -165,7 +165,7 @@ async function archiveLegacy(csvFile) {
   }
   console.log(`${valid.length} version sẽ được chuyển sang ARCHIVED (reasonCode RETIRED).`);
   if (!APPLY) { console.log('Chạy thử: chưa gọi API. Thêm --apply để archive.'); return; }
-  const session = await login(env.MYLOG_KNOWLEDGE_APPROVER_EMAIL, env.MYLOG_KNOWLEDGE_APPROVER_PASSWORD, 'approver');
+  const session = await login();
   let done = 0;
   for (const [itemId, version] of valid) {
     const { status } = await http(session, 'POST',
@@ -178,9 +178,11 @@ async function archiveLegacy(csvFile) {
 
 // ---- http ----------------------------------------------------------------------------------------
 
-async function login(email, password, role) {
+async function login() {
+  const email = env.MYLOG_KNOWLEDGE_ADMIN_EMAIL;
+  const password = env.MYLOG_KNOWLEDGE_ADMIN_PASSWORD;
   if (!email || !password) {
-    console.error(`Thiếu thông tin đăng nhập ${role}: đặt MYLOG_KNOWLEDGE_${role.toUpperCase()}_EMAIL và _PASSWORD.`);
+    console.error('Thiếu thông tin đăng nhập: đặt MYLOG_KNOWLEDGE_ADMIN_EMAIL và MYLOG_KNOWLEDGE_ADMIN_PASSWORD.');
     process.exit(1);
   }
   const session = { token: null };

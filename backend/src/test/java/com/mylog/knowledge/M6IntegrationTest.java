@@ -57,10 +57,9 @@ class M6IntegrationTest {
 
     @Test void workflowRetrievalCitationAndAdminPermissionMatrix() throws Exception {
         UUID editor=user(); UUID reviewer=user(); UUID ordinary=user();
-        role(editor,"CONTENT_EDITOR"); role(reviewer,"CONTENT_APPROVER");
-        assertTrue(identity.permissions(editor).contains("knowledge:write"));
-        assertFalse(identity.permissions(editor).contains("knowledge:review"));
-        assertTrue(identity.permissions(reviewer).contains("knowledge:review"));
+        role(reviewer,"ADMIN");
+        assertTrue(identity.permissions(reviewer).containsAll(java.util.List.of("knowledge:write","knowledge:review")));
+        assertFalse(identity.permissions(ordinary).contains("knowledge:write"));
         var draft=knowledge.create(editor,"mindful-breathing","MINDFULNESS","vi","Reviewed guide",
                 "https://example.org/mindfulness","content-team","Bài tập thở",
                 "Hít thở chậm trong vài phút.\n\nTạm nghỉ khi cần.",NOW.minusSeconds(60),null);
@@ -72,11 +71,13 @@ class M6IntegrationTest {
         assertTrue(retriever.retrieve("MINDFULNESS","vi",3).isEmpty());
         mvc.perform(post("/api/v1/admin/knowledge-items/{id}/versions/1:approve",draft.itemId())
                 .with(jwt().jwt(j -> j.subject(editor.toString()))
-                        .authorities(new SimpleGrantedAuthority("knowledge:write"))))
+                        .authorities(new SimpleGrantedAuthority("knowledge:write")))
+                .contentType("application/json").content("{\"reviewConfirmed\":true}"))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/admin/knowledge-items/{id}/versions/1:approve",draft.itemId())
                 .with(jwt().jwt(j -> j.subject(reviewer.toString()))
-                        .authorities(new SimpleGrantedAuthority("knowledge:review"))))
+                        .authorities(new SimpleGrantedAuthority("knowledge:review")))
+                .contentType("application/json").content("{\"reviewConfirmed\":true}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
         var passages=retriever.retrieve("MINDFULNESS","vi",3);
         assertEquals(2,passages.size());
@@ -86,7 +87,7 @@ class M6IntegrationTest {
                 "https://example.org/future","content-team","Bản tương lai","Nội dung tương lai.",
                 NOW.plusSeconds(86400),null);
         knowledge.submit(editor,future.itemId(),1);
-        knowledge.review(reviewer,future.itemId(),1,true,null);
+        knowledge.approve(reviewer,future.itemId(),1,true);
         assertEquals(2,retriever.retrieve("MINDFULNESS","vi",3).size());
         mvc.perform(get("/api/v1/recommendations?topicCode=MINDFULNESS")
                 .with(jwt().jwt(j -> j.subject(ordinary.toString()))))
@@ -169,6 +170,29 @@ class M6IntegrationTest {
         assertEquals("Hít thở chậm trong vài phút.\n\nTạm nghỉ khi cần.",knowledge.get(draft.itemId(),1).content());
         assertEquals(2,jdbc.queryForObject("select count(*) from knowledge_chunks where knowledge_version_id=?",
                 Integer.class,draft.versionId()));
+    }
+
+    @Test void adminApprovesOwnVersionOnlyAfterConfirmingTheCheck() throws Exception {
+        UUID admin=user(); role(admin,"ADMIN");
+        var draft=knowledge.create(admin,"self-reviewed-"+UUID.randomUUID(),"SELF_REVIEW","vi","Synthetic guide",
+                "https://example.org/self","content-team","Bài tự duyệt","Nội dung giả lập.",NOW.minusSeconds(60),null);
+        var approve="/api/v1/admin/knowledge-items/"+draft.itemId()+"/versions/1:approve";
+        var asAdmin=jwt().jwt(j -> j.subject(admin.toString())).authorities(new SimpleGrantedAuthority("knowledge:review"));
+        mvc.perform(post(approve).with(asAdmin).contentType("application/json").content("{\"reviewConfirmed\":true}"))
+                .andExpect(status().isConflict());
+        knowledge.submit(admin,draft.itemId(),1);
+        mvc.perform(post(approve).with(asAdmin)).andExpect(status().isBadRequest());
+        for (String body : new String[] {"{}","{\"reviewConfirmed\":null}","{\"reviewConfirmed\":false}"})
+            mvc.perform(post(approve).with(asAdmin).contentType("application/json").content(body))
+                    .andExpect(status().isBadRequest());
+        assertEquals("IN_REVIEW",knowledge.get(draft.itemId(),1).status());
+        mvc.perform(post(approve).with(asAdmin).contentType("application/json").content("{\"reviewConfirmed\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
+        assertEquals(1,jdbc.queryForObject("select count(*) from knowledge_versions where id=? and created_by=? and approved_by=?",
+                Integer.class,draft.versionId(),admin,admin));
+        assertEquals(java.util.List.of("REVIEW_CONFIRMED"),jdbc.queryForList(
+                "select reason_code from audit_logs where target_id=? and action='KNOWLEDGE_APPROVED' and actor_user_id=?",
+                String.class,draft.itemId(),admin));
     }
 
     private UUID user() {

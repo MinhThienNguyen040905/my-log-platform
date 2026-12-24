@@ -45,7 +45,7 @@ Theo yêu cầu bổ sung hồ sơ: PUT/DELETE `/me/avatar` có `If-Match`, quot
 
 - [Spec quyền dữ liệu](../../spec/12-export-deletion/README.md) đã đánh dấu các thay đổi mong muốn: export Google, hàng đợi xóa file, reset hồ sơ và deletion. Code hiện tại chưa làm đủ; cập nhật trạng thái triển khai, không xóa yêu cầu đó khỏi spec.
 - [Spec consent](../../spec/02-profile-consent/UC-05-data-consent.md) và spec kiểu suy nghĩ cần đọc cùng nhau: mobile đã có cấp/thu hồi `THINKING_PATTERNS` tại `thinking-patterns-section.tsx`, thay cho ghi chú cũ “chưa có”. Không tự đổi trạng thái phê duyệt spec.
-- Importer cũ tự đặt `APPROVED` (`recommend-model/tools/EmbedAllDocsToPgvector.java`) đã gỡ cùng thư mục `recommend-model/` ngày 2026-12-10; [quy trình kho mới](../../knowledge-content/README.md) yêu cầu hai tài khoản biên tập/duyệt.
+- Importer cũ tự đặt `APPROVED` (`recommend-model/tools/EmbedAllDocsToPgvector.java`) đã gỡ cùng thư mục `recommend-model/` ngày 2026-12-10; [quy trình kho mới](../../knowledge-content/README.md) yêu cầu admin xác nhận đã kiểm tra trước khi duyệt.
 - Cấu hình Redis tồn tại nhưng quota auth/journal/export đang lưu trong PostgreSQL (`IdentityRepository`, `RateLimitService`); không mô tả Redis như adapter nghiệp vụ đã triển khai.
 - Safety classifier là baseline; chưa xác minh phê duyệt model, policy, nguồn hỗ trợ hoặc provider trên môi trường online. Giữ nguyên release gate về safety, privacy, staging và restore.
 

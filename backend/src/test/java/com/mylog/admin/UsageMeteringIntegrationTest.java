@@ -138,7 +138,7 @@ class UsageMeteringIntegrationTest {
                 .andExpect(jsonPath("$.totals.requests").value(4));
         assertEquals(1, count("audit_logs where action='USER_USAGE_READ' and actor_type='ADMIN' and target_id=? and actor_user_id=?", member, admin));
         assertEquals(1, count("role_permissions rp join roles r on r.id=rp.role_id join permissions p on p.id=rp.permission_id"
-                + " where r.code='SYSTEM_ADMIN' and p.code='usage:read'"));
+                + " where r.code='ADMIN' and p.code='usage:read'"));
     }
 
     @Test void retentionResetAndDeletionRemoveTheRightRows() {

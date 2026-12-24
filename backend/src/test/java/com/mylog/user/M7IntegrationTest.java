@@ -213,7 +213,7 @@ class M7IntegrationTest {
                 .header("If-Match","0")
                 .contentType("application/json").content("{\"status\":\"IN_PROGRESS\"}"))
                 .andExpect(status().isForbidden());
-        jdbc.update("insert into user_roles(user_id,role_id,assigned_at) select ?,id,? from roles where code='SUPPORT_AGENT'",
+        jdbc.update("insert into user_roles(user_id,role_id,assigned_at) select ?,id,? from roles where code='ADMIN'",
                 other,Timestamp.from(NOW));
         mvc.perform(patch("/api/v1/admin/feedback/{id}",id).with(jwt().jwt(j->j.subject(other.toString()))
                 .authorities(new SimpleGrantedAuthority("feedback:manage")))

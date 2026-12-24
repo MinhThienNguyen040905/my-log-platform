@@ -53,7 +53,7 @@ class AccountPlanIntegrationTest {
         UUID admin = user(); UUID member = user();
         assertEquals(1, jdbc.queryForObject("""
                 select count(*) from role_permissions rp join roles r on r.id=rp.role_id
-                join permissions p on p.id=rp.permission_id where r.code='SYSTEM_ADMIN' and p.code='users:manage-plan'
+                join permissions p on p.id=rp.permission_id where r.code='ADMIN' and p.code='users:manage-plan'
                 """, Integer.class));
 
         mvc.perform(get("/api/v1/me").with(as(member))).andExpect(status().isOk())

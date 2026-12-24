@@ -28,26 +28,29 @@ Catalog: UC-27 trong [`USE_CASE_CATALOG.md`](../backend/docs/USE_CASE_CATALOG.md
 
 #### 1. Tác nhân
 
-- **Biên tập viên** (vai trò `CONTENT_EDITOR`, quyền `knowledge:write`).
-- **Người duyệt** (vai trò `CONTENT_APPROVER`, quyền `knowledge:review`).
+Quản trị viên (vai trò `ADMIN`), giữ cả hai phần việc:
+
+- **Biên tập:** quyền `knowledge:write`.
+- **Duyệt:** quyền `knowledge:review`.
 
 #### 2. Tiền điều kiện và hậu điều kiện
 
-- **Tiền điều kiện:** đã đăng nhập với vai trò phù hợp.
+- **Tiền điều kiện:** đã đăng nhập với quyền phù hợp.
 - **Hậu điều kiện:** phiên bản được duyệt có thể được truy xuất trong thời gian hiệu lực; mọi duyệt/từ chối/lưu trữ được ghi audit.
 
 #### 3. Luồng chính
 
-1. Biên tập viên tạo mục mới: `slug`, `topicCode`, `locale`, nguồn (tên, URL), nhóm phụ trách, tiêu đề, nội dung, thời gian hiệu lực → phiên bản 1 ở `DRAFT`.
-2. Biên tập viên sửa nháp (`PATCH`), hoặc tạo phiên bản mới từ mục đã có (`POST .../versions`).
-3. Biên tập viên gửi duyệt (`:submit`) → `IN_REVIEW`.
-4. Người duyệt **khác** người viết duyệt (`:approve`) → `APPROVED`, hoặc từ chối kèm mã lý do (`:reject`) → `REJECTED`.
+1. Admin tạo mục mới: `slug`, `topicCode`, `locale`, nguồn (tên, URL), nhóm phụ trách, tiêu đề, nội dung, thời gian hiệu lực → phiên bản 1 ở `DRAFT`.
+2. Admin sửa nháp (`PATCH`), hoặc tạo phiên bản mới từ mục đã có (`POST .../versions`).
+3. Admin gửi duyệt (`:submit`) → `IN_REVIEW`.
+4. Admin đọc lại nội dung, kiểm tra nguồn rồi duyệt (`:approve` với `reviewConfirmed: true`) → `APPROVED`, hoặc từ chối kèm mã lý do (`:reject`) → `REJECTED`.
 5. Phiên bản `APPROVED` được chia đoạn (chiến lược `paragraph-800-v1`); nếu bật embedding, worker tạo vector lưu vào pgvector.
-6. Khi cần gỡ, người duyệt lưu trữ (`:archive`) kèm mã lý do → `ARCHIVED`.
+6. Khi cần gỡ, admin lưu trữ (`:archive`) kèm mã lý do → `ARCHIVED`.
 
 #### 4. Luồng phụ và ngoại lệ
 
-- Người viết tự duyệt bài của mình: `409` "Version không thể được review bởi actor này."
+- Duyệt mà thiếu `reviewConfirmed: true` (thiếu body, `null` hoặc `false`): `400`, trạng thái không đổi.
+- Duyệt hoặc từ chối phiên bản không ở `IN_REVIEW`: `409`.
 - Sửa hoặc gửi duyệt phiên bản không ở `DRAFT`: `409`.
 - Lưu trữ phiên bản chưa `APPROVED`, hoặc mã lý do sai (`[A-Z0-9_]{3,60}`): `400`.
 - Thiếu quyền: `403`.
@@ -56,6 +59,7 @@ Catalog: UC-27 trong [`USE_CASE_CATALOG.md`](../backend/docs/USE_CASE_CATALOG.md
 #### 5. Business rule
 
 - `slug`: `[a-z0-9]+(-[a-z0-9]+)*`, ≤ 160 ký tự. `topicCode`: `[A-Z0-9_]{1,48}`.
+- Người viết được tự duyệt bài của mình (quyết định 2026-12-24), nhưng phải xác nhận đã đọc lại và kiểm tra nguồn. Xác nhận được ghi vào audit `KNOWLEDGE_APPROVED` với `reason_code = REVIEW_CONFIRMED`; phiên bản lưu cả người tạo và người duyệt.
 - Nội dung có checksum SHA-256 để phát hiện thay đổi.
 - Bài kiến thức cho thẻ kiểu suy nghĩ dùng `topicCode` dạng `TP_<CODE>`, tiếng Việt ([06-thinking-patterns](06-thinking-patterns.md)).
 
@@ -65,12 +69,13 @@ Xem mục 4 bên dưới.
 
 #### 7. Giao diện web và mobile
 
-- **Web:** `AdminKnowledgePanel` ở `/admin/knowledge`. Nút phê duyệt chỉ bấm được sau khi đánh dấu "Tôi đã đọc lại nội dung và kiểm tra nguồn"; đây là bước xác nhận trên web, chưa gửi lên backend. Form tạo mới chọn được các chủ đề chung, 19 chủ đề `TP_*` và 3 chủ đề `JR_*`; ngôn ngữ mặc định `vi` để khớp hồ sơ người dùng. Trạng thái hiện bằng tiếng Việt. Chưa có danh sách bài (cần API mới), nên vẫn mở bài bằng UUID.
+- **Web:** `AdminKnowledgePanel` ở `/admin/knowledge`. Nút phê duyệt chỉ bấm được sau khi đánh dấu "Tôi đã đọc lại nội dung và kiểm tra nguồn"; web gửi xác nhận này lên backend (`reviewConfirmed`). Form tạo mới chọn được các chủ đề chung, 19 chủ đề `TP_*` và 3 chủ đề `JR_*`; ngôn ngữ mặc định `vi` để khớp hồ sơ người dùng. Trạng thái hiện bằng tiếng Việt. Chưa có danh sách bài (cần API mới), nên vẫn mở bài bằng UUID.
 - **Mobile:** không có (chỉ dành cho quản trị).
 
 #### 8. Tiêu chí chấp nhận
 
-- [x] Quy trình duyệt, truy xuất có trích nguồn, ma trận quyền quản trị (`M6IntegrationTest`).
+- [x] Quy trình duyệt, truy xuất có trích nguồn, kiểm quyền quản trị (`M6IntegrationTest`).
+- [x] Admin tự duyệt được khi xác nhận; thiếu xác nhận trả `400`; audit ghi `REVIEW_CONFIRMED` (`M6IntegrationTest`).
 - [x] Cấu hình embedding đòi credentials, phê duyệt và số chiều hỗ trợ (`EmbeddingPropertiesTest`); provider Gemini chuẩn hóa vector, từ chối endpoint không TLS (`GeminiEmbeddingProviderTest`); vector hợp lệ (`JpaKnowledgeEmbeddingStoreTest`).
 - [ ] Eval truy xuất bằng bộ câu hỏi chọn sẵn.
 
@@ -99,7 +104,7 @@ Xem mục 4 bên dưới.
 | POST | `/admin/knowledge-items/{itemId}/versions` | `knowledge:write` | `title`, `content`, `effectiveFrom?`, `effectiveTo?` | `200` Version mới | 400, 403 |
 | PATCH | `/admin/knowledge-items/{itemId}/versions/{version}` | `knowledge:write` | `title`, `content` | `200` | 403, 409 |
 | POST | `.../versions/{version}:submit` | `knowledge:write` | — | `200` | 403, 409 |
-| POST | `.../versions/{version}:approve` | `knowledge:review` | — | `200` | 403, 409 |
+| POST | `.../versions/{version}:approve` | `knowledge:review` | `reviewConfirmed` (bắt buộc `true`) | `200` | 400, 403, 409 |
 | POST | `.../versions/{version}:reject` | `knowledge:review` | `reasonCode` | `200` | 400, 403, 409 |
 | POST | `.../versions/{version}:archive` | `knowledge:review` | `reasonCode` | `200` | 400, 403 |
 | GET | `/recommendations` | đăng nhập | `topicCode` | `200 {topicCode, excerpts: [{text, citation: {itemId, versionId, version, chunkId, sourceName, sourceUrl}}]}` | 400 |
@@ -132,9 +137,9 @@ V13 cho phép xóa tác giả khỏi phiên bản khi tài khoản bị xóa (gi
 | Mobile | chưa làm | |
 | Nội dung | chưa có | 19 bài nháp `tp-v1` trong `knowledge-content/` đang chờ duyệt. 42 card nghiên cứu cũ và 3 PDF của `recommend-model/` đã gỡ khỏi repo ngày 2026-12-10 (còn trong lịch sử git); danh sách nguồn giữ ở `knowledge-content/reference/legacy-source-registry.json` |
 
-Đối chiếu source 2026-12-06: có `KnowledgeEmbeddingWorker`, semantic retrieval/fallback catalog trong `ApprovedKnowledgeRetriever`; không còn là phần “chưa nối”. Gemini generation đã gỡ ngày 2026-12-10. Không gọi API hoặc truy vấn DB online trong đợt này nên dòng Nội dung ở trên là ghi nhận từ tài liệu, chưa được xác nhận lại. Importer cũ `EmbedAllDocsToPgvector.java` (tự đặt `APPROVED`, trái quy trình người viết/người duyệt riêng) đã gỡ ngày 2026-12-10.
+Đối chiếu source 2026-12-06: có `KnowledgeEmbeddingWorker`, semantic retrieval/fallback catalog trong `ApprovedKnowledgeRetriever`; không còn là phần “chưa nối”. Gemini generation đã gỡ ngày 2026-12-10. Không gọi API hoặc truy vấn DB online trong đợt này nên dòng Nội dung ở trên là ghi nhận từ tài liệu, chưa được xác nhận lại. Importer cũ `EmbedAllDocsToPgvector.java` (tự đặt `APPROVED`, bỏ qua bước duyệt) đã gỡ ngày 2026-12-10.
 
-> **Quyết định 2026-12-24:** chỉ có một admin nên admin được tự duyệt bài mình soạn, kèm bước xác nhận đã kiểm tra nguồn. **Chưa làm:** backend vẫn trả `409` như mục 4 của UC-27 ([14-admin](14-admin/README.md#quyết-định-ngày-2026-12-24)).
+> **Quyết định 2026-12-24:** chỉ có một admin nên admin được tự duyệt bài mình soạn, kèm bước xác nhận đã kiểm tra nguồn. **Đã làm** ([14-admin](14-admin/README.md#quyết-định-ngày-2026-12-24)).
 
 ## 8. Câu hỏi mở
 

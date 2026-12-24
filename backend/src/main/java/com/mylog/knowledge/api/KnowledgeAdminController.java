@@ -55,14 +55,15 @@ public class KnowledgeAdminController {
     }
     @PostMapping("/{itemId}/versions/{version}:approve")
     @PreAuthorize("hasAuthority('knowledge:review')")
-    public KnowledgeVersionResponse approve(@PathVariable UUID itemId,@PathVariable int version) {
-        return KnowledgeVersionResponse.from(service.review(user(),itemId,version,true,null));
+    public KnowledgeVersionResponse approve(@PathVariable UUID itemId,@PathVariable int version,
+                                            @Valid @RequestBody ApproveKnowledgeVersionRequest r) {
+        return KnowledgeVersionResponse.from(service.approve(user(),itemId,version,r.reviewConfirmed()));
     }
     @PostMapping("/{itemId}/versions/{version}:reject")
     @PreAuthorize("hasAuthority('knowledge:review')")
     public KnowledgeVersionResponse reject(@PathVariable UUID itemId,@PathVariable int version,
                                            @Valid @RequestBody KnowledgeReasonRequest r) {
-        return KnowledgeVersionResponse.from(service.review(user(),itemId,version,false,r.reasonCode()));
+        return KnowledgeVersionResponse.from(service.reject(user(),itemId,version,r.reasonCode()));
     }
     @PostMapping("/{itemId}/versions/{version}:archive")
     @PreAuthorize("hasAuthority('knowledge:review')")

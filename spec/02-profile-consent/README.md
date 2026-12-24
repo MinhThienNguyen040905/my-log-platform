@@ -87,7 +87,7 @@ UI web/mobile có xem ảnh hiện tại, chọn ảnh, xem trước/xác nhận
 | Mobile | xong | Onboarding, hồ sơ, consent; kiểm chứng bằng smoke API và Playwright trên Expo web, chưa chạy thiết bị thật |
 
 **Thay đổi 2026-12-02:** thêm `adminPermissions` và đổi cách tính `isAdmin` (trước đây: vai trò `SYSTEM_ADMIN`, `SAFETY_ADMIN`, `SUPPORT_AGENT` hoặc quyền `admin:dashboard`, viết cứng trong controller).
-- Backend: đã kiểm chứng. Logic ở `user/application/AdminAccess`; `AdminAccessTest` và `IdentityFlowIntegrationTest` (đăng nhập thật, gán `SUPPORT_AGENT`/`SAFETY_ADMIN`) đều qua.
+- Backend: đã kiểm chứng. Logic ở `user/application/AdminAccess`; `AdminAccessTest` và `IdentityFlowIntegrationTest` (đăng nhập thật, gán `ADMIN`) đều qua. Từ 2026-12-24 chỉ còn một vai trò quản trị `ADMIN` ([14-admin](../14-admin/README.md)).
 - Web: `Profile.adminPermissions`, dùng ở `/admin` (xem [14-admin](../14-admin/README.md)).
 - Mobile: không áp dụng (không dùng các trường này).
 

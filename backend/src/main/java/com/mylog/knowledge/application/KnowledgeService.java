@@ -21,6 +21,8 @@ import java.util.UUID;
 @Service
 @ConditionalOnProperty(prefix = "mylog.identity", name = "enabled", havingValue = "true")
 public class KnowledgeService {
+    /** Audit reason of an approval: the admin confirmed having read the article and checked its sources. */
+    private static final String REVIEW_CONFIRMED = "REVIEW_CONFIRMED";
     private final KnowledgeStore store;
     private final IdGenerator ids;
     private final Clock clock;
@@ -100,21 +102,30 @@ public class KnowledgeService {
         return view(item, next);
     }
 
+    /** The author may approve their own version, but only after confirming the check (UC-27). */
     @Transactional
-    public KnowledgeVersionView review(UUID actor, UUID itemId, int number, boolean approve, String reasonCode) {
+    public KnowledgeVersionView approve(UUID actor, UUID itemId, int number, boolean reviewConfirmed) {
+        if (!reviewConfirmed) throw new InvalidRequestException();
+        return review(actor, itemId, number, true, REVIEW_CONFIRMED);
+    }
+
+    @Transactional
+    public KnowledgeVersionView reject(UUID actor, UUID itemId, int number, String reasonCode) {
+        if (reasonCode == null || !reasonCode.matches("[A-Z0-9_]{3,60}")) throw new InvalidRequestException();
+        return review(actor, itemId, number, false, reasonCode);
+    }
+
+    private KnowledgeVersionView review(UUID actor, UUID itemId, int number, boolean approve, String reasonCode) {
         var item = requireItem(itemId); var old = requireLockedVersion(itemId, number);
-        if (!"IN_REVIEW".equals(old.status()) || actor.equals(old.createdBy()))
-            throw new ConflictException("Version không thể được review bởi actor này.");
-        if (!approve && (reasonCode == null || !reasonCode.matches("[A-Z0-9_]{3,60}")))
-            throw new InvalidRequestException();
+        if (!"IN_REVIEW".equals(old.status()))
+            throw new ConflictException("Version không ở trạng thái chờ duyệt.");
         Instant now = clock.instant();
         var next = new KnowledgeStore.Version(old.id(), itemId, number, old.title(), old.content(), old.checksum(),
                 approve ? "APPROVED" : "REJECTED", approve ? null : reasonCode,
                 old.chunkStrategyVersion(), old.createdBy(), actor, approve ? actor : null,
                 approve ? now : null, old.effectiveFrom(), old.effectiveTo(), old.createdAt(), now);
         store.updateVersion(next);
-        if (approve) store.audit(actor, "KNOWLEDGE_APPROVED", itemId, null, now);
-        else store.audit(actor, "KNOWLEDGE_REJECTED", itemId, reasonCode, now);
+        store.audit(actor, approve ? "KNOWLEDGE_APPROVED" : "KNOWLEDGE_REJECTED", itemId, reasonCode, now);
         return view(item, next);
     }
 

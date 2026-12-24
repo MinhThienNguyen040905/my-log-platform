@@ -560,7 +560,7 @@ Chưa có API cập nhật habit, chỉ goal update dùng `If-Match` và version
 - [x] Draft → review → approve/reject/archive.
 - [x] Version và chunk bất biến sau approve bằng DB trigger; archive giữ citation lịch sử.
 - [x] Checksum tránh chunk lại nội dung không đổi. Embedding chưa bật khi chưa chốt provider/model.
-- [x] Chỉ approver có `knowledge:review` được publish; không tự duyệt bản do mình tạo.
+- [x] Chỉ approver có `knowledge:review` được publish; người tạo được tự duyệt khi xác nhận đã kiểm tra (đổi 2026-12-24, trước đó bị chặn).
 - [x] Audit approve/archive bằng reason code, không ghi content.
 
 ### KB-002 — Chunk/embedding/retrieval (P1, L)

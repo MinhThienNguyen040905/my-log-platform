@@ -528,7 +528,7 @@ test.describe('Part 1 & Part 2 Web Features Verification (KT-03..KT-07)', () => 
         });
       }
       if (url.endsWith(':approve')) {
-        adminCalls.push('POST :approve');
+        adminCalls.push(`POST :approve ${route.request().postData()}`);
         return route.fulfill({
           status: 200,
           contentType: 'application/json',
@@ -614,11 +614,11 @@ test.describe('Part 1 & Part 2 Web Features Verification (KT-03..KT-07)', () => 
       `PATCH /admin/feedback/${feedbackId}:"1"`,
       'POST /admin/knowledge-items',
       'POST :submit',
-      'POST :approve',
+      'POST :approve {"reviewConfirmed":true}',
     ]);
   });
 
-  test('Admin console shows only the parts a SUPPORT_AGENT may use (spec 14-admin §3)', async ({ page }) => {
+  test('Admin console shows only the parts the permissions allow (spec 14-admin §3)', async ({ page }) => {
     await setupAuthenticatedSession(page, {
       isAdmin: true,
       adminPermissions: ['feedback:manage', 'feedback:read', 'users:read-metadata'],

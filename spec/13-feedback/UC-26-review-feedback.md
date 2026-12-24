@@ -9,7 +9,7 @@
 
 ## 1. Tác nhân
 
-Nhân viên hỗ trợ hoặc quản trị viên có quyền `feedback:read` (xem) và `feedback:manage` (cập nhật). Trong seed `V14`, cả hai quyền thuộc vai trò `SUPPORT_AGENT` và `SYSTEM_ADMIN`.
+Quản trị viên có quyền `feedback:read` (xem) và `feedback:manage` (cập nhật). Cả hai quyền thuộc vai trò `ADMIN`.
 
 ## 2. Tiền điều kiện và hậu điều kiện
 
@@ -34,7 +34,7 @@ Nhân viên hỗ trợ hoặc quản trị viên có quyền `feedback:read` (xe
 - Thiếu `feedback:read`: `403`. Thiếu `feedback:manage` khi cập nhật: `403`.
 - `status` lọc sai hoặc `limit` ngoài 1–50: `400`.
 - Trạng thái mới ngoài 4 giá trị: `400`.
-- Người phụ trách không phải tài khoản `ACTIVE` có vai trò `SUPPORT_AGENT`/`SYSTEM_ADMIN` còn hiệu lực: `400`.
+- Người phụ trách không phải tài khoản `ACTIVE` có vai trò `ADMIN` còn hiệu lực: `400`.
 - `If-Match` không phải số: `400`. Phiên bản lệch (người khác vừa sửa): `409`.
 - Góp ý không tồn tại: `404`.
 - Lỗi cập nhật: web báo "Cập nhật thất bại", giữ nguyên form; gặp `409` thì tải lại bản mới nhất.
@@ -60,16 +60,16 @@ Nhân viên hỗ trợ hoặc quản trị viên có quyền `feedback:read` (xe
 ## 7. Giao diện web và mobile
 
 - **Web:** [`AdminFeedbackView`](../../front-end/my-app-web/features/admin/components/AdminFeedbackView.tsx) và `AdminFeedbackDrawer` (`/admin/feedback`). Trạng thái hiện bằng tiếng Việt. Danh sách trên web không hiện nội dung; nội dung chỉ hiện khi mở chi tiết. API danh sách vẫn trả nội dung và ghi audit từng dòng như mục 5. Web không có ô người phụ trách, vì chỉ có một admin (quyết định 2026-12-24); API vẫn nhận `assignedTo`.
-  - Trang góp ý hiện khi có `feedback:read`; form cập nhật chỉ hiện khi có `feedback:manage`, nếu không thì chi tiết chỉ để xem (xem [14-admin](../14-admin/README.md#trang-admin-hiển-thị-theo-quyền)). Như vậy `SUPPORT_AGENT` dùng được trang này.
+  - Trang góp ý hiện khi có `feedback:read`; form cập nhật chỉ hiện khi có `feedback:manage`, nếu không thì chi tiết chỉ để xem (xem [14-admin](../14-admin/README.md#trang-admin-hiển-thị-theo-quyền)).
 - **Mobile:** không áp dụng (chỉ dành cho quản trị trên web).
 
 ## 8. Tiêu chí chấp nhận
 
 - [x] Không có `feedback:read` thì không xem được; có quyền thì thấy nội dung đã giải mã (`M7IntegrationTest`).
 - [x] Mỗi lần xem (chi tiết và từng dòng danh sách) ghi `FEEDBACK_READ`.
-- [x] Chỉ `feedback:manage` mới cập nhật được; giao cho `SUPPORT_AGENT` hợp lệ; `If-Match` cũ trả `409`.
+- [x] Chỉ `feedback:manage` mới cập nhật được; giao cho tài khoản `ADMIN` hợp lệ; `If-Match` cũ trả `409`.
 - [x] Web: lọc, xem chi tiết và chuyển sang `RESOLVED` (Playwright KT-04 admin, API mock).
-- [x] `SUPPORT_AGENT` (không có `admin:dashboard`) mở `/admin` và thấy mục góp ý; dashboard không được gọi (Playwright, API mock).
+- [x] Người có `feedback:read` nhưng không có `admin:dashboard` mở `/admin` và thấy mục góp ý; dashboard không được gọi (Playwright, API mock).
 - [ ] Playwright cho người chỉ có `feedback:read` (không thấy form cập nhật). Code đã xử lý, chưa có test riêng.
 
 ## 9. Trạng thái triển khai
@@ -77,7 +77,7 @@ Nhân viên hỗ trợ hoặc quản trị viên có quyền `feedback:read` (xe
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
 | Backend | đã kiểm chứng | `M7IntegrationTest.feedbackEncryptedAndAdminReadRequiresPermission` |
-| Web | đã kiểm chứng | Playwright KT-04/06/07 và test `SUPPORT_AGENT` (API mock) |
+| Web | đã kiểm chứng | Playwright KT-04/06/07 và test hiển thị theo quyền (API mock) |
 | Mobile | không áp dụng | Chỉ dành cho quản trị trên web |
 
 ## 10. Câu hỏi mở

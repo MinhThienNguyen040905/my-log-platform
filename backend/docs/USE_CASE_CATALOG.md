@@ -16,8 +16,7 @@ Các nhãn trạng thái trong catalog bên dưới là ảnh chụp ngày 2026-
 |---|---|
 | Khách chưa đăng nhập | Tạo tài khoản và truy cập mylog. |
 | Người dùng | Viết, xem lại nhật ký; nhận hỗ trợ phù hợp; quản lý dữ liệu của mình. |
-| Quản trị viên và nhân viên hỗ trợ được phân quyền | Quản lý tài khoản, theo dõi vận hành và xử lý phản hồi. |
-| Biên tập viên và người duyệt | Chuẩn bị, kiểm duyệt nội dung hỗ trợ trước khi hiển thị. |
+| Quản trị viên (một người, vai trò `ADMIN`) | Quản lý tài khoản, theo dõi vận hành, xử lý phản hồi; soạn và duyệt nội dung hỗ trợ trước khi hiển thị. |
 
 ## A. Khách chưa đăng nhập
 
@@ -249,7 +248,7 @@ Các nhãn trạng thái trong catalog bên dưới là ảnh chụp ngày 2026-
 
 ### UC-26 — Xem và xử lý phản hồi người dùng
 
-**Tác nhân:** Nhân viên hỗ trợ hoặc người duyệt được phân quyền.
+**Tác nhân:** Quản trị viên.
 
 **Mục tiêu:** Phát hiện nội dung chưa phù hợp và cải thiện trải nghiệm.
 
@@ -259,17 +258,17 @@ Các nhãn trạng thái trong catalog bên dưới là ảnh chụp ngày 2026-
 
 ### UC-27 — Biên tập và duyệt nội dung hỗ trợ
 
-**Tác nhân:** Biên tập viên và người duyệt nội dung.
+**Tác nhân:** Quản trị viên.
 
 **Mục tiêu:** Chỉ cho người dùng thấy nội dung đáng tin cậy và còn hiệu lực.
 
-**Luồng:** Biên tập viên soạn/sửa bài → gửi duyệt → người có quyền duyệt xuất bản hoặc trả lại → có thể gỡ/đưa vào lưu trữ khi nội dung cũ. Người dùng chỉ thấy bản đã xuất bản.
+**Luồng:** Admin soạn/sửa bài → gửi duyệt → đọc lại, xác nhận đã kiểm tra nguồn rồi xuất bản hoặc trả lại → có thể gỡ/đưa vào lưu trữ khi nội dung cũ. Người dùng chỉ thấy bản đã xuất bản.
 
 **Hiện trạng:** Có backend cho quy trình knowledge/content; nguồn safety và các câu trả lời khẩn cấp cần quy trình phê duyệt riêng trước khi sử dụng.
 
 ### UC-28 — Duyệt nguồn hỗ trợ và quy tắc phản hồi an toàn
 
-**Tác nhân:** Người chịu trách nhiệm safety được phân quyền.
+**Tác nhân:** Quản trị viên.
 
 **Mục tiêu:** Bảo đảm thông điệp và nguồn hỗ trợ được kiểm chứng trước khi hiển thị cho người dùng.
 

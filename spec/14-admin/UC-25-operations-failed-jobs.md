@@ -9,7 +9,7 @@
 
 ## 1. Tác nhân
 
-Quản trị viên vận hành. Seed `V12` cấp cho `SYSTEM_ADMIN`:
+Quản trị viên (vai trò `ADMIN`) với các quyền:
 
 - `admin:dashboard`: xem số liệu tổng hợp.
 - `jobs:read`: xem metadata job AI và các tác vụ khác.

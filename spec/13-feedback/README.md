@@ -33,10 +33,10 @@ Người dùng gửi phản hồi; quản trị xem và xử lý.
 ## 3. Business rule và phân quyền
 
 - Người dùng đã đăng nhập gửi và xem góp ý **của chính mình**. Xem góp ý của người khác trả `404`.
-- Quyền quản trị (seed ở `V14` cho vai trò `SYSTEM_ADMIN` và `SUPPORT_AGENT`):
+- Quyền quản trị (seed ở `V14`, thuộc vai trò `ADMIN`):
   - `feedback:read`: xem danh sách và chi tiết.
   - `feedback:manage`: đổi trạng thái và người phụ trách.
-- Người phụ trách phải là tài khoản `ACTIVE` có vai trò `SUPPORT_AGENT` hoặc `SYSTEM_ADMIN` còn hiệu lực.
+- Người phụ trách phải là tài khoản `ACTIVE` có vai trò `ADMIN` còn hiệu lực.
 - Mỗi người dùng gửi tối đa **10 góp ý / giờ** (`checkWriteQuota` hành động `feedback`, quyết định 2026-12-02); quá thì `429`.
 - Góp ý tự xóa sau 180 ngày kể từ lúc gửi.
 - Chi tiết ở từng UC.
@@ -81,7 +81,7 @@ Quyền `feedback:read` / `feedback:manage` được seed trong `permissions` v�
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
 | Backend | đã kiểm chứng | `M7IntegrationTest.feedbackEncryptedAndAdminReadRequiresPermission` |
-| Web | đã kiểm chứng | Playwright (API mock) `selfcare-and-missing-features.spec.ts`: KT-04 gửi góp ý; KT-04/06/07 và test `SUPPORT_AGENT` cho tab góp ý trong admin |
+| Web | đã kiểm chứng | Playwright (API mock) `selfcare-and-missing-features.spec.ts`: KT-04 gửi góp ý; KT-04/06/07 và test hiển thị theo quyền cho trang góp ý trong admin |
 | Mobile | đang làm | UC-21 trong màn Cài đặt (chưa gọi API thật); UC-26 chỉ dành cho quản trị web |
 
 ## 8. Câu hỏi mở
