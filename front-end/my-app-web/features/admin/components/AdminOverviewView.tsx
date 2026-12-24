@@ -5,8 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchAdminDashboard, fetchSystemJobsSummary, fetchSystemStatus } from '../api/admin-api';
 import { useAdminAccess } from '../hooks/useAdminAccess';
 import { useAdminJobs } from '../hooks/useAdminJobs';
-import { useSafetyResources } from '../hooks/useSafetyResources';
-import { needsRecheck } from '../utils/safety-resources';
+import { useSafetyStatus } from '../hooks/useSafetyContent';
+import { POLICY_STATE_TEXT } from '../utils/safety-policies';
 import { ADMIN_SECTIONS } from '../utils/sections';
 import styles from '../styles/admin.module.css';
 import { AdminDashboardMetrics } from './AdminDashboardMetrics';
@@ -22,9 +22,9 @@ export function AdminOverviewView() {
   const jobsQuery = useAdminJobs(userId, canSeeJobs);
   const otherJobs = useQuery({ queryKey: ['admin', userId, 'system-jobs-summary'], queryFn: fetchSystemJobsSummary, enabled: canSeeJobs });
   const canSeeSafety = has('safety:manage');
-  const resources = useSafetyResources(userId, canSeeSafety);
-  const noContact = resources.data !== undefined && !resources.data.some((item) => item.visible);
-  const recheck = resources.data?.filter(needsRecheck).length ?? 0;
+  const safety = useSafetyStatus(userId, canSeeSafety);
+  const noContact = safety.data?.visibleResources === 0;
+  const recheck = safety.data?.dueResources ?? 0;
   const attention = otherJobs.data?.attention ?? 0;
   const jobs = jobsQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const failed = jobs.filter((job) => job.status === 'DEAD').length;
@@ -32,11 +32,11 @@ export function AdminOverviewView() {
   const refresh = () => {
     if (canSeeMetrics) { void metrics.refetch(); void status.refetch(); }
     if (canSeeJobs) { void jobsQuery.refetch(); void otherJobs.refetch(); }
-    if (canSeeSafety) void resources.refetch();
+    if (canSeeSafety) void safety.refetch();
   };
 
   return (
-    <AdminPage section="overview" onRefresh={refresh} refreshing={metrics.isFetching || status.isFetching || jobsQuery.isFetching || otherJobs.isFetching || resources.isFetching}>
+    <AdminPage section="overview" onRefresh={refresh} refreshing={metrics.isFetching || status.isFetching || jobsQuery.isFetching || otherJobs.isFetching || safety.isFetching}>
       {canSeeJobs && jobsQuery.isLoadingError && <AdminError error={jobsQuery.error} />}
       {(canSeeSafety || (canSeeJobs && !jobsQuery.isLoadingError)) && (
         <section className={styles.panel}>
@@ -60,12 +60,20 @@ export function AdminOverviewView() {
             </>}
             {canSeeSafety && (
               <Link href="/admin/safety" className={`${styles.card} ${noContact || recheck > 0 ? styles.alert : ''}`}>
-                <strong>{resources.data ? (noContact ? 0 : recheck) : resources.isError ? '?' : '…'}</strong>
+                <strong>{safety.data ? (noContact ? 0 : recheck) : safety.isError ? '?' : '…'}</strong>
                 <b>{noContact ? 'Nguồn hỗ trợ đang hiện' : 'Nguồn hỗ trợ cần kiểm tra lại'}</b>
                 <span className={styles.note}>
-                  {resources.isError ? 'Không tải được số liệu'
+                  {safety.isError ? 'Không tải được số liệu'
                     : noContact ? 'Người dùng chưa thấy liên hệ cụ thể nào' : 'Quá 180 ngày chưa đối chiếu với trang chính thức'}
                 </span>
+              </Link>
+            )}
+            {safety.data && safety.data.policyState !== 'ACTIVE' && (
+              // Red only when a policy stopped working: having none yet is the normal state before a classifier is ready.
+              <Link href="/admin/safety" className={`${styles.card} ${safety.data.policyState === 'NONE' ? '' : styles.alert}`}>
+                <strong>{safety.data.waitingEntries.toLocaleString('vi-VN')}</strong>
+                <b>Bài chờ policy an toàn</b>
+                <span className={styles.note}>{POLICY_STATE_TEXT[safety.data.policyState]}</span>
               </Link>
             )}
           </div>

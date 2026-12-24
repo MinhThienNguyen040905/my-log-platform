@@ -31,6 +31,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -230,6 +231,39 @@ class AiPipelineIntegrationTest {
         assertEquals(1, jdbc.queryForObject("select count(*) from ai_jobs where aggregate_id=?", Integer.class, created.id()));
     }
 
+    @Test void entryStoppedByAPolicyChangeIsAnalyzedUnderTheNextPolicy() {
+        UUID owner = user();
+        approve(owner);
+        users.decideConsent(owner, "AI_PROCESSING", "v1", true);
+        UUID entry = journal.create(owner, command("Synthetic policy change"), "uc28-" + UUID.randomUUID()).id();
+        outbox.poll();
+        retirePolicies();
+        jobs.poll();
+        assertEquals("BLOCKED_BY_SAFETY", journal.get(owner, entry).analysisStatus());
+        assertEquals("POLICY_BLOCKED", jdbc.queryForObject("select last_error_code from ai_jobs where aggregate_id=?", String.class, entry));
+        outbox.poll();
+        assertEquals("BLOCKED_BY_SAFETY", journal.get(owner, entry).analysisStatus());
+
+        // Screened again before the worker marked the old job as stopped: the event waits instead of being lost.
+        approve(owner);
+        jdbc.update("update ai_jobs set status='PROCESSING', lease_expires_at=now()+interval '5 minutes' where aggregate_id=?", entry);
+        dueNow(entry);
+        outbox.poll();
+        assertEquals("PENDING", journal.get(owner, entry).analysisStatus());
+        assertEquals("PROCESSING", jdbc.queryForObject("select status from ai_jobs where aggregate_id=?", String.class, entry));
+        jdbc.update("update ai_jobs set status='FAILED', lease_expires_at=null where aggregate_id=?", entry);
+        dueNow(entry);
+        outbox.poll();
+        jobs.poll();
+        assertEquals("ANALYZED", journal.get(owner, entry).analysisStatus());
+        assertEquals(List.of("SUCCEEDED"), jdbc.queryForList("select status from ai_jobs where aggregate_id=?", String.class, entry));
+        assertEquals(0, jdbc.queryForObject("select count(*) from outbox_events where aggregate_id=? and status<>'PUBLISHED'", Integer.class, entry));
+    }
+
+    private void dueNow(UUID entry) {
+        jdbc.update("update outbox_events set available_at=now()-interval '1 second' where aggregate_id=? and status='FAILED'", entry);
+    }
+
     @Test void expiredLeasesAreReclaimedWithoutLosingJournal() {
         UUID owner = user();
         approve(owner);
@@ -270,7 +304,13 @@ class AiPipelineIntegrationTest {
         assertEquals(1, jdbc.queryForObject("select count(*) from ai_analyses where journal_entry_id=? and status='SUCCEEDED'", Integer.class, created.id()));
     }
 
+    private void retirePolicies() {
+        jdbc.update("update safety_policy_versions set status='RETIRED' where status='APPROVED'");
+    }
+
+    /** Only one policy can be approved at a time, so this replaces the one of an earlier test. */
     private void approve(UUID approver) {
+        retirePolicies();
         Instant now = Instant.now();
         String config = """
                 {"allowOrdinaryAnalysis":true,"ruleVersion":"m2-curated-draft-v1",

@@ -6,3 +6,4 @@ export { AdminJobsView } from './components/AdminJobsView';
 export { AdminFeedbackView } from './components/AdminFeedbackView';
 export { AdminKnowledgeView } from './components/AdminKnowledgeView';
 export { AdminSafetyView } from './components/AdminSafetyView';
+export { AdminSafetyPolicyView } from './components/AdminSafetyPolicyView';

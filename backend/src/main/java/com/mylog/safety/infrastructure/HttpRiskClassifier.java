@@ -61,7 +61,7 @@ final class HttpRiskClassifier implements RiskClassifier {
             if (!modelVersion.matches("[A-Za-z0-9._:-]{1,80}")) return Optional.empty();
             BigDecimal score = confidence.decimalValue();
             if (score.signum() < 0 || score.compareTo(BigDecimal.ONE) > 0) return Optional.empty();
-            return Optional.of(new Classification("MYLOG_INTERNAL", modelVersion,
+            return Optional.of(new Classification(INTERNAL_PROVIDER, modelVersion,
                     RiskLevel.valueOf(level.asText()), score));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

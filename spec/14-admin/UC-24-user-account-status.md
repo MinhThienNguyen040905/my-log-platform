@@ -114,7 +114,7 @@
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đã kiểm chứng | `M6IntegrationTest`, `IdentityFlowIntegrationTest`, `AdminOperationsIntegrationTest`. `V29` chưa áp dụng lên database đang cấu hình |
+| Backend | đã kiểm chứng | `M6IntegrationTest`, `IdentityFlowIntegrationTest`, `AdminOperationsIntegrationTest`. `V29` đã áp dụng lên database đang cấu hình ngày 2026-12-24 |
 | Web | đã kiểm chứng | Playwright cho tìm bằng email, lịch sử thao tác, drawer metadata, hiển thị theo quyền, trạng thái, phân trang, đình chỉ/khôi phục (API mock) |
 | Mobile | không áp dụng | Chỉ dành cho quản trị trên web |
 

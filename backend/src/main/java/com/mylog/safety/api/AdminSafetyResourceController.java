@@ -3,7 +3,7 @@ package com.mylog.safety.api;
 import com.mylog.platform.security.CurrentUserProvider;
 import com.mylog.safety.api.request.ConfirmSafetyReviewRequest;
 import com.mylog.safety.api.request.CreateSafetyResourceRequest;
-import com.mylog.safety.api.request.RetireSafetyResourceRequest;
+import com.mylog.safety.api.request.RetireSafetyContentRequest;
 import com.mylog.safety.api.request.UpdateSafetyResourceRequest;
 import com.mylog.safety.api.response.AdminSafetyResourceResponse;
 import com.mylog.safety.api.response.AdminSafetyResourcesResponse;
@@ -70,7 +70,7 @@ public class AdminSafetyResourceController {
 
     @PostMapping("/{id}:retire")
     public AdminSafetyResourceResponse retire(@PathVariable UUID id,
-                                              @Valid @RequestBody RetireSafetyResourceRequest request) {
+                                              @Valid @RequestBody RetireSafetyContentRequest request) {
         return AdminSafetyResourceResponse.from(resources.retire(user(), id, request.reasonCode()));
     }
 

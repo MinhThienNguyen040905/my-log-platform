@@ -41,6 +41,22 @@ const resource = (n: number, status: string, change: Partial<{ [key: string]: un
   verifiedAt: status === 'APPROVED' ? SOON(-10) : null, verifyDueAt: status === 'APPROVED' ? SOON(170) : null,
   createdAt: '2026-11-10T08:00:00Z', updatedAt: '2026-11-10T08:00:00Z', ...change,
 });
+const policy = (n: number, status: string, change: Partial<{ [key: string]: unknown }> = {}) => ({
+  id: id(n), version: `policy-20261224-${n}`, status, ruleVersion: 'rules-v1', classifierProvider: 'MYLOG_INTERNAL', classifierVersion: 'model-v1',
+  minConfidence: 0.9, evaluationRef: 'Báo cáo synthetic', approvedAt: null as string | null, retiredAt: null as string | null, createdAt: '2026-12-24T08:00:00Z', ...change,
+});
+/** `GET /admin/safety/status` and `/policies` for the current lists, as the backend derives them. */
+async function mockSafety(page: Page, resources: () => ReturnType<typeof resource>[], policies: () => ReturnType<typeof policy>[] = () => [], waitingEntries = 0) {
+  await page.route('**/api/backend/admin/safety/status', (route) => {
+    const active = policies().find((item) => item.status === 'APPROVED') ?? null;
+    return route.fulfill(json({
+      ruleVersion: 'rules-v1', activePolicy: active, policyState: active ? 'ACTIVE' : 'NONE', waitingEntries,
+      visibleResources: resources().filter((item) => item.visible).length,
+      dueResources: resources().filter((item) => item.verifyDueAt && Date.parse(item.verifyDueAt) <= Date.now()).length,
+    }));
+  });
+  await page.route('**/api/backend/admin/safety/policies', (route) => route.fulfill(json({ items: policies() })));
+}
 const USERS = ['users:read-metadata', 'users:suspend', 'users:manage-plan'];
 
 test.describe('Admin console (spec 14-admin)', () => {
@@ -58,12 +74,14 @@ test.describe('Admin console (spec 14-admin)', () => {
     for (const path of ['admin/usage?days=7', 'admin/system-status', `admin/users/${id(2)}/usage?days=7`,
       `admin/users/${id(2)}/actions?limit=20`, 'admin/system-jobs?limit=50', 'admin/system-jobs/summary',
       'admin/knowledge-items?limit=20', `admin/knowledge-items/${id(9)}/versions`, `admin/knowledge-items/${id(9)}/versions/1`,
-      'admin/safety/resources'])
+      'admin/safety/resources', 'admin/safety/status', 'admin/safety/policies'])
       expect((await request.get(`${baseURL}/api/backend/${path}`)).status(), path).toBe(401);
     const lookup = await request.post(`${baseURL}/api/backend/admin/users:lookup`, { headers: { Origin: baseURL! }, data: { email: 'a@example.test' } });
     expect(lookup.status()).toBe(401);
     for (const [action, status] of [['approve', 401], ['verify', 401], ['retire', 401], ['delete', 404]] as const)
       expect((await request.post(`${baseURL}/api/backend/admin/safety/resources/${id(9)}:${action}`, { headers: { Origin: baseURL! }, data: {} })).status(), action).toBe(status);
+    for (const [path, status] of [['classifier:check', 401], ['policies', 401], [`policies/${id(9)}:approve`, 401], [`policies/${id(9)}:retire`, 401], [`policies/${id(9)}:delete`, 404]] as const)
+      expect((await request.post(`${baseURL}/api/backend/admin/safety/${path}`, { headers: { Origin: baseURL! }, data: {} })).status(), path).toBe(status);
   });
 
   test('lookup by exact email shows only that account and keeps the address out of URLs (UC-24)', async ({ page }) => {
@@ -495,6 +513,7 @@ test.describe('Admin console (spec 14-admin)', () => {
   test('a support resource is drafted, checked, replaced and taken down (UC-28)', async ({ page }) => {
     await signIn(page, ['safety:manage']);
     let items: ReturnType<typeof resource>[] = [];
+    await mockSafety(page, () => items);
     const sent: unknown[] = [];
     await page.route('**/api/backend/admin/safety/resources**', (route) => {
       const request = route.request();
@@ -577,6 +596,7 @@ test.describe('Admin console (spec 14-admin)', () => {
     const overdue = resource(80, 'APPROVED', { verifyDueAt: SOON(-1), resourceType: 'SUPPORT' });
     let refuse = true;
     let items = [resource(81, 'APPROVED'), overdue];
+    await mockSafety(page, () => items);
     await page.route('**/api/backend/admin/safety/resources**', (route) => {
       if (route.request().method() === 'GET') return route.fulfill(json({ items }));
       if (refuse) return route.fulfill(problem(409, 'Chỉ xác nhận lại được nguồn đang dùng.'));
@@ -604,6 +624,82 @@ test.describe('Admin console (spec 14-admin)', () => {
 
     await page.goto(`/admin/safety?item=${id(99)}`);
     await expect(page.getByText('Không tìm thấy nguồn hỗ trợ này.')).toBeVisible();
+  });
+
+  test('a policy is drafted from the running classifier, approved with its effects shown, and stopped (UC-28)', async ({ page }) => {
+    await signIn(page, ['safety:manage', 'admin:dashboard']);
+    let policies = [policy(90, 'APPROVED', { classifierVersion: 'model-v0' })];
+    let resources: ReturnType<typeof resource>[] = [];
+    const sent: unknown[] = [];
+    let refuse = true;
+    await mockSafety(page, () => resources, () => policies, 1234);
+    await page.route('**/api/backend/admin/system-status', (route) => route.fulfill(json(systemStatus)));
+    await page.route('**/api/backend/admin/safety/resources', (route) => route.fulfill(json({ items: resources })));
+    await page.route('**/api/backend/admin/safety/classifier:check', (route) => route.fulfill(json({ state: 'READY', provider: 'MYLOG_INTERNAL', version: 'model-v1' })));
+    await page.route(/\/admin\/safety\/policies(\/[^/]+)?$/, (route) => {
+      const request = route.request();
+      if (request.method() === 'GET') return route.fallback();
+      const body = request.postDataJSON();
+      const [, target, action] = /policies(?:\/([0-9a-f-]+):(\w+))?$/.exec(request.url())!;
+      sent.push([action ?? null, body]);
+      if (!target) { policies = [policy(91, 'DRAFT', body), ...policies]; return route.fulfill(json(policies[0], 201)); }
+      if (action === 'approve' && refuse) return route.fulfill(problem(409, 'Classifier không phản hồi. Hãy thử lại sau.'));
+      policies = policies.map((item) => (item.id === target ? { ...item, status: action === 'approve' ? 'APPROVED' : 'RETIRED' }
+        : action === 'approve' && item.status === 'APPROVED' ? { ...item, status: 'RETIRED' } : item));
+      return route.fulfill(json(policies.find((item) => item.id === target)));
+    });
+
+    await page.goto('/admin/safety');
+    await expect(page.getByText('Policy đang có hiệu lực.')).toBeVisible();
+    await page.getByRole('button', { name: 'Kiểm tra classifier' }).click();
+    await expect(page.getByText('Phiên bản: model-v1.')).toBeVisible();
+    await expect(page.getByText('Policy không khớp model đang chạy')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Tạo policy' }).click();
+    const threshold = page.getByLabel('Ngưỡng tin cậy tối thiểu');
+    const create = page.getByRole('button', { name: 'Tạo bản nháp' });
+    // The threshold is the admin's decision, so nothing is filled in or suggested.
+    await expect(threshold).toHaveValue('');
+    await page.getByLabel('Báo cáo đánh giá').fill('Báo cáo synthetic');
+    for (const wrong of ['', '0', '1,1', '0,123456', 'cao']) {
+      await threshold.fill(wrong);
+      await expect(create).toBeDisabled();
+    }
+    await threshold.fill('0,95');
+    await create.click();
+    await expect(page).toHaveURL(new RegExp(`policy=${id(91)}`));
+    await expect(page.getByText('0,95')).toBeVisible();
+
+    // Without a visible contact the backend refuses, so the button says it first.
+    const approve = page.getByRole('button', { name: 'Duyệt policy' });
+    const confirm = page.getByLabel('Tôi đã đọc báo cáo đánh giá');
+    await confirm.check();
+    await expect(page.getByText('Cần có ít nhất một nguồn hỗ trợ')).toBeVisible();
+    await expect(approve).toBeDisabled();
+    resources = [resource(80, 'APPROVED')];
+    await page.getByRole('button', { name: 'Làm mới' }).click();
+    await expect(approve).toBeEnabled();
+    await expect(page.getByText('1.234 bài đang chờ')).toBeVisible();
+    await expect(page.getByText('Chưa đặt mốc cảnh báo token mỗi ngày.')).toBeVisible();
+    await expect(page.getByRole('listitem').filter({ hasText: 'policy-20261224-90' })).toContainText('đang dùng sẽ được thay');
+    await approve.click();
+    await expect(page.getByText('Classifier không phản hồi. Hãy thử lại sau.')).toBeVisible();
+    refuse = false;
+    await approve.click();
+
+    const retire = page.getByRole('button', { name: 'Rút policy' });
+    await expect(retire).toBeDisabled();
+    await page.getByLabel('Lý do').selectOption('SAFETY_INCIDENT');
+    await retire.click();
+    await expect(retire).toHaveCount(0);
+    await page.getByRole('link', { name: 'Về danh sách' }).click();
+    await expect(page.getByText('AI đang bị chặn vì chưa có policy nào có hiệu lực. 1.234 bài đang chờ.')).toBeVisible();
+    await expect(page.getByText('Policy đã rút (2)')).toBeVisible();
+    expect(sent).toEqual([[null, { minConfidence: 0.95, evaluationRef: 'Báo cáo synthetic' }],
+      ['approve', { reviewConfirmed: true }], ['approve', { reviewConfirmed: true }], ['retire', { reasonCode: 'SAFETY_INCIDENT' }]]);
+
+    await page.goto('/admin');
+    await expect(page.getByRole('link', { name: /Bài chờ policy an toàn/ })).toContainText('1.234');
   });
 
   test('a typed URL without the permission shows no data and calls no API', async ({ page }) => {
@@ -646,6 +742,8 @@ test.describe('Admin console (spec 14-admin)', () => {
     test.slow(); // Opens every admin page; the dev server compiles each one on first use.
     await page.setViewportSize({ width: 375, height: 740 });
     await signIn(page, ['admin:dashboard', ...USERS, 'usage:read', 'jobs:read', 'jobs:retry', 'feedback:read', 'feedback:manage', 'knowledge:write', 'knowledge:review', 'safety:manage']);
+    const long = 'x'.repeat(200);
+    await mockSafety(page, () => [resource(80, 'APPROVED')], () => [policy(90, 'APPROVED', { version: long }), policy(91, 'DRAFT', { classifierVersion: long, evaluationRef: `https://example.test/${long}` })], 5);
     await page.route('**/api/backend/admin/safety/resources', (route) => route.fulfill(json({ items: [
       resource(80, 'APPROVED', { name: 'Ten'.repeat(40), sourceUrl: `https://example.test/${'a'.repeat(200)}` }),
       resource(81, 'DRAFT', { sourceUrl: `https://example.test/${'a'.repeat(200)}` })] })));
@@ -667,7 +765,8 @@ test.describe('Admin console (spec 14-admin)', () => {
     await page.route('**/api/backend/admin/knowledge-items/*/versions', (route) => route.fulfill(json({ items: [] })));
     await page.route('**/api/backend/admin/knowledge-items/*/versions/1', (route) => route.fulfill(json(article(9, 1, 'IN_REVIEW'))));
     for (const [path, ready] of [['', '18.230'], ['/usage', 'Gợi ý viết'], ['/users', 'Đình chỉ'], ['/jobs', 'Phân tích nhật ký'], ['/jobs?view=system', 'Bị kẹt là việc trễ'], ['/feedback', 'Mở góp ý'], ['/knowledge', 'Mở bài'],
-      [`/knowledge?item=${id(9)}&version=1`, 'https://example.org/nguon'], ['/knowledge?view=new', 'Viết bài mới'], ['/safety', 'Thêm nguồn'], [`/safety?item=${id(80)}`, 'Rút nguồn này'], [`/safety?item=${id(81)}`, 'Hủy bản nháp']]) {
+      [`/knowledge?item=${id(9)}&version=1`, 'https://example.org/nguon'], ['/knowledge?view=new', 'Viết bài mới'], ['/safety', 'Thêm nguồn'], [`/safety?item=${id(80)}`, 'Rút nguồn này'], [`/safety?item=${id(81)}`, 'Hủy bản nháp'],
+      ['/safety?view=new-policy', 'Ngưỡng tin cậy tối thiểu'], [`/safety?policy=${id(90)}`, 'Dừng AI bằng cách rút policy'], [`/safety?policy=${id(91)}`, 'bài đang chờ']]) {
       await page.goto(`/admin${path}`);
       await expect(page.getByText(ready).first()).toBeVisible();
       await expect(page.locator('nav[aria-label="Mục quản trị"] [aria-current]')).toBeInViewport({ ratio: 1 });

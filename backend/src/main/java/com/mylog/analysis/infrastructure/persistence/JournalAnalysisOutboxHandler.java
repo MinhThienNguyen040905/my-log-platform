@@ -41,16 +41,24 @@ class JournalAnalysisOutboxHandler implements OutboxHandler {
                 """).setParameter(1, entryId).getResultList();
         if (rows.isEmpty() || ((Number) rows.getFirst()[1]).intValue() != version) return;
         if (!List.of("PENDING", "ANALYSIS_OUTDATED").contains(rows.getFirst()[2].toString())) return;
+        String key = "journal-analysis:" + entryId + ":" + version;
         UUID jobId = ids.next();
-        em.createNativeQuery("""
+        // A job stopped by a policy change runs again once the entry passed screening under the new policy.
+        int queued = em.createNativeQuery("""
                 INSERT INTO ai_jobs (id,job_type,aggregate_type,aggregate_id,user_id,status,
                     priority,attempt,max_attempts,available_at,idempotency_key,payload,payload_version,created_at)
                 VALUES (?1,'JOURNAL_ANALYSIS','JOURNAL_ENTRY',?2,?3,'PENDING',100,0,5,?4,?5,
                     jsonb_build_object('aggregateId',cast(?2 as text),'contentVersion',?6),1,?4)
-                ON CONFLICT (idempotency_key) DO NOTHING
+                ON CONFLICT (idempotency_key) DO UPDATE SET status='PENDING', attempt=0, available_at=excluded.available_at,
+                    last_error_code=NULL, last_error_summary=NULL, finished_at=NULL
+                    WHERE ai_jobs.status='FAILED' AND ai_jobs.last_error_code='POLICY_BLOCKED'
                 """).setParameter(1, jobId).setParameter(2, entryId).setParameter(3, rows.getFirst()[0])
                 .setParameter(4, clock.instant())
-                .setParameter(5, "journal-analysis:" + entryId + ":" + version)
+                .setParameter(5, key)
                 .setParameter(6, version).executeUpdate();
+        // The blocked entry is released just before its job is marked FAILED: try again after that.
+        if (queued == 0 && !em.createNativeQuery("SELECT 1 FROM ai_jobs WHERE idempotency_key=?1 AND status='PROCESSING'")
+                .setParameter(1, key).getResultList().isEmpty())
+            throw new IllegalStateException("JOB_STILL_RUNNING");
     }
 }

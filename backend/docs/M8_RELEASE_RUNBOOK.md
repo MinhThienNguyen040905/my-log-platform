@@ -46,15 +46,20 @@ If provider approval or credentials are unavailable, leave the embedding flags o
 
 ## AI rollout gate
 
-The adapters added by ADR-0009 are disabled by default. Before setting
-`MYLOG_SAFETY_CLASSIFIER_URL` or `MYLOG_AI_PROVIDER=openai` on a worker:
+The adapters added by ADR-0009 are disabled by default. Follow these steps in order. Do not set
+`MYLOG_AI_PROVIDER=openai` on a worker before all of them are done:
 
 1. Review the classifier artifact and holdout evaluation, including HIGH/CRITICAL misses,
    Vietnamese/English slices, negation and quotations. Record model version, checksum,
    approver and rollback artifact. Serve inference only on a private authenticated TLS endpoint.
-2. Approve an effective `safety_policy_versions` row matching rule version,
-   classifier provider `MYLOG_INTERNAL`, classifier model version and confidence threshold.
-   Review safety resources and the separate `CONSTRAIN` response path before enabling those flows.
+2. Connect the reviewed classifier first (`MYLOG_SAFETY_CLASSIFIER_URL` and its token) on the API
+   and the worker. Without an approved policy this does not open AI: low-risk results stay `FAIL_SAFE`.
+   Then, in `/admin/safety`, approve at least one support resource, run the classifier check, draft the
+   policy with the threshold and evaluation report, and approve it. The backend records the running rule
+   and classifier versions itself; do not insert `safety_policy_versions` rows by hand. Before approving,
+   read the number of waiting entries: they are screened again and may all call the AI provider once it is on.
+   To stop AI, retire the policy on the same page.
+   Review the separate `CONSTRAIN` response path before enabling that flow.
 3. Verify provider no-training, retention, processing region and deletion terms against ADR-0004.
    Supply `MYLOG_AI_MODEL` and `MYLOG_AI_API_KEY` from a secret manager only to the worker.
    Set `MYLOG_AI_INPUT_USD_PER_MILLION` and `MYLOG_AI_OUTPUT_USD_PER_MILLION` to the

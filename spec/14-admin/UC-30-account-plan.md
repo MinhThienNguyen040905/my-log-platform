@@ -88,7 +88,7 @@
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đã kiểm chứng | V27, `PUT /admin/users/{id}/plan`, trường gói trong `AdminUser` và `GET /me`. Ngày 2026-12-20: `AccountPlanIntegrationTest` (PostgreSQL Testcontainers), `AccountPlanTest`, `AdminAccessTest`, `M6IntegrationTest`, `IdentityFlowIntegrationTest` đều qua. V27 chưa áp dụng lên database đang cấu hình |
+| Backend | đã kiểm chứng | V27, `PUT /admin/users/{id}/plan`, trường gói trong `AdminUser` và `GET /me`. Ngày 2026-12-20: `AccountPlanIntegrationTest` (PostgreSQL Testcontainers), `AccountPlanTest`, `AdminAccessTest`, `M6IntegrationTest`, `IdentityFlowIntegrationTest` đều qua. V27 đã áp dụng lên database đang cấu hình ngày 2026-12-24 |
 | Web | đang kiểm chứng | Cột gói và form đổi gói: đã kiểm chứng bằng Playwright (API mock), sau khi sửa BFF thiếu route đổi gói (trước đó luôn `404`). Thẻ gói trong Cài đặt → Hồ sơ và huy hiệu gói ở Navbar: mới qua `tsc` và ESLint |
 | Mobile | xong, chưa kiểm chứng trên thiết bị | Thẻ gói trên màn hình Tài khoản và dữ liệu. Mới qua `tsc` và ESLint |
 

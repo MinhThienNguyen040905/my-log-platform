@@ -284,7 +284,7 @@ Response `JournalEntryResponse` và `JournalSummaryResponse` trả về `riskLev
 - `safety_event` mới nhất của bài có `decision = ALLOW`, và
 - policy của event đó vẫn được `SafetyPolicyGate` chấp nhận tại thời điểm hiện tại với đúng `policy_version`.
 
-Nếu policy bị thu hồi hoặc hết hiệu lực giữa chừng, job dừng với `POLICY_BLOCKED` và bài chuyển sang `BLOCKED_BY_SAFETY`; kết quả đang có không được dùng.
+Nếu policy bị thu hồi hoặc hết hiệu lực giữa chừng, job dừng với `POLICY_BLOCKED` và bài chuyển sang `BLOCKED_BY_SAFETY`; kết quả đang có không được dùng. Cùng lúc, `JournalService.block` phát `SafetyRescreenRequested`, nên bài được sàng lọc lại như mục 8.1; khi đạt theo policy mới, job đã dừng được chạy lại từ đầu.
 
 ## 9. Sàng lọc gợi ý viết và đầu ra AI
 
@@ -318,7 +318,7 @@ API nguồn hỗ trợ (`SafetyResourceService` / `JpaSafetyResourceCatalog`) ki
 | Bảng ([V7](../src/main/resources/db/migration/V7__safety.sql)) | Nội dung |
 |---|---|
 | `safety_events` | Mỗi lần sàng lọc bài: `user_id`, `subject_ref` (HMAC của user, dùng `lookupHash`), `journal_entry_id`, `risk_level`, `decision`, `rule_version`, `classifier`, `classifier_version`, `policy_version`, `confidence`, `resource_set_version`, `created_at`. **Không lưu văn bản.** |
-| `safety_policy_versions` | Policy được duyệt: `version`, `status` (`DRAFT`/`APPROVED`/`RETIRED`), `config` JSONB, `approved_by`, `approved_at`, `effective_from`, `effective_to`. |
+| `safety_policy_versions` | Policy được duyệt: `version`, `status` (`DRAFT`/`APPROVED`/`RETIRED`), `config` JSONB, `evaluation_ref`, `approved_by`, `approved_at`, `retired_at`, `effective_from`, `effective_to`. Tối đa một dòng `APPROVED`. Admin soạn và duyệt ở `/admin/safety` ([UC-28](../../spec/14-admin/UC-28-safety-resources-rules.md)). |
 | `safety_resources` | Nguồn hỗ trợ theo `locale`/`country_code`: tên, loại, liên hệ, mô tả, `source_url`, `verified_at`, `status`, `version`. Admin soạn và duyệt ở `/admin/safety` ([UC-28](../../spec/14-admin/UC-28-safety-resources-rules.md)). |
 
 Bảng `journal_entries` lưu thêm `risk_level` và `analysis_status` của bài. Nội dung bài được mã hóa ứng dụng (ADR-0002); sàng lọc đọc văn bản trong bộ nhớ lúc lưu, không ghi ra log.
@@ -345,7 +345,7 @@ Luật nằm trong code nên mọi thay đổi cần deploy lại backend:
 1. Sửa `CRITICAL`/`HIGH` trong `SafetyScreeningService`.
 2. Đổi `RULE_VERSION` sang tên mới để `safety_events` phân biệt được kết quả cũ và mới.
 3. Cập nhật và chạy `SafetyScreeningCorpusTest`; cập nhật [SAFETY_M2_EVALUATION.md](SAFETY_M2_EVALUATION.md) nếu kết quả thay đổi.
-4. Tạo và duyệt policy mới trong `safety_policy_versions` có `config.ruleVersion` bằng tên mới. Policy cũ tham chiếu tên cũ sẽ không còn khớp, nên **trong lúc chưa có policy mới, mọi bài không khớp luật sẽ là `FAIL_SAFE`** và AI tạm dừng.
+4. Sau khi deploy, tạo và duyệt policy mới ở `/admin/safety`; backend tự ghi tên luật mới vào `config.ruleVersion`. Policy cũ tham chiếu tên cũ sẽ không còn khớp, nên **trong lúc chưa có policy mới, mọi bài không khớp luật sẽ là `FAIL_SAFE`** và AI tạm dừng.
 
 Đổi model cũng tương tự: phiên bản trong `manifest.json` phải khớp `config.classifierVersion` của một policy đã duyệt. ADR-0003 yêu cầu mọi thay đổi luật, ngưỡng, classifier hoặc nội dung phản hồi đều phải có phiên bản và chạy regression corpus.
 
