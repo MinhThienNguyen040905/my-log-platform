@@ -59,6 +59,8 @@ MYLOG_INSIGHTS_MINIMUM_SAMPLES
 MYLOG_REPORTS_ENABLED
 ```
 
+Tổng quan gộp số liệu gần đây và bản nhìn lại tuần/tháng (UC-15). `GET /api/v1/reports/availability` cần đăng nhập, trả `{enabled}` theo cấu hình `MYLOG_REPORTS_ENABLED` (không phải heartbeat worker). Khi tắt, API tạo/tạo lại báo cáo trả `503 REPORTS_UNAVAILABLE` trước khi enqueue hoặc tiêu thụ quota; danh sách và chi tiết báo cáo cũ vẫn đọc được. Thay đổi này không tự bật worker hay xử lý lại các bản đang chờ.
+
 Database local có thể dùng Docker Compose; môi trường được triển khai dùng PostgreSQL do Supabase quản lý qua `MYLOG_DB_URL`, `MYLOG_DB_USERNAME` và `MYLOG_DB_PASSWORD`. Ảnh nhật ký dùng Cloudinary; bật adapter bằng `MYLOG_CLOUDINARY_ENABLED=true` sau khi điền credential server-side.
 
 Kết nối PostgreSQL ngoài máy local cần TLS theo cấu hình của nhà cung cấp; không tắt SSL để vượt lỗi kết nối. Với pooler/proxy, `pg_stat_ssl` mô tả phiên ở phía PostgreSQL, không đủ để xác nhận đoạn JDBC → pooler có TLS hay không. Kiểm tra cả cấu hình SSL của JDBC và kết nối thực tế; không in URL hoặc credential khi chẩn đoán.

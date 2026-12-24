@@ -5,6 +5,10 @@ scratch/
 # Node.js dependencies and TypeScript build caches across web/mobile projects.
 **/node_modules/
 **/*.tsbuildinfo
+**/__pycache__/
+*.py[cod]
+.tmp-android/
+.tmp-docker/
 
 # User-uploaded images from local asset storage (backend/data/assets), whatever the working directory.
 **/data/assets/
