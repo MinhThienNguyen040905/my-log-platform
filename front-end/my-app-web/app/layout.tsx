@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, Plus_Jakarta_Sans, Playfair_Display } from "next/font/google";
+import { Space_Grotesk, Patrick_Hand, Plus_Jakarta_Sans, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/providers/ToastProvider";
 import { AppQueryProvider } from "@/providers/AppQueryProvider";
@@ -25,6 +25,13 @@ const playfairDisplay = Playfair_Display({
   weight: ["400", "600", "700"],
 });
 
+/** Handwriting for scrapbook headings only; body text stays in Plus Jakarta Sans. */
+const patrickHand = Patrick_Hand({
+  variable: "--font-patrick-hand",
+  subsets: ["latin", "vietnamese"],
+  weight: "400",
+});
+
 export const metadata: Metadata = {
   title: "MyLog - AI Mental Wellness & Journaling",
   description: "Không gian nhật ký thông minh phong cách scrapbook hỗ trợ sức khỏe tinh thần và tự thấu cảm.",
@@ -41,7 +48,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       data-scroll-behavior="smooth"
-      className={`${spaceGrotesk.variable} ${plusJakartaSans.variable} ${playfairDisplay.variable} h-full antialiased scroll-smooth`}
+      className={`${spaceGrotesk.variable} ${plusJakartaSans.variable} ${playfairDisplay.variable} ${patrickHand.variable} h-full antialiased scroll-smooth`}
     >
       <head>
         <link

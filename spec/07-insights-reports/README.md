@@ -54,6 +54,9 @@ Giúp người dùng hiểu sự thay đổi của mình theo thời gian, dựa
 | POST | `/reports` | `{type: WEEKLY \| MONTHLY}` | `200` khi đã `READY`, `202` khi đang tạo | 400, 429 (10 lần/giờ) |
 | POST | `/reports/{id}:regenerate` | — | `202` Report (phiên bản mới) | 404, 409, 429 |
 | GET | `/reports/regeneration` | — | `200 {available, availableFrom}` | |
+| GET | `/reports/availability` | — | `200 {enabled: boolean}` | 401 |
+
+Từ quyết định gộp Tổng quan ngày 2026-12-16 (UC-15 mục 7): hai endpoint POST tạo/tạo lại báo cáo trả `503 REPORTS_UNAVAILABLE` khi xử lý báo cáo tắt, không enqueue. GET danh sách/chi tiết vẫn hoạt động. Client đọc availability trước khi tự tạo hoặc polling. `enabled` phản ánh cấu hình, không đảm bảo worker đang khỏe.
 
 - **Dashboard:** `{range, timezone, from, to, timeline: [{date, source, journalCount, moodScore, stressScore, energyScore, sleepMinutes}], topMoods, topEmotions, topTopics: [{code, count, averageScore}], currentJournalStreak, longestJournalStreak, journalEntryCount, moodSampleSize}`.
 - **Insight:** `{id, type, from, to, timezone, direction, strength, sampleSize, algorithmVersion, generatedBy, narrative, evidence: [{source, date, metric, value}]}`.
@@ -78,14 +81,16 @@ Giúp người dùng hiểu sự thay đổi của mình theo thời gian, dựa
 
 ## 7. Trạng thái triển khai
 
+Thiết kế thử Tổng quan web ngày 2026-12-19: giấy kem nét vẽ tay, chỉ số màu và giảm khung nội dung phụ. Sau phản hồi bản đầu làm mất style cũ, khôi phục mực đen, lime, viền/bóng cứng và băng dính có chọn lọc; bốn chỉ số gom trong một khung chung. Chờ người dùng xem/chốt. Chỉ áp dụng web dashboard, xem phần thiết kế thử nghiệm trong [UC-15](UC-15-mood-trends-reports.md); mobile giữ giao diện hiện tại.
+
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
 | Backend | đã kiểm chứng | UC-15. Worker báo cáo và làm mới insight theo lịch mặc định **tắt** (`MYLOG_REPORTS_ENABLED`, `MYLOG_INSIGHTS_REFRESH_ENABLED`). 2026-12-10: `NarrativeRewriter` dùng chung `mylog.ai.*` nên giờ gọi Cloudflare Workers AI (xem [05-ai-analysis](../05-ai-analysis.md)); schema gửi đi có thứ tự trường cố định và nhận tên model `@cf/...` (`InsightNarrativeTest`). Chưa gọi thật narrative qua Cloudflare |
 | Web | đã kiểm chứng | UC-15 |
-| Mobile | xong | UC-15: tab Tổng quan (số liệu, nhịp viết, cảm xúc, sắc thái, thẻ check-in, linh vật nói số liệu) và tab Góc thấu hiểu (bản nhìn lại tuần/tháng tự tạo, chi tiết có so sánh và tạo lại, nhịp 30 ngày có căn cứ SVG, kiểu suy nghĩ, linh vật nói điều AI nhận ra, tự chăm sóc); chuỗi lửa ở tab Nhật ký. UC-19, UC-20 chưa làm |
+| Mobile | xong | UC-15: Tổng quan gộp số liệu gần đây và bản nhìn lại tuần/tháng; Góc thấu hiểu giữ nhịp 30 ngày có căn cứ, kiểu suy nghĩ/hành trình và tự chăm sóc. Đợt gộp 2026-12-16: TypeScript/lint và bundle Android đạt, chưa thử bố cục mới trên native/iOS. Các kiểm chứng lịch sử xem UC-15. UC-19, UC-20 chưa làm |
 | UC-19, UC-20 | chưa làm | Chỉ có đề xuất |
 
 ## 8. Câu hỏi mở
 
-1. Khi `MYLOG_REPORTS_ENABLED=false` (mặc định), `POST /reports` vẫn tạo bản ghi `PENDING` và trả `202`, nhưng không có worker nào xử lý: người dùng chờ mãi. Có nên trả lỗi rõ ràng khi worker tắt?
+1. Đã quyết định và kiểm thử synthetic 2026-12-16: worker tắt thì từ chối tạo/tạo lại bằng `503 REPORTS_UNAVAILABLE`, vẫn đọc bản cũ; xem UC-15 mục 7.
 2. Xem câu hỏi trong từng UC.

@@ -37,6 +37,14 @@ Khi thử nghiệm local, mở `http://localhost:3000/dev/users` để xem email
 
 ## Linh vật
 
+Tổng quan web đang thử thiết kế giấy nét vẽ tay (2026-12-19), đã điều chỉnh theo phản hồi giữ phong cách Neo-Brutalism/scrapbook cũ: khối chào giấy kem với viền đen/bóng cứng/băng dính, bốn chỉ số màu gom chung một khung, các mục phụ giảm khung bao. Chỉ áp dụng trong feature dashboard, chờ người dùng chốt hướng thiết kế; mobile và trang in chưa áp dụng. Quy định và trạng thái kiểm chứng nằm ở UC-15 trong `spec/07-insights-reports/`.
+
+Người dùng đã chốt hướng Tổng quan trong phiên. Linh vật riêng tại Tổng quan được tăng lên 220–280 px theo màn hình (trước là 136 px), tối đa bằng chiều rộng khả dụng; desktop chia 7/12 cột lời chào và 5/12 cột linh vật. Các vị trí dùng `MascotPanel` khác giữ kích thước mặc định.
+
+Tổng quan (`/dashboard`) có ba góc nhìn **Gần đây / Nhìn lại tuần / Nhìn lại tháng**. Gần đây chọn 7/30/90 ngày; tuần/tháng hiển thị snapshot đã lưu, so với kỳ trước, chọn kỳ cũ và tạo lại/xuất CSV hoặc mở trang in PDF. URL giữ `view`, `range`, `report` để quay lại đúng kỳ; đường dẫn `/reports/{id}/print` vẫn hoạt động. Góc thấu hiểu (`/insight`) giữ nhận định có căn cứ, kiểu suy nghĩ/hành trình và tự chăm sóc.
+
+Client kiểm tra `/reports/availability` trước khi tự tạo hoặc polling. Khi tắt vẫn đọc bản cũ; bản chờ dừng polling sau 2 phút và có nút kiểm tra lại. Kiểm thử synthetic không cần backend: `npx playwright test tests/overview-reports.spec.ts` (desktop và khổ điện thoại).
+
 Trang chủ (`/dashboard`) hiển thị linh vật user chọn ở Cài đặt (Mầm Xanh, Mèo Cam, Ly Cà Phê, Máy Game), mang cảm xúc chọn nhiều nhất 7 ngày qua. Nút dưới linh vật (tưới nước / cho ăn / thêm hạt cà phê / sạc pin) mở check-in hôm nay trong hộp thoại (pop-up); khi user chọn "Ẩn linh vật", check-in hiện thẳng trên trang chủ. Mỗi linh vật là một component SVG + CSS thuần trong `features/insights/components/mascots/` (giữ nguyên bản thiết kế, class tiền tố `sp-`/`oc-`/`cp-`/`gm-`), không cần asset hay runtime ngoài. Cảm xúc → sắc thái: Vui → `happy`, Bình thường/chưa có dữ liệu → `normal`, Tức giận → `angry`, Buồn → `sad`, Rất tệ → `vsad`. Tuần có bài rủi ro cao (`calm`) thì không hiện sắc thái giận và tắt tương tác con trỏ; thiết bị bật giảm chuyển động thì component tự tắt chuyển động lặp.
 
 ## Bắt đầu hành trình mới

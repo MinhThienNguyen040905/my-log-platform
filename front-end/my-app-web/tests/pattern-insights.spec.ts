@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { createOnboardedAccount, localStackAvailable } from './helpers/mailpit';
 
 /**
- * Last-30-day pattern insights on /insight → "Nhịp sống & Thói quen".
+ * Last-30-day pattern insights are shown directly on /insight.
  * A fresh account has no data, so the real backend shows the empty state; the filled state uses a
  * synthetic insight served through a browser route.
  */
@@ -13,7 +13,6 @@ async function openPatterns(page: Page, email: string, password: string) {
   await page.locator('#login-password').locator('xpath=ancestor::form[1]').locator('button[type="submit"]').click();
   await page.waitForURL(/\/dashboard/, { timeout: 20000 });
   await page.goto('/insight');
-  await page.getByRole('button', { name: 'Nhịp sống & Thói quen' }).click();
   return page.getByRole('region', { name: 'Nhịp của bạn trong 30 ngày' });
 }
 

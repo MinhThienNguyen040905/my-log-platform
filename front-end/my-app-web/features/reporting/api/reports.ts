@@ -15,6 +15,10 @@ export type Report = {
 };
 export type ReportPage = { items: Report[]; nextCursor: string | null };
 
+export function getReportAvailability(): Promise<{ enabled: boolean }> {
+  return apiJson('reports/availability');
+}
+
 export function listReports(params: { type?: string; cursor?: string; limit?: number } = {}): Promise<ReportPage> {
   return apiJson(`reports${apiQuery(params)}`);
 }

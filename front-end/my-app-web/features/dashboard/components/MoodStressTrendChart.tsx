@@ -55,7 +55,7 @@ export function MoodStressTrendChart({ data, trendView }: MoodStressTrendChartPr
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="w-full h-64 sm:h-72 bg-paper-warm/40 border-neo-sm rounded-2xl p-3 pt-6 relative">
+      <div className="w-full h-64 sm:h-72 p-1 pt-4 relative">
         {!hasData ? (
           <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-center text-gray-500">
             <Sparkles className="w-6 h-6 text-gray-400" />

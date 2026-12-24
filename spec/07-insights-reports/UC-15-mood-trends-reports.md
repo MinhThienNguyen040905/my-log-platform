@@ -83,27 +83,61 @@ Xem bảng API ở [README](README.md#4-api-contract).
 
 ## 7. Giao diện web và mobile
 
-- **Web:**
-  - `app/(app)/dashboard`: dải phổ tâm trạng, thẻ check-in.
-  - `app/(app)/insight`: danh sách insight, linh vật, panel kiểu suy nghĩ.
-  - `app/(app)/reports`: danh sách và chi tiết báo cáo.
-- **Mobile:** hai tab riêng như nav web. Chỉ hiển thị dữ liệu backend đã có; không bịa số liệu khi thiếu dữ liệu.
-  - **Chuỗi lửa:** như huy hiệu "🔥 N ngày liên tục" trên thanh điều hướng web, mobile hiện huy hiệu lửa `currentJournalStreak` (từ `GET /dashboard`) dưới lời chào ở tab Nhật ký; chuỗi bằng 0 thì hiện lời mời viết hôm nay. Ô "ngày liên tục" ở Tổng quan giữ nguyên.
-  - Tab **Tổng quan** (`(app)/(tabs)/dashboard.tsx`, thành phần ở `src/features/overview`):
-    - Thẻ check-in hôm nay ([04-checkin](../04-checkin.md)), linh vật (như dashboard web, ẩn khi hồ sơ chọn `off`), chọn 7/30/90 ngày, ô số liệu (số trang, chuỗi hiện tại, chuỗi dài nhất).
-    - **Trung bình 30 ngày qua** (như `MetricCard` của web): tâm trạng, stress, năng lượng, giấc ngủ, mỗi ô so với 30 ngày trước đó từ `GET /dashboard?range=90d`; cần ít nhất 3 ngày có giá trị ở mỗi khoảng, chênh nhỏ hơn 0,3 điểm (15 phút ngủ) là "gần như"; mũi tên xanh khi thay đổi tốt (stress giảm là tốt).
-    - **Xu hướng** (như `MoodStressTrendChart` của web, vẽ bằng `react-native-svg`): chọn Tâm trạng/Stress/Cả hai; chấm mờ là điểm từng ngày, đường đậm là trung bình 7 ngày. Khác web: trục ngày đủ mọi ngày của khoảng đã chọn và trung bình 7 ngày tính theo ngày lịch (web dùng các điểm có dữ liệu).
-    - Biểu đồ cột số trang theo ngày; thanh tâm trạng bạn chọn (số bài); sắc thái trong lời viết theo **% bài đã phân tích** như web; chủ đề nổi bật kèm số bài.
-    - Ô "Cần sự trợ giúp khẩn cấp?" với nút "Mở hỗ trợ" mở màn hỗ trợ an toàn (như `SafetyModal` trên dashboard web; chỉ hiện nguồn hỗ trợ backend đã duyệt).
-  - Tab **Góc thấu hiểu** (`(app)/(tabs)/insights.tsx`, thành phần ở `src/features/insights/`), theo thứ tự như trang Insight của web:
-    - Linh vật.
-    - **Bản nhìn lại:** chọn Tuần/Tháng; mỗi kỳ chỉ hiện phiên bản mới nhất; bản mới nhất nổi bật, kèm "Các kỳ trước" (4 tuần hoặc 1 tháng). Như web, khi có ít nhất 3 ngày viết trong 90 ngày mà chưa có bản của kỳ vừa kết thúc thì tự `POST /reports` một lần mỗi lần mở tab; trong lúc `PENDING`/`PROCESSING` tab tự tải lại mỗi 4 giây.
-    - **Chi tiết** (`(app)/report/[id].tsx`): lời tóm tắt (ghi chú khi `AI_ASSISTED`), 4 chỉ số kèm mũi tên so với kỳ trước, số ngày viết và chuỗi dài nhất, ngày dễ chịu và nặng nề nhất (mở bài viết hôm đó), sắc thái và chủ đề so với kỳ trước, lời nhắc không chẩn đoán. Nút "Tạo lại với dữ liệu mới" theo `GET /reports/regeneration`: đã dùng lượt thì tắt nút và báo ngày mở lại; `409` báo "Tuần này bạn đã dùng lượt tạo lại."; thành công thì chuyển sang phiên bản mới, tự tải lại mỗi 5 giây tới khi sẵn sàng. "Tải CSV" (cùng cột với `downloadReportCsv` của web, có BOM và chặn công thức bảng tính) và "Lưu PDF" (bản in cùng nội dung màn chi tiết, tạo bằng `expo-print`) tạo tệp trong cache rồi mở bảng chia sẻ của hệ điều hành; tệp bị xóa sau khi chia sẻ.
-    - **Nhịp của bạn trong 30 ngày:** góc nhìn từ bộ phát hiện mẫu hình (lọc như web), nút "Làm mới" (`POST /insights:refresh`), nhãn "AI diễn đạt lại", "Xem căn cứ" (cột theo ngày vẽ bằng `react-native-svg`, hoặc câu tỉ lệ với chủ đề/sắc thái) và "Ẩn nhận định này".
-    - **Điều mình nhận ra:** kiểu suy nghĩ ([06-thinking-patterns](../06-thinking-patterns.md)).
-    - Thẻ theo dõi thói quen và mục tiêu tự chăm sóc ([UC-16](../09-selfcare/UC-16-goals-habits.md)); tải lại khi bắt đầu kế hoạch 3 tuần từ một kiểu suy nghĩ.
-  - **Lời nhắn của linh vật khác nhau theo tab:** Tổng quan nói về **số liệu của người dùng** (số bài và cảm xúc chọn nhiều nhất trong 7 ngày từ `/insights/mascot`, chuỗi ngày viết từ dashboard); Góc thấu hiểu nói về **điều AI nhận ra** (sắc thái nổi bật trong lời viết 30 ngày từ `topEmotions` của dashboard, chỉ từ bài đã phân tích). Chưa có bài được phân tích thì nói rõ là chưa có, không bịa. Tuần `calm`: Tổng quan dùng lời nhắn nhẹ nhàng (kèm lối vào trang viết); Góc thấu hiểu giữ câu trung tính về sắc thái (ghi rõ không phải chẩn đoán); cả hai không hiện mặt giận.
-  - **Linh vật:** dùng đúng SVG + CSS của component web (`features/insights/components/mascots`), sinh vào `src/features/mascot/generated.ts` bằng `scripts/generate-mascots.mjs` và hiển thị trong WebView (bản Expo web chèn thẳng markup); chạy lại script khi web đổi hình. Biểu cảm theo `GET /insights/mascot` với cùng quy tắc web: tâm trạng → biểu cảm (`very-bad` → `vsad`, không có tâm trạng → `normal`), tuần `calm` không hiện mặt giận và dùng lời nhắn nhẹ nhàng. Đổi biểu cảm bằng `data-mood` để CSS tự chuyển cảnh; tắt mọi chuyển động khi bật giảm chuyển động. Mobile không có hiệu ứng mắt nhìn theo con trỏ của web. Danh sách linh vật theo giá trị `mascot` mà backend chấp nhận ([UC-04](../02-profile-consent/UC-04-onboarding-profile.md)).
+### Quyết định gộp Tổng quan — 2026-12-16
+
+Người dùng đã đồng ý triển khai phương án trong phiên làm việc ngày 2026-12-16. Phần này thay thế các mô tả vị trí báo cáo cũ bên dưới; các quy tắc tính toán, consent và phiên bản giữ nguyên.
+
+- Tổng quan có ba góc nhìn: **Gần đây** (mặc định), **Nhìn lại tuần**, **Nhìn lại tháng**. Check-in hôm nay và linh vật nằm trước bộ chọn, không đổi theo kỳ báo cáo.
+- Gần đây chọn 7/30/90 ngày, ghi rõ khoảng ngày theo múi giờ hồ sơ. Bốn chỉ số theo khoảng đã chọn; chỉ so sánh khi có đủ dữ liệu cả hai khoảng. Với 90 ngày chưa có dữ liệu 90 ngày trước trong API nên không hiện so sánh.
+- So sánh dữ liệu gần đây cần ít nhất 3 ngày có giá trị cho từng chỉ số ở mỗi khoảng; chênh dưới 0,3 điểm hoặc 15 phút ngủ là gần như nhau. Stress giảm là chiều tốt. Biểu đồ vẫn cho chọn tâm trạng/stress/cả hai; đường trung bình 7 ngày giữ cách tính hiện có của từng client.
+- Góc nhìn tuần/tháng dùng snapshot báo cáo bất biến, không dùng dữ liệu dashboard hiện tại để tính lại. Hiện một báo cáo tại một thời điểm: bốn chỉ số, tóm tắt, so sánh kỳ trước, ngày nổi bật, sắc thái, chủ đề và biểu đồ. Người dùng chọn kỳ cũ; mỗi kỳ mặc định dùng phiên bản mới nhất.
+- Giữ tạo lại (quota cũ), CSV/PDF, đường dẫn chi tiết cũ. Quay lại Tổng quan giữ góc nhìn và id báo cáo đã chọn. Mở bài liên quan rồi quay lại cũng giữ kỳ qua trạng thái URL.
+- Góc thấu hiểu bỏ báo cáo tuần/tháng; giữ nhận định có căn cứ, kiểu suy nghĩ/hành trình và tự chăm sóc. Lối vào báo cáo chuyển về Tổng quan.
+- Web hiển thị báo cáo đầy đủ trong vùng nội dung chung; mobile hiển thị tóm tắt và nội dung báo cáo tại Tổng quan, thao tác tạo lại/chia sẻ ở màn chi tiết hiện có.
+- Tự yêu cầu kỳ vừa kết thúc khi có ít nhất 3 ngày viết trong 90 ngày và chưa có báo cáo của kỳ đó, chỉ khi chức năng tạo báo cáo khả dụng. Không tự thử lại liên tục khi yêu cầu thất bại.
+- `GET /reports/availability` trả `{enabled}` cho người đã đăng nhập: cho biết cấu hình xử lý báo cáo đã bật, không phải kiểm tra sức khỏe worker. Khi tắt, vẫn đọc báo cáo cũ, ngừng polling bản chờ và hiện thông báo tạm chưa thể tạo. Khi trạng thái khả dụng chưa tải được, không tự tạo/poll; có nút thử lại.
+- `POST /reports` và `POST /reports/{id}:regenerate` trả `503` với code `REPORTS_UNAVAILABLE` khi chức năng tắt, không enqueue hoặc tiêu thụ lượt tạo lại. Không tự bật worker trong thay đổi giao diện.
+- Polling chỉ khi báo cáo `PENDING`/`PROCESSING`, chức năng khả dụng và màn đang được xem; dừng khi terminal, rời màn hoặc sau 2 phút. Hết thời gian hiện lời nhắn chờ lâu và nút kiểm tra lại; không tự đổi snapshot hay tạo phiên bản mới.
+- Loading, thiếu dữ liệu, lỗi và trạng thái chờ của báo cáo độc lập với check-in và dữ liệu Tổng quan.
+
+**Trạng thái triển khai đợt gộp:** Backend / Web: **đã kiểm chứng** bằng kiểm thử synthetic; Mobile: **xong**, đã kiểm tra TypeScript, lint và xuất bundle Android, chưa kiểm chứng tương tác native/iOS. Xác nhận thiết kế trong phiên; trạng thái spec tổng thể vẫn theo quy trình merge của repository.
+
+- Web: `/dashboard` chứa dữ liệu gần đây và snapshot tuần/tháng; `/insight` chứa nhận định có căn cứ, kiểu suy nghĩ/hành trình, tự chăm sóc. `/reports/{id}/print` vẫn dùng cho chi tiết/in.
+- Mobile: `(app)/(tabs)/dashboard.tsx` ghép Tổng quan và báo cáo; `(app)/(tabs)/insights.tsx` giữ nhận định, kiểu suy nghĩ/hành trình, tự chăm sóc và linh vật riêng; `(app)/report/[id].tsx` giữ tạo lại và chia sẻ CSV/PDF.
+- Linh vật Tổng quan nói số liệu người dùng 7 ngày gần nhất, linh vật Góc thấu hiểu nói sắc thái bài đã phân tích 30 ngày; không bịa khi thiếu dữ liệu. Chọn `off` thì ẩn; tuần `calm` không hiện mặt giận. Mobile vẫn dùng SVG/CSS web sinh vào `generated.ts` qua `scripts/generate-mascots.mjs` và WebView; tôn trọng giảm chuyển động. Kỳ báo cáo không đổi check-in/linh vật hôm nay hay consent/safety.
+- Xuất báo cáo vẫn theo contract cũ: CSV có BOM/chặn công thức bảng tính; mobile tạo tệp trong cache, chia sẻ rồi dọn tệp. PDF phản ánh snapshot đang xem.
+
+### Thiết kế thử nghiệm Tổng quan web — 2026-12-19
+
+Người dùng yêu cầu triển khai riêng Tổng quan để xem và chốt hướng thiết kế. Phạm vi là web `/dashboard`; mobile và các trang khác chưa áp dụng. Đây là bản thử được phép triển khai trong phiên, chưa phải phê duyệt thiết kế cuối cùng hay xác nhận toàn bộ UC.
+
+- Điều chỉnh sau khi người dùng xem bản thử: bản mềm hóa đầu tiên làm mất phong cách cũ. Giữ nhận diện Neo-Brutalism/scrapbook: mực đen, điểm nhấn lime, nhãn có viền, bóng cứng và băng dính trang trí có chọn lọc. Không đổi sang bảng màu nâu hoặc nút dạng viên thuốc xuyên trang.
+- Khối chào giữ tờ giấy kem bo góc bất đối xứng theo mẫu, nét vẽ tay ở mép; khôi phục viền đen rõ, bóng cứng, băng dính và nhãn lime cho chữ nhấn. Không có dấu ngoặc kép, nền vải hoặc xoay nội dung chức năng.
+- Người dùng đã chốt hướng thiết kế sau điều chỉnh trong phiên; trạng thái xác nhận tổng thể của UC vẫn theo quy trình merge. Theo yêu cầu tiếp theo, linh vật Tổng quan web tăng từ 136 px lên khoảng 220–280 px tùy chiều rộng màn hình, tối đa bằng chiều rộng khả dụng. Desktop dành 5/12 cột cho linh vật, 7/12 cho lời chào; màn hẹp xếp dọc. Giữ nguyên biểu cảm, chuyển động, lựa chọn/off/calm và kích thước ở nơi khác.
+- Kiểm chứng tăng kích thước: TypeScript và ESLint đạt; kiểm tra trình duyệt với profile synthetic `sprout` đo được 280 px ở viewport 1280 px và 220 px ở viewport 390 px, cả hai không tràn ngang; đã xem ảnh desktop. Không tạo/chỉnh dữ liệu tài khoản thật để kiểm tra.
+- Bốn chỉ số dùng mảng màu không viền riêng (tâm trạng xanh, áp lực hồng đào, năng lượng vàng, giấc ngủ tím), đặt chung trong một mặt giấy trắng có viền/bóng cứng. Số liệu lớn, icon dạng nhãn vuông bo góc; màu nền không biểu thị đánh giá tốt/xấu. Cách gom này giữ phong cách cũ mà giảm số khung bao lặp lại.
+- Biểu đồ xu hướng giữ khung đen và bóng cứng ngoài, không có khung lồng bên trong. Các mục phụ dùng khoảng trắng, đường chia và nền nhẹ thay cho viền đen quanh mọi mục. Bộ chọn góc nhìn/khoảng ngày trở về dáng nút bo góc vừa, trạng thái chọn lime.
+- Bộ chọn góc nhìn và khoảng ngày giữ nhãn, trạng thái chọn rõ, có focus bàn phím và vùng bấm phù hợp. Bố cục 4 chỉ số trên desktop, 2 trên màn hẹp, 1 trên màn rất nhỏ; chữ dài không gây tràn ngang.
+- Chỉ đổi trình bày. Giữ nguyên dữ liệu, check-in, linh vật/off/calm, múi giờ, lựa chọn kỳ trong URL, availability, polling, xuất báo cáo và safety. Thiết kế không lan sang trang in PDF hoặc component dùng chung ở trang khác.
+- Nghiệm thu: xem desktop/màn hẹp bằng dữ liệu synthetic; kiểm tra không cắt chữ/khung, điều hướng góc nhìn/khoảng ngày và các kiểm thử Tổng quan hiện có. Tôn trọng giảm chuyển động; chỉ phần tử tương tác mới có phản hồi nhấn/hover.
+
+**Trạng thái triển khai bản thử:** Web đã chỉnh lại theo phản hồi giữ phong cách cũ; ESLint đạt, kiểm thử chuyển Gần đây/tuần/tháng và không tràn ngang đạt trên Chromium desktop/khổ điện thoại (2 test), đã xem ảnh desktop. Bản thử đầu đã qua TypeScript và đủ 20 kiểm thử Tổng quan; đợt điều chỉnh chỉ đổi CSS và thêm lại component băng dính có sẵn. Google Fonts không tải được trong môi trường kiểm tra nên ảnh dùng font dự phòng. Mobile chưa áp dụng. Chờ người dùng xem và chốt thiết kế.
+
+### Kệ sách tuần trên web — 2026-12-24
+
+Người dùng chọn thiết kế qua bản thử và yêu cầu áp dụng vào web. Phạm vi: góc nhìn **Nhìn lại tuần** của `/dashboard`. Góc nhìn tháng, trang in và mobile giữ nguyên. Phần này thay cho ô chọn kỳ và khung báo cáo nằm sẵn trong trang ở góc nhìn tuần.
+
+- **Kệ sách:** mỗi báo cáo tuần (phiên bản mới nhất) là một cuốn, mới nhất bên trái và màu lime. Mỗi kệ là một quý, có nhãn tháng; dưới 1024 px mỗi kệ là một tháng. Tuần thuộc quý/tháng của ngày thứ Hai. Chuyển kệ bằng nút trước/sau hoặc ô chọn kệ. Tuần không có báo cáo thì bỏ qua, không để chỗ trống hay lời nhắc.
+- Kệ cũ nhất đang hiện mà API còn trang thì web tự tải trang tiếp theo; ô chọn chỉ liệt kê các kệ đã tải. API không đổi.
+- **Mở sách:** bấm sách mở pop-up hai trang (một cột trên màn hẹp), id báo cáo nằm trên URL (`report=`). Đóng bằng nút, phím Esc hoặc bấm ra ngoài; kệ dừng ở kệ của tuần vừa xem. Có nút sang tuần trước/sau, kể cả qua kệ khác. Tạo lại, CSV, in/PDF nằm trong pop-up.
+- Sách mới tạo tự động **không** tự bật pop-up; sách đang xử lý có viền nét đứt và danh sách được kiểm tra lại tối đa 2 phút.
+- Nội dung sách lấy từ snapshot: tóm tắt, bốn chỉ số so tuần trước, biểu đồ tâm trạng/áp lực, sắc thái, chủ đề, ngày nổi bật. Riêng **thói quen trong tuần** đọc từ dữ liệu tự chăm sóc hiện tại (báo cáo không lưu thói quen) và chỉ hiện thói quen có ít nhất một ngày được đánh dấu trong tuần đó; trang in không có mục này.
+- **Note nhận định ("AI nhận định về bạn"):** phần riêng dưới kệ, là các thẻ "Điều mình nhận ra về bạn" ([06](../06-thinking-patterns.md), [15](../15-reflection-journey.md)) đang hiện (`GET /patterns?scope=journey`, tối đa 3 theo quy tắc backend), **không** phải nhận định thống kê 30 ngày; thống kê vẫn ở Góc thấu hiểu. Note góc vuông có tên, chủ đề, câu nhận xét, số bài; câu trích, phản hồi và kế hoạch xem ở Góc thấu hiểu. Bấm ghim là gỡ note, có "Hoàn tác" trong 6 giây rồi mới gọi `PATCH /patterns/{id} {status: HIDDEN}` (chưa có API khôi phục). Rời góc nhìn tuần thì lưu ngay. Chưa bật consent `THINKING_PATTERNS` thì hiện lời giải thích và liên kết tới Góc thấu hiểu; không bật consent tại đây.
+- **Thói quen tuần này:** thói quen `ACTIVE` của mục tiêu `ACTIVE`, đánh dấu các ngày đến lịch từ thứ Hai tới hôm nay theo múi giờ của thói quen, dùng API UC-16.
+- **Việc nhỏ hôm nay (task):** là mục tiêu UC-16 không có thói quen: mục tiêu `ACTIVE` đã tới ngày bắt đầu và mục tiêu hoàn thành trong hôm nay (theo `updatedAt`, múi giờ hồ sơ). Đánh dấu đổi `ACTIVE`/`COMPLETED`; thêm mới tạo mục tiêu nhóm `CUSTOM`. Việc chưa xong tiếp tục hiện ngày sau. Mục tiêu có thói quen không hiện ở đây vì hoàn thành nó sẽ khóa thói quen. Sửa/xóa ở Góc thấu hiểu.
+- **Màu:** bộ "Vườn rêu" trong [THEME_PALETTES.md](../../front-end/THEME_PALETTES.md); màu gáy và note chỉ để trang trí. Không dùng băng dính trong phần này. Mọi chuyển động tắt khi người dùng bật giảm chuyển động.
+
+**Trạng thái triển khai:** Web: **đã kiểm chứng** ngày 2026-12-24 bằng TypeScript, ESLint và Playwright với API giả lập trên Chromium desktop/khổ điện thoại (`weekly-bookshelf.spec.ts`, `overview-reports.spec.ts`): chuyển kệ quý/tháng, tải trang cũ, mở/đóng và lật tuần qua kệ khác, bàn phím và trả focus, gỡ note và hoàn tác, note khi chưa bật consent, đánh dấu thói quen, thêm và hoàn thành việc nhỏ. Chưa chạy với backend thật; `report-detail.spec.ts` đã cập nhật nhưng cần backend local. Backend: không đổi. Mobile: chưa làm.
 
 ## 8. Tiêu chí chấp nhận
 
@@ -113,6 +147,7 @@ Xem bảng API ở [README](README.md#4-api-contract).
 - [x] Template tiếng Việt, không có từ nguyên nhân/chẩn đoán; validator chặn số bịa, nguyên nhân, liên hệ (`InsightNarrativeTest`).
 - [x] Báo cáo theo yêu cầu có so sánh, điểm nổi bật, tiêu đề chỉ cho chủ sở hữu; làm mới insight theo lịch chạy một lần mỗi ngày địa phương và chỉ khi có dữ liệu mới (`ReportDetailIntegrationTest`); kỳ báo cáo đúng khi đổi giờ mùa hè, năm nhuận (`ReportPeriodTest`); giới hạn tạo lại (`ReportRegenerationLimitTest`); câu chữ báo cáo (`ReportNarrativesTest`).
 - [x] Web: `dashboard-spectrum.spec.ts`, `insight-mascot.spec.ts`, `pattern-insights.spec.ts`, `report-detail.spec.ts`.
+- [x] Đợt gộp 2026-12-16: `ReportAvailabilityTest`, `ReportAvailabilityHttpTest`, `ReportRegenerationLimitTest`, `ReportPeriodTest`, `ReportNarrativesTest` (9 test); `overview-reports.spec.ts` (20 test trên desktop/khổ điện thoại, mock API synthetic); web production build, TypeScript và lint các file đổi; mobile TypeScript/lint và xuất bundle Android. Chưa chạy lại integration PostgreSQL hay kiểm tra native/iOS cho bố cục mới.
 
 ## 9. Trạng thái triển khai
 

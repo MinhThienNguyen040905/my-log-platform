@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { DashboardView } from '@/features/dashboard';
 
 export const metadata = {
@@ -6,5 +7,5 @@ export const metadata = {
 };
 
 export default function DashboardPage() {
-  return <DashboardView />;
+  return <Suspense><DashboardView /></Suspense>;
 }

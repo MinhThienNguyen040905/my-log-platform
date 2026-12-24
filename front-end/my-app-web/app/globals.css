@@ -49,6 +49,7 @@
   --font-space: var(--font-space-grotesk), sans-serif;
   --font-sans: var(--font-plus-jakarta), sans-serif;
   --font-serif: var(--font-playfair), serif;
+  --font-hand: var(--font-patrick-hand), cursive;
 }
 
 @layer base {
@@ -70,6 +71,30 @@
     background-color: #B7FF32;
     color: #1C1B1B;
   }
+}
+
+/* "Vườn rêu" palette for the weekly reflection; source and roles: front-end/THEME_PALETTES.md */
+[data-palette='moss'] {
+  --theme-canvas: #F6F3EA;
+  --theme-shelf: #2F4F3A;
+  --theme-on-shelf: #FFFAF0;
+  --theme-shelf-board: #C9A876;
+  --theme-done: #A9CB8E;
+  --theme-task-surface: #F3EBDD;
+  --theme-table-head: #DCE8CF;
+  --theme-chart-mood: #3E6B35;
+  --theme-chart-stress: #B4532F;
+  --theme-note-1: #F6E3A1;
+  --theme-note-2: #F4CDBC;
+  --theme-note-3: #DCE8CF;
+  --theme-day-high: #DCE8CF;
+  --theme-day-low: #F4DCD0;
+  --theme-book-1: #F3EBDD; --theme-on-book-1: #111111;
+  --theme-book-2: #8FB08A; --theme-on-book-2: #111111;
+  --theme-book-3: #E9A98F; --theme-on-book-3: #111111;
+  --theme-book-4: #DCE8CF; --theme-on-book-4: #111111;
+  --theme-book-5: #F2D58A; --theme-on-book-5: #111111;
+  --theme-book-6: #527854; --theme-on-book-6: #FFFAF0;
 }
 
 /* Neo-Brutalist shadows & borders */
@@ -340,6 +365,10 @@
     max-width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
+  }
+
+  .print-container > header {
+    display: block !important;
   }
 
   .shadow-neo,
