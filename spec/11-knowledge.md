@@ -8,7 +8,7 @@ Biên tập, duyệt và phát hành nội dung hỗ trợ; truy xuất đoạn 
 
 - **Module backend:** `com.mylog.knowledge`
 - **API gốc:** `/api/v1/admin/knowledge-items`, `/api/v1/recommendations`
-- **Web:** [`features/knowledge`](../front-end/my-app-web/features/knowledge) (`AdminKnowledgePanel.tsx`), trang `/admin/knowledge`
+- **Web:** [`features/knowledge`](../front-end/my-app-web/features/knowledge) (`KnowledgeArticle`, `KnowledgeCreateForm`), `features/admin` (`AdminKnowledgeView`, `AdminKnowledgeList`), trang `/admin/knowledge`
 - **Mobile:** —
 - **Migration:** `V11`, `V13`, `V18` (trong [`db/migration`](../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** [`KNOWLEDGE_M6_API.md`](../backend/docs/KNOWLEDGE_M6_API.md), [`knowledge-content/README.md`](../knowledge-content/README.md)
@@ -43,7 +43,7 @@ Quản trị viên (vai trò `ADMIN`), giữ cả hai phần việc:
 1. Admin tạo mục mới: `slug`, `topicCode`, `locale`, nguồn (tên, URL), nhóm phụ trách, tiêu đề, nội dung, thời gian hiệu lực → phiên bản 1 ở `DRAFT`.
 2. Admin sửa nháp (`PATCH`), hoặc tạo phiên bản mới từ mục đã có (`POST .../versions`).
 3. Admin gửi duyệt (`:submit`) → `IN_REVIEW`.
-4. Admin đọc lại nội dung, kiểm tra nguồn rồi duyệt (`:approve` với `reviewConfirmed: true`) → `APPROVED`, hoặc từ chối kèm mã lý do (`:reject`) → `REJECTED`.
+4. Admin lọc danh sách theo "Chờ duyệt", mở bài, đọc lại nội dung, kiểm tra nguồn rồi duyệt (`:approve` với `reviewConfirmed: true`) → `APPROVED`, hoặc từ chối kèm mã lý do (`:reject`) → `REJECTED`.
 5. Phiên bản `APPROVED` được chia đoạn (chiến lược `paragraph-800-v1`); nếu bật embedding, worker tạo vector lưu vào pgvector.
 6. Khi cần gỡ, admin lưu trữ (`:archive`) kèm mã lý do → `ARCHIVED`.
 
@@ -53,6 +53,8 @@ Quản trị viên (vai trò `ADMIN`), giữ cả hai phần việc:
 - Duyệt hoặc từ chối phiên bản không ở `IN_REVIEW`: `409`.
 - Sửa hoặc gửi duyệt phiên bản không ở `DRAFT`: `409`.
 - Lưu trữ phiên bản chưa `APPROVED`, hoặc mã lý do sai (`[A-Z0-9_]{3,60}`): `400`.
+- Duyệt khi bài đã có một phiên bản `APPROVED` khác: `409`; phải lưu trữ phiên bản đang dùng trước.
+- Danh sách với `status`, `topicCode`, `cursor` hoặc `limit` sai: `400`.
 - Thiếu quyền: `403`.
 - Sửa nháp mà tiêu đề và nội dung không đổi: trả phiên bản cũ, không ghi gì.
 
@@ -60,6 +62,7 @@ Quản trị viên (vai trò `ADMIN`), giữ cả hai phần việc:
 
 - `slug`: `[a-z0-9]+(-[a-z0-9]+)*`, ≤ 160 ký tự. `topicCode`: `[A-Z0-9_]{1,48}`.
 - Người viết được tự duyệt bài của mình (quyết định 2026-12-24), nhưng phải xác nhận đã đọc lại và kiểm tra nguồn. Xác nhận được ghi vào audit `KNOWLEDGE_APPROVED` với `reason_code = REVIEW_CONFIRMED`; phiên bản lưu cả người tạo và người duyệt.
+- **Danh sách** có một dòng cho mỗi bài, bài tạo sau đứng trước, không trả nội dung bài. Không lọc: dòng hiện phiên bản mới nhất. Lọc `DRAFT`, `IN_REVIEW`, `APPROVED`: dòng hiện phiên bản mới nhất ở trạng thái đó, kể cả khi đã có phiên bản mới hơn. Lọc `REJECTED`, `ARCHIVED`: chỉ tính khi đó là phiên bản mới nhất của bài.
 - Nội dung có checksum SHA-256 để phát hiện thay đổi.
 - Bài kiến thức cho thẻ kiểu suy nghĩ dùng `topicCode` dạng `TP_<CODE>`, tiếng Việt ([06-thinking-patterns](06-thinking-patterns.md)).
 
@@ -69,13 +72,19 @@ Xem mục 4 bên dưới.
 
 #### 7. Giao diện web và mobile
 
-- **Web:** `AdminKnowledgePanel` ở `/admin/knowledge`. Nút phê duyệt chỉ bấm được sau khi đánh dấu "Tôi đã đọc lại nội dung và kiểm tra nguồn"; web gửi xác nhận này lên backend (`reviewConfirmed`). Form tạo mới chọn được các chủ đề chung, 19 chủ đề `TP_*` và 3 chủ đề `JR_*`; ngôn ngữ mặc định `vi` để khớp hồ sơ người dùng. Trạng thái hiện bằng tiếng Việt. Chưa có danh sách bài (cần API mới), nên vẫn mở bài bằng UUID.
+- **Web:** `/admin/knowledge`, ba màn có URL riêng:
+  - **Danh sách** (`AdminKnowledgeList`): lọc theo trạng thái và chủ đề ở backend, 20 dòng mỗi lần, nút "Tải thêm". Không còn mở bài bằng UUID.
+  - **Mở bài** (`?item=<itemId>&version=<n>`, `KnowledgeArticle`): nội dung, nguồn (tên và URL), các phiên bản kèm lý do từ chối/lưu trữ, và thao tác theo quyền. Khi có chữ chưa lưu thì khóa gửi duyệt, duyệt, từ chối và lưu trữ, vì các thao tác đó dùng bản đã lưu. Khi bài đã có phiên bản khác được duyệt thì khóa nút phê duyệt và nói phải lưu trữ phiên bản nào trước.
+  - **Soạn bài mới** (`?view=new`, `KnowledgeCreateForm`, cần `knowledge:write`): tạo xong thì mở bài vừa tạo.
+  - Nút phê duyệt chỉ bấm được sau khi đánh dấu "Tôi đã đọc lại nội dung và kiểm tra nguồn"; web gửi xác nhận này lên backend (`reviewConfirmed`). Form tạo mới chọn được các chủ đề chung, 19 chủ đề `TP_*` và 3 chủ đề `JR_*`; ngôn ngữ mặc định `vi` để khớp hồ sơ người dùng. Trạng thái hiện bằng tiếng Việt.
 - **Mobile:** không có (chỉ dành cho quản trị).
 
 #### 8. Tiêu chí chấp nhận
 
 - [x] Quy trình duyệt, truy xuất có trích nguồn, kiểm quyền quản trị (`M6IntegrationTest`).
 - [x] Admin tự duyệt được khi xác nhận; thiếu xác nhận trả `400`; audit ghi `REVIEW_CONFIRMED` (`M6IntegrationTest`).
+- [x] Danh sách: một dòng mỗi bài, lọc, phân trang, không trả nội dung, kiểm quyền (`M6IntegrationTest`).
+- [x] Web: lọc, tải thêm, mở bài, đổi phiên bản, tạo bài, khóa thao tác khi chưa lưu (Playwright `admin-console.spec.ts`, API mock).
 - [x] Cấu hình embedding đòi credentials, phê duyệt và số chiều hỗ trợ (`EmbeddingPropertiesTest`); provider Gemini chuẩn hóa vector, từ chối endpoint không TLS (`GeminiEmbeddingProviderTest`); vector hợp lệ (`JpaKnowledgeEmbeddingStoreTest`).
 - [ ] Eval truy xuất bằng bộ câu hỏi chọn sẵn.
 
@@ -100,6 +109,8 @@ Xem mục 4 bên dưới.
 | Method | Path | Quyền | Request | Response | Lỗi |
 |---|---|---|---|---|---|
 | POST | `/admin/knowledge-items` | `knowledge:write` | `slug`, `topicCode`, `locale`, `sourceName`, `sourceUrl?`, `ownerTeam`, `title`, `content`, `effectiveFrom?`, `effectiveTo?` | `201` Version | 400, 403 |
+| GET | `/admin/knowledge-items` | write hoặc review | `status?`, `topicCode?`, `cursor?`, `limit` 1–100 (mặc định 20) | `200 {items: ItemSummary[], nextCursor}` | 400, 403 |
+| GET | `/admin/knowledge-items/{itemId}/versions` | write hoặc review | — | `200 {items: [{version, title, status, reasonCode, updatedAt}]}`, mới nhất trước | 403, 404 |
 | GET | `/admin/knowledge-items/{itemId}/versions/{version}` | write hoặc review | — | `200` Version | 403, 404 |
 | POST | `/admin/knowledge-items/{itemId}/versions` | `knowledge:write` | `title`, `content`, `effectiveFrom?`, `effectiveTo?` | `200` Version mới | 400, 403 |
 | PATCH | `/admin/knowledge-items/{itemId}/versions/{version}` | `knowledge:write` | `title`, `content` | `200` | 403, 409 |
@@ -109,7 +120,9 @@ Xem mục 4 bên dưới.
 | POST | `.../versions/{version}:archive` | `knowledge:review` | `reasonCode` | `200` | 400, 403 |
 | GET | `/recommendations` | đăng nhập | `topicCode` | `200 {topicCode, excerpts: [{text, citation: {itemId, versionId, version, chunkId, sourceName, sourceUrl}}]}` | 400 |
 
-**Version:** `{itemId, versionId, version, slug, topicCode, locale, title, content, status, checksum, chunkStrategyVersion, effectiveFrom, effectiveTo}`. Đường dẫn tính từ `/api/v1`.
+**Version:** `{itemId, versionId, version, slug, topicCode, locale, title, content, status, checksum, chunkStrategyVersion, effectiveFrom, effectiveTo, sourceName, sourceUrl}`.
+
+**ItemSummary:** `{itemId, slug, topicCode, locale, title, version, status, latestVersion, approvedVersion, updatedAt}`; `title`, `version`, `status`, `updatedAt` là của phiên bản được hiện (mục 5 của UC-27), `approvedVersion` là `null` khi chưa có bản được duyệt. Đường dẫn tính từ `/api/v1`.
 
 ## 5. Dữ liệu
 
@@ -133,7 +146,7 @@ V13 cho phép xóa tác giả khỏi phiên bản khi tài khoản bị xóa (gi
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
 | Backend | đã kiểm chứng | `M6IntegrationTest` và các test embedding |
-| Web | đang làm | Có panel quản trị; `getRecommendations` có client nhưng chưa có màn hình người dùng |
+| Web | đang làm | Có danh sách, màn mở bài và soạn bài trong `/admin/knowledge` (đã kiểm chứng bằng Playwright, API mock); `getRecommendations` có client nhưng chưa có màn hình người dùng |
 | Mobile | chưa làm | |
 | Nội dung | chưa có | 19 bài nháp `tp-v1` trong `knowledge-content/` đang chờ duyệt. 42 card nghiên cứu cũ và 3 PDF của `recommend-model/` đã gỡ khỏi repo ngày 2026-12-10 (còn trong lịch sử git); danh sách nguồn giữ ở `knowledge-content/reference/legacy-source-registry.json` |
 

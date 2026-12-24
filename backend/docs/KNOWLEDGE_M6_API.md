@@ -28,6 +28,7 @@ Chỉ gán cho người quản trị duy nhất của hệ thống.
 
 ## Knowledge workflow
 
+- `GET /api/v1/admin/knowledge-items?status=&topicCode=&cursor=&limit=20`: danh sách bài, không có nội dung; `GET .../{itemId}/versions`: các version của một bài.
 - `POST /api/v1/admin/knowledge-items`: tạo item + version 1 `DRAFT`.
 - `GET /api/v1/admin/knowledge-items/{itemId}/versions/{version}`: đọc bản đầy đủ cho editor/reviewer.
 - `POST /api/v1/admin/knowledge-items/{itemId}/versions`: tạo draft version tiếp theo.

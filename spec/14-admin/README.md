@@ -149,6 +149,7 @@ Bản mẫu giao diện: [`artifacts/admin-mockup/index.html`](../../artifacts/a
 - Giai đoạn 2: **đã làm** ngày 2026-12-24. `/admin` tách thành trang tổng quan và bốn trang con (mục 3). Phần nào backend chưa có API thì chưa đưa lên giao diện.
 - Giai đoạn 3: **đã làm** ngày 2026-12-24, chi tiết ở UC-31. `V28` chưa áp dụng lên database đang cấu hình.
 - Giai đoạn 4: **đã làm** ngày 2026-12-24, chi tiết ở UC-24 và UC-25. `V29` chưa áp dụng lên database đang cấu hình.
+- Giai đoạn 5: **đã làm** ngày 2026-12-24, chi tiết ở UC-27 ([11-knowledge](../11-knowledge.md)). Không có migration mới.
 
 ## 8. Câu hỏi mở
 

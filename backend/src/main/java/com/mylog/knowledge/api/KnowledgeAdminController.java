@@ -1,7 +1,9 @@
 package com.mylog.knowledge.api;
 
 import com.mylog.knowledge.api.request.*;
+import com.mylog.knowledge.api.response.KnowledgeItemsResponse;
 import com.mylog.knowledge.api.response.KnowledgeVersionResponse;
+import com.mylog.knowledge.api.response.KnowledgeVersionsResponse;
 import com.mylog.knowledge.application.KnowledgeService;
 import com.mylog.platform.security.CurrentUserProvider;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -30,6 +32,19 @@ public class KnowledgeAdminController {
                 r.ownerTeam(),r.title(),r.content(),r.effectiveFrom(),r.effectiveTo());
         return ResponseEntity.created(URI.create("/api/v1/admin/knowledge-items/"+v.itemId()+"/versions/1"))
                 .body(KnowledgeVersionResponse.from(v));
+    }
+    @GetMapping
+    @PreAuthorize("hasAnyAuthority('knowledge:write','knowledge:review')")
+    public KnowledgeItemsResponse list(@RequestParam(required=false) String status,
+                                       @RequestParam(required=false) String topicCode,
+                                       @RequestParam(required=false) UUID cursor,
+                                       @RequestParam(defaultValue="20") int limit) {
+        return KnowledgeItemsResponse.from(service.list(status,topicCode,cursor,limit));
+    }
+    @GetMapping("/{itemId}/versions")
+    @PreAuthorize("hasAnyAuthority('knowledge:write','knowledge:review')")
+    public KnowledgeVersionsResponse versions(@PathVariable UUID itemId) {
+        return new KnowledgeVersionsResponse(service.versions(itemId));
     }
     @GetMapping("/{itemId}/versions/{version}")
     @PreAuthorize("hasAnyAuthority('knowledge:write','knowledge:review')")

@@ -1,5 +1,7 @@
 package com.mylog.knowledge.application;
 
+import com.mylog.knowledge.application.query.KnowledgeItemSummary;
+import com.mylog.knowledge.application.query.KnowledgeVersionSummary;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +18,10 @@ public interface KnowledgeStore {
     record Passage(UUID itemId, UUID versionId, int version, UUID chunkId, String text,
                    String sourceName, String sourceUrl) {}
 
+    /** Newest items first; a null filter is not applied. */
+    List<KnowledgeItemSummary> items(String status, String topicCode, UUID before, int limit);
+    /** Every version of one item, newest first. */
+    List<KnowledgeVersionSummary> versions(UUID itemId);
     void create(Item item, Version version);
     Optional<Item> item(UUID id);
     Optional<Version> version(UUID itemId, int number);
