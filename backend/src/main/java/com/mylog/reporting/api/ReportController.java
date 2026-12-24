@@ -4,6 +4,7 @@ import com.mylog.identity.application.IdentityService;
 import com.mylog.platform.security.CurrentUserProvider;
 import com.mylog.reporting.api.request.CreateReportRequest;
 import com.mylog.reporting.api.response.ReportPageResponse;
+import com.mylog.reporting.api.response.ReportAvailabilityResponse;
 import com.mylog.reporting.api.response.ReportResponse;
 import com.mylog.reporting.api.response.RegenerationAllowanceResponse;
 import com.mylog.reporting.application.ReportService;
@@ -48,6 +49,12 @@ class ReportController {
         return RegenerationAllowanceResponse.from(reports.regenerationAllowance(user()));
     }
 
+    @GetMapping("/availability")
+    ReportAvailabilityResponse availability() {
+        user();
+        return new ReportAvailabilityResponse(reports.generationEnabled());
+    }
+
     @GetMapping("/{reportId}")
     ReportResponse get(@PathVariable UUID reportId) {
         return ReportResponse.from(reports.get(user(), reportId));
@@ -56,8 +63,10 @@ class ReportController {
     /** Report for the most recent finished week/month; 202 while the worker builds it. */
     @PostMapping
     ResponseEntity<ReportResponse> create(@Valid @RequestBody CreateReportRequest request) {
-        identity.checkWriteQuota(user(), "report-create", 10, 3600);
-        var view = reports.requestLatest(user(), request.type());
+        UUID owner = user();
+        reports.requireGeneration();
+        identity.checkWriteQuota(owner, "report-create", 10, 3600);
+        var view = reports.requestLatest(owner, request.type());
         return ResponseEntity.status("READY".equals(view.status()) ? HttpStatus.OK : HttpStatus.ACCEPTED)
                 .body(ReportResponse.from(view));
     }
@@ -68,9 +77,11 @@ class ReportController {
      */
     @PostMapping("/{reportId}:regenerate")
     ResponseEntity<ReportResponse> regenerate(@PathVariable UUID reportId) {
-        identity.checkWriteQuota(user(), "report-create", 10, 3600);
-        UUID id = reports.regenerate(user(), reportId);
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(ReportResponse.from(reports.get(user(), id)));
+        UUID owner = user();
+        reports.requireGeneration();
+        identity.checkWriteQuota(owner, "report-create", 10, 3600);
+        UUID id = reports.regenerate(owner, reportId);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(ReportResponse.from(reports.get(owner, id)));
     }
 
     private UUID user() { return current.requireCurrent().userId(); }
