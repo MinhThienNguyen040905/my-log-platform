@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchAdminDashboard, fetchSystemJobsSummary, fetchSystemStatus } from '../api/admin-api';
 import { useAdminAccess } from '../hooks/useAdminAccess';
 import { useAdminJobs } from '../hooks/useAdminJobs';
+import { useSafetyResources } from '../hooks/useSafetyResources';
+import { needsRecheck } from '../utils/safety-resources';
 import { ADMIN_SECTIONS } from '../utils/sections';
 import styles from '../styles/admin.module.css';
 import { AdminDashboardMetrics } from './AdminDashboardMetrics';
@@ -19,6 +21,10 @@ export function AdminOverviewView() {
   const status = useQuery({ queryKey: ['admin', userId, 'system-status'], queryFn: fetchSystemStatus, enabled: canSeeMetrics });
   const jobsQuery = useAdminJobs(userId, canSeeJobs);
   const otherJobs = useQuery({ queryKey: ['admin', userId, 'system-jobs-summary'], queryFn: fetchSystemJobsSummary, enabled: canSeeJobs });
+  const canSeeSafety = has('safety:manage');
+  const resources = useSafetyResources(userId, canSeeSafety);
+  const noContact = resources.data !== undefined && !resources.data.some((item) => item.visible);
+  const recheck = resources.data?.filter(needsRecheck).length ?? 0;
   const attention = otherJobs.data?.attention ?? 0;
   const jobs = jobsQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const failed = jobs.filter((job) => job.status === 'DEAD').length;
@@ -26,31 +32,45 @@ export function AdminOverviewView() {
   const refresh = () => {
     if (canSeeMetrics) { void metrics.refetch(); void status.refetch(); }
     if (canSeeJobs) { void jobsQuery.refetch(); void otherJobs.refetch(); }
+    if (canSeeSafety) void resources.refetch();
   };
 
   return (
-    <AdminPage section="overview" onRefresh={refresh} refreshing={metrics.isFetching || status.isFetching || jobsQuery.isFetching || otherJobs.isFetching}>
-      {canSeeJobs && (jobsQuery.isLoadingError ? <AdminError error={jobsQuery.error} /> : (
+    <AdminPage section="overview" onRefresh={refresh} refreshing={metrics.isFetching || status.isFetching || jobsQuery.isFetching || otherJobs.isFetching || resources.isFetching}>
+      {canSeeJobs && jobsQuery.isLoadingError && <AdminError error={jobsQuery.error} />}
+      {(canSeeSafety || (canSeeJobs && !jobsQuery.isLoadingError)) && (
         <section className={styles.panel}>
           <div className={styles.panelHead}><h2>Việc cần xử lý</h2></div>
           <div className={styles.cards}>
-            <Link href="/admin/jobs?status=DEAD" className={`${styles.card} ${failed > 0 ? styles.alert : ''}`}>
-              <strong>{jobsQuery.isPending ? '…' : failed}</strong>
-              <b>Tác vụ AI thất bại</b>
-              <span className={styles.note}>
-                {jobsQuery.isPending ? 'Đang tải...' : `Trong ${jobs.length} tác vụ gần nhất`}
-              </span>
-            </Link>
-            <Link href="/admin/jobs?view=system&status=ATTENTION" className={`${styles.card} ${attention > 0 ? styles.alert : ''}`}>
-              <strong>{otherJobs.data ? attention : otherJobs.isError ? '?' : '…'}</strong>
-              <b>Tác vụ khác cần chú ý</b>
-              <span className={styles.note}>
-                {otherJobs.isError ? 'Không tải được số liệu' : 'Bị kẹt, hoặc thất bại trong 7 ngày qua'}
-              </span>
-            </Link>
+            {canSeeJobs && !jobsQuery.isLoadingError && <>
+              <Link href="/admin/jobs?status=DEAD" className={`${styles.card} ${failed > 0 ? styles.alert : ''}`}>
+                <strong>{jobsQuery.isPending ? '…' : failed}</strong>
+                <b>Tác vụ AI thất bại</b>
+                <span className={styles.note}>
+                  {jobsQuery.isPending ? 'Đang tải...' : `Trong ${jobs.length} tác vụ gần nhất`}
+                </span>
+              </Link>
+              <Link href="/admin/jobs?view=system&status=ATTENTION" className={`${styles.card} ${attention > 0 ? styles.alert : ''}`}>
+                <strong>{otherJobs.data ? attention : otherJobs.isError ? '?' : '…'}</strong>
+                <b>Tác vụ khác cần chú ý</b>
+                <span className={styles.note}>
+                  {otherJobs.isError ? 'Không tải được số liệu' : 'Bị kẹt, hoặc thất bại trong 7 ngày qua'}
+                </span>
+              </Link>
+            </>}
+            {canSeeSafety && (
+              <Link href="/admin/safety" className={`${styles.card} ${noContact || recheck > 0 ? styles.alert : ''}`}>
+                <strong>{resources.data ? (noContact ? 0 : recheck) : resources.isError ? '?' : '…'}</strong>
+                <b>{noContact ? 'Nguồn hỗ trợ đang hiện' : 'Nguồn hỗ trợ cần kiểm tra lại'}</b>
+                <span className={styles.note}>
+                  {resources.isError ? 'Không tải được số liệu'
+                    : noContact ? 'Người dùng chưa thấy liên hệ cụ thể nào' : 'Quá 180 ngày chưa đối chiếu với trang chính thức'}
+                </span>
+              </Link>
+            )}
           </div>
         </section>
-      ))}
+      )}
 
       {canSeeMetrics && (status.isError
         ? <AdminError error={status.error} />

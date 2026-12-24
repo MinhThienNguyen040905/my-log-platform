@@ -50,7 +50,7 @@ Người dùng (nguồn hỗ trợ: cả khách chưa đăng nhập; nội dung 
 
 ## 7. Giao diện web và mobile
 
-- **Web:** nguồn hỗ trợ trong `SafetyModal`. Client `features/knowledge/api/recommendations.ts` có sẵn nhưng **chưa có màn hình nào dùng**.
+- **Web:** nguồn hỗ trợ trong `SafetyModal`; liên hệ là một số điện thoại thì bấm gọi được, như mobile. Client `features/knowledge/api/recommendations.ts` có sẵn nhưng **chưa có màn hình nào dùng**.
 - **Mobile:** nguồn hỗ trợ trong `safety-support-modal.tsx`; chưa có màn hình kiến thức.
 
 ## 8. Tiêu chí chấp nhận

@@ -17,7 +17,7 @@ public final class AdminAccess {
     /** Permissions that open a section of {@code /admin}; the others only unlock actions inside one. */
     private static final Set<String> CONSOLE_PERMISSIONS = Set.of(
             "admin:dashboard", "users:read-metadata", "jobs:read", "feedback:read",
-            "knowledge:write", "knowledge:review", "usage:read");
+            "knowledge:write", "knowledge:review", "usage:read", "safety:manage");
 
     private AdminAccess() {}
 

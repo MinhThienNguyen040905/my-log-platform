@@ -22,6 +22,9 @@ public class SafetyResource {
     @Column(name = "verified_at") public Instant verifiedAt;
     @Column(name = "status", nullable = false) public String status;
     @Column(name = "version", nullable = false) public int version;
+    @Column(name = "replaces_id") public UUID replacesId;
+    @Column(name = "created_by") public UUID createdBy;
+    @Column(name = "approved_by") public UUID approvedBy;
     @Column(name = "created_at", nullable = false) public Instant createdAt;
     @Column(name = "updated_at", nullable = false) public Instant updatedAt;
 }

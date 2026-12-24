@@ -319,7 +319,7 @@ API nguồn hỗ trợ (`SafetyResourceService` / `JpaSafetyResourceCatalog`) ki
 |---|---|
 | `safety_events` | Mỗi lần sàng lọc bài: `user_id`, `subject_ref` (HMAC của user, dùng `lookupHash`), `journal_entry_id`, `risk_level`, `decision`, `rule_version`, `classifier`, `classifier_version`, `policy_version`, `confidence`, `resource_set_version`, `created_at`. **Không lưu văn bản.** |
 | `safety_policy_versions` | Policy được duyệt: `version`, `status` (`DRAFT`/`APPROVED`/`RETIRED`), `config` JSONB, `approved_by`, `approved_at`, `effective_from`, `effective_to`. |
-| `safety_resources` | Nguồn hỗ trợ theo `locale`/`country_code`: tên, loại, liên hệ, mô tả, `source_url`, `verified_at`, `status`, `version`. |
+| `safety_resources` | Nguồn hỗ trợ theo `locale`/`country_code`: tên, loại, liên hệ, mô tả, `source_url`, `verified_at`, `status`, `version`. Admin soạn và duyệt ở `/admin/safety` ([UC-28](../../spec/14-admin/UC-28-safety-resources-rules.md)). |
 
 Bảng `journal_entries` lưu thêm `risk_level` và `analysis_status` của bài. Nội dung bài được mã hóa ứng dụng (ADR-0002); sàng lọc đọc văn bản trong bộ nhớ lúc lưu, không ghi ra log.
 

@@ -5,6 +5,7 @@ import { HeartHandshake, ShieldAlert, X, Heart } from 'lucide-react';
 import { WashiTape } from '@/components/ui/ScrapbookDecorations';
 import { NeoButton } from '@/components/ui/NeoButton';
 import { ApprovedSafetyResource, loadApprovedSafetyResources } from '../api/safety-resources';
+import { SafetyResourceCard } from './SafetyResourceCard';
 
 export interface SafetyModalProps {
   isOpen: boolean;
@@ -98,13 +99,7 @@ export function SafetyModal({
               Nguồn hỗ trợ đã được xác minh
             </h3>
             {resources.map((resource) => (
-              <div key={resource.id} className="rounded-xl border-2 border-black bg-white p-3 text-xs">
-                <p className="font-space font-bold">{resource.name}</p>
-                {resource.description && <p className="mt-1">{resource.description}</p>}
-                {resource.contactValue && <p className="mt-1 font-semibold">{resource.contactValue}</p>}
-                <a href={resource.sourceUrl} target="_blank" rel="noopener noreferrer"
-                  className="mt-1 inline-block underline">Nguồn xác minh</a>
-              </div>
+              <SafetyResourceCard key={resource.id} resource={resource} />
             ))}
           </div>
         )}

@@ -2,86 +2,193 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 >
-> **Trạng thái spec:** điền từ code ngày 2026-12-02, **chờ xác nhận**. UC này **chưa có API hay giao diện** và nằm ngoài phạm vi hiện tại (quyết định 2026-12-02); mục 3 ghi cách làm hiện tại (thao tác DB) và mục 10 ghi những gì cần quyết định trước khi triển khai.
+> **Trạng thái spec:** đã xác nhận ngày 2026-12-24 (giai đoạn 6 của trang quản trị). Phần nguồn hỗ trợ (6a) đã có code; phần policy (6b) chưa, xem mục 9.
 
 - **Feature:** [Quản trị](README.md)
 - **Catalog:** UC-28 trong [`USE_CASE_CATALOG.md`](../../backend/docs/USE_CASE_CATALOG.md) (bổ trợ, spec này được ưu tiên)
 - **Liên quan:** [08-safety](../08-safety/README.md), [UC-14](../08-safety/UC-14-risk-guidance.md), [UC-17](../08-safety/UC-17-approved-resources.md)
 
+UC này quản lý hai thứ độc lập:
+
+| | Nguồn hỗ trợ | Policy safety |
+|---|---|---|
+| Là gì | Đường dây, tổ chức, trang web hiện trong màn hỗ trợ an toàn | Giấy phép cho hệ thống tin kết quả "rủi ro thấp" của classifier |
+| Khi duyệt | Mọi người dùng thấy ngay | Phân tích AI và companion bắt đầu chạy (mục 5.3) |
+| Khi chưa có | Màn hỗ trợ chỉ có lời nhắc chung | Mọi bài không khớp luật nguy cơ là `FAIL_SAFE`, AI không chạy |
+
 ## 1. Tác nhân
 
-Quản trị viên (vai trò `ADMIN`), quyền `safety:manage`, nhưng **chưa có API nào dùng quyền này**. Hiện thao tác do người vận hành có quyền ghi DB thực hiện.
+Quản trị viên (vai trò `ADMIN`), quyền `safety:manage`.
 
 ## 2. Tiền điều kiện và hậu điều kiện
 
 - **Tiền điều kiện:**
-  - Nguồn hỗ trợ: có bằng chứng kiểm chứng (nguồn chính thức, `https`).
-  - Policy: luật và classifier tương ứng đã được đánh giá ([`SAFETY_M2_EVALUATION.md`](../../backend/docs/SAFETY_M2_EVALUATION.md)); model có `manifest.json` với `approved: true`.
+  - Nguồn hỗ trợ: có trang chính thức (`https`) xác nhận thông tin liên hệ.
+  - Policy: classifier đã được đánh giá ([`SAFETY_CLASSIFIER_MODEL_PLAN.md`](../../backend/docs/SAFETY_CLASSIFIER_MODEL_PLAN.md) mục 5), `manifest.json` có `approved: true`, và dịch vụ classifier đang chạy, nối với backend.
 - **Hậu điều kiện:**
-  - Nguồn hỗ trợ `APPROVED` có `verified_at` xuất hiện trong `GET /safety/resources` (UC-17).
-  - Policy `APPROVED` đang hiệu lực cho phép kết quả classifier `NORMAL`/`LOW`/`MODERATE` được dùng (UC-14); bài nhật ký mới có thể được phân tích AI.
+  - Nguồn được duyệt xuất hiện trong `GET /safety/resources` (UC-17); nguồn bị rút biến mất ngay ở lần tải sau.
+  - Policy được duyệt cho phép dùng kết quả `NORMAL`/`LOW`/`MODERATE` (UC-14); policy bị rút chặn ngay các job AI chưa xong.
+  - Mỗi lần duyệt, xác nhận lại hoặc rút đều có audit.
 
-## 3. Luồng hiện tại (thao tác DB, chưa có công cụ)
+## 3. Luồng chính
 
-**Nguồn hỗ trợ** (bảng `safety_resources`)
+### 3.1 Nguồn hỗ trợ
 
-1. Thêm dòng với `locale`, `country_code`, `resource_type`, `name`, `contact_value`, `description`, `source_url`, `status = DRAFT`, `version`.
-2. Người duyệt kiểm thông tin liên hệ với nguồn chính thức, rồi đặt `status = APPROVED` và `verified_at`.
-3. Khi nguồn hết hiệu lực: đặt `status = RETIRED`. Đổi nội dung: thêm dòng mới với `version` mới, rút dòng cũ.
+1. Admin tạo nguồn: tên, loại, liên hệ, mô tả, trang xác minh → `DRAFT`.
+2. Admin mở trang xác minh, đối chiếu thông tin liên hệ, đánh dấu "Tôi đã đối chiếu thông tin liên hệ với trang chính thức" rồi duyệt → `APPROVED`, `verified_at` = lúc duyệt.
+3. **Sửa nguồn đang dùng:** tạo bản nháp thay thế (chép nội dung, `version` + 1). Duyệt bản thay thế thì bản cũ chuyển `RETIRED` trong cùng transaction, nên không có lúc nào người dùng bị mất nguồn này.
+4. **Xác nhận lại định kỳ:** sau 180 ngày kể từ `verified_at`, nguồn được đánh dấu "Cần kiểm tra lại". Thông tin còn đúng thì admin bấm "Vẫn đúng" → cập nhật `verified_at`.
+5. **Rút:** chọn lý do → `RETIRED`.
 
-**Policy safety** (bảng `safety_policy_versions`)
+### 3.2 Policy safety
 
-1. Thêm dòng `status = DRAFT`, `version` duy nhất, `config` JSON chứa phiên bản luật, provider/phiên bản classifier và `minConfidence`.
-2. Người duyệt đặt `status = APPROVED`, `approved_by`, `approved_at`, `effective_from` (và `effective_to` nếu có).
-3. Rút: đặt `status = RETIRED` hoặc `effective_to`. Cổng phân tích kiểm policy còn duyệt lúc xử lý, nên rút policy chặn ngay các job AI chưa chạy.
-
-Điều kiện chính xác để policy được dùng: xem [08-safety](../08-safety/README.md#3-business-rule-và-phân-quyền-chung) và [`SAFETY_SCREENING_FLOW.md`](../../backend/docs/SAFETY_SCREENING_FLOW.md) §13.
+1. Admin bấm "Kiểm tra classifier". Backend gửi một câu mẫu cố định tới classifier và hiện provider, phiên bản model đang chạy.
+2. Admin tạo nháp với ngưỡng tin cậy tối thiểu và đường dẫn tới báo cáo đánh giá. Backend tự điền phiên bản luật, provider và phiên bản classifier theo thứ đang chạy; admin không gõ tay các giá trị này.
+3. Admin bấm duyệt. Hộp xác nhận nêu rõ:
+   - phiên bản luật, phiên bản model, ngưỡng, báo cáo đánh giá;
+   - số bài đang chờ sẽ được sàng lọc lại (mục 5.3);
+   - policy đang dùng sẽ bị thay (nếu có);
+   - hạn mức token trong ngày có được cấu hình không (UC-31).
+4. Admin đánh dấu "Tôi đã đọc báo cáo đánh giá, gồm các ca nguy cơ cao bị bỏ sót" rồi duyệt → `APPROVED`, có hiệu lực ngay; policy cũ chuyển `RETIRED` trong cùng transaction.
+5. **Rút policy** là nút dừng khẩn cấp: chọn lý do và xác nhận một lần, không cần điều kiện nào khác.
 
 ## 4. Luồng phụ và ngoại lệ
 
-- Nguồn `APPROVED` nhưng thiếu `verified_at` hoặc `source_url` không bắt đầu bằng `https://`: không được trả cho người dùng.
-- Policy không khớp phiên bản luật/classifier đang chạy, chưa tới `effective_from`, đã qua `effective_to`, hoặc thiếu người duyệt: bị bỏ qua, kết quả classifier thành `FAIL_SAFE`.
-- Không có policy nào hợp lệ: mọi bài thành `FAIL_SAFE`, không bài nào được phân tích AI (trạng thái hiện nay).
+- Duyệt mà thiếu `reviewConfirmed: true`: `400`, trạng thái không đổi (như UC-27).
+- Sửa hoặc duyệt bản không ở `DRAFT`; rút bản đã `RETIRED`; tạo bản thay thế khi đã có bản nháp thay thế: `409`.
+- Tạo hoặc duyệt policy khi classifier chưa cấu hình, không phản hồi, hoặc không phải `MYLOG_INTERNAL` (ví dụ `dev-allow` ở máy local): `409`, nói rõ lý do.
+- Duyệt policy mà phiên bản luật hoặc classifier đang chạy đã khác với bản nháp: `409`; phải tạo nháp mới.
+- Duyệt policy khi chưa có nguồn hỗ trợ nào đang hiện cho `vi-VN`/`VN`: `409`.
+- Rút nguồn hỗ trợ cuối cùng khi policy đang hiệu lực: cho phép, vì số sai nguy hiểm hơn không có số; hộp xác nhận cảnh báo người dùng sẽ không thấy liên hệ cụ thể nào.
+- Đổi model hoặc luật sau khi duyệt: policy không còn khớp, bài mới thành `FAIL_SAFE`. Trang safety hiện "Policy không khớp bản đang chạy".
+- Xóa tài khoản admin đã duyệt: `approved_by` thành trống và policy hết hiệu lực (quy tắc hiện có của cổng policy). Trang safety nêu lý do này; cần duyệt lại một policy mới.
 
 ## 5. Business rule
 
-- AI không tạo, sửa hay đề xuất nguồn hỗ trợ; chỉ con người duyệt.
-- Chỉ dòng `APPROVED` mới có hiệu lực; `DRAFT` và `RETIRED` không bao giờ dùng được.
-- Luật từ khóa nằm trong code (`m2-curated-draft-v1`); đổi luật cần đổi code, đổi phiên bản luật và duyệt policy mới khớp phiên bản đó.
-- Lời nhắn hỗ trợ an toàn hiện viết cứng trong web/mobile, chưa phải nội dung được duyệt theo ngôn ngữ.
+### 5.1 Chung
+
+- AI không tạo, sửa hay đề xuất nguồn hỗ trợ hoặc policy; chỉ con người duyệt.
+- Người soạn được tự duyệt (quyết định 2026-12-24), kèm xác nhận bắt buộc và audit.
+- Trạng thái: `DRAFT` → `APPROVED` → `RETIRED`; bản nháp có thể hủy thẳng sang `RETIRED`. Bản đã duyệt không sửa được, không xóa dòng nào.
+- Audit ghi `SAFETY_RESOURCE_APPROVED`, `SAFETY_RESOURCE_VERIFIED`, `SAFETY_RESOURCE_RETIRED`, `SAFETY_POLICY_APPROVED`, `SAFETY_POLICY_RETIRED`. `reason_code` là `REVIEW_CONFIRMED` khi duyệt hoặc xác nhận lại, `SUPERSEDED` khi bị bản mới thay, hoặc lý do admin chọn. Không ghi nội dung.
+
+### 5.2 Nguồn hỗ trợ
+
+- `resourceType`: `EMERGENCY` (cấp cứu, khẩn cấp), `HOTLINE` (đường dây hỗ trợ), `ORGANIZATION` (cơ sở, tổ chức), `WEBSITE`.
+- `name` 1–200 ký tự; `description` ≤ 1.000; `sourceUrl` bắt buộc, `https://`, ≤ 2.000. `contactValue` ≤ 300, bắt buộc trừ loại `WEBSITE`; với `EMERGENCY` và `HOTLINE` phải là số điện thoại (3–15 chữ số, có thể có `+`, dấu cách, `.`, `-`, ngoặc).
+- Giai đoạn này chỉ quản lý `vi-VN`/`VN`, vì web và mobile chỉ hỏi cặp này.
+- Quá 180 ngày chưa kiểm tra lại: nguồn **vẫn hiện** với người dùng, chỉ nhắc admin. Tự ẩn có thể làm mất hết liên hệ đúng lúc người dùng cần.
+- Nguồn không được seed trong migration hay code. Tài liệu và test chỉ dùng dữ liệu giả.
+
+### 5.3 Policy
+
+- Tại một thời điểm chỉ có **một** policy `APPROVED`.
+- `minConfidence` lớn hơn 0 và không quá 1; admin phải nhập, form không điền sẵn hay gợi ý con số. Ngưỡng thấp hơn ngưỡng của dịch vụ classifier (`MYLOG_SAFETY_MODEL_MIN_CONFIDENCE`) không có thêm tác dụng.
+- Policy chỉ nới cho mức thấp. `HIGH`/`CRITICAL` từ luật hoặc classifier luôn vào `SAFETY_FLOW`, không policy nào tắt được.
+- **Duyệt policy mở nhiều tính năng cùng lúc:** phân tích nhật ký, companion, và lời văn AI cho insight. Mỗi tính năng vẫn cần cấu hình riêng và consent `AI_PROCESSING` như hiện nay.
+- **Bài tồn:** mọi bài từng bị `FAIL_SAFE` vẫn nằm trong hàng đợi sàng lọc lại, thử lại cách nhau tối đa khoảng 21 phút, không hết hạn. Sau khi duyệt policy, các bài này lần lượt được sàng lọc lại; bài đạt và chủ bài còn consent sẽ được phân tích, có tốn chi phí AI. Vì vậy phải hiện số bài chờ trước khi duyệt.
+- **Đổi policy không được làm kẹt bài.** Hiện nay, bài đã được cho phép theo policy cũ mà chưa phân tích xong sẽ chuyển `BLOCKED_BY_SAFETY` khi policy đổi, và không có gì sàng lọc lại nó. Cần sửa: khi job dừng vì `POLICY_BLOCKED`, đưa bài vào hàng đợi sàng lọc lại.
+- Luật từ khóa vẫn nằm trong code (`m2-curated-draft-v1`). Trang safety chỉ hiện phiên bản, không sửa được luật.
+
+### 5.4 Ngoài phạm vi giai đoạn này
+
+- Sửa lời nhắn trong màn hỗ trợ an toàn trên web và mobile (vẫn viết trong code, mỗi lần đổi đi qua PR và giữ web với mobile cùng nội dung).
+- Bắt buộc ghi nhận người có chuyên môn sức khỏe tinh thần đã xem. Phần mềm không ép, nhưng nên có trước khi dùng thật và ghi trong báo cáo mà `evaluationRef` trỏ tới.
+- Sửa luật từ khóa, train hoặc duyệt model từ trang quản trị.
+- Xem `safety_events`, mức rủi ro hay bài viết của bất kỳ người dùng nào.
+- Hẹn giờ hiệu lực policy; chạy song song hai policy; nguồn hỗ trợ cho quốc gia hoặc ngôn ngữ khác.
 
 ## 6. API liên quan
 
-Chưa có API quản trị. API đọc phía người dùng: `GET /api/v1/safety/resources` (xem [UC-17](../08-safety/UC-17-approved-resources.md)).
+Mọi endpoint dưới `/api/v1/admin/safety`, cần `safety:manage`; thiếu đăng nhập `401`, thiếu quyền `403`.
+
+| Method | Path | Request | Response | Lỗi |
+|---|---|---|---|---|
+| GET | `/status` (6b) | — | `Status` | |
+| POST | `/classifier:check` (6b) | — | `{state, provider, version}`; `state`: `READY`, `NOT_CONFIGURED`, `UNAVAILABLE`, `NOT_ALLOWED` | 429 |
+| GET | `/resources` | `status?` | `{items: Resource[]}`, mới sửa trước | 400 |
+| POST | `/resources` | `{resourceType, name, contactValue?, description?, sourceUrl, replacesId?}` | `201 Resource` | 400, 404, 409 |
+| PATCH | `/resources/{id}` | như trên, trừ `replacesId` | `Resource` | 400, 404, 409 |
+| POST | `/resources/{id}:approve` | `{reviewConfirmed: true}` | `Resource` | 400, 404, 409 |
+| POST | `/resources/{id}:verify` | `{reviewConfirmed: true}` | `Resource` | 400, 404, 409 |
+| POST | `/resources/{id}:retire` | `{reasonCode}` | `Resource` | 400, 404, 409 |
+| GET | `/policies` | — | `{items: Policy[]}`, mới nhất trước | |
+| POST | `/policies` | `{minConfidence, evaluationRef}` | `201 Policy` | 400, 409 |
+| POST | `/policies/{id}:approve` | `{reviewConfirmed: true}` | `Policy` | 400, 404, 409 |
+| POST | `/policies/{id}:retire` | `{reasonCode}` | `Policy` | 400, 404, 409 |
+
+- `Resource = {id, resourceType, name, contactValue, description, sourceUrl, locale, countryCode, status, version, replacesId, verifiedAt, verifyDueAt, visible, createdAt, updatedAt}`. `visible` là "người dùng đang thấy".
+- `Policy = {id, version, status, ruleVersion, classifierProvider, classifierVersion, minConfidence, evaluationRef, approvedAt, retiredAt, createdAt}`. Backend tự đặt `version`.
+- `Status = {ruleVersion, activePolicy, policyState, waitingEntries, visibleResources, dueResources}`. `policyState`: `NONE`, `ACTIVE`, `RULE_MISMATCH`, `APPROVER_MISSING`. `GET /status` chỉ đọc database, không gọi classifier.
+- `evaluationRef`: 1–500 ký tự, đường dẫn hoặc tên báo cáo; không dán nội dung đánh giá.
+- `reasonCode` khớp `[A-Z0-9_]{3,60}`. Nguồn: `INCORRECT_CONTACT`, `SERVICE_CLOSED`, `NO_LONGER_SUITABLE`, `DRAFT_CANCELLED`. Policy: `SAFETY_INCIDENT`, `MODEL_CHANGED`, `THRESHOLD_CHANGED`, `DRAFT_CANCELLED`.
+- `classifier:check` chỉ gửi câu mẫu cố định trong code, không nhận văn bản từ client. Giới hạn 10 lần mỗi giờ.
+- API đọc phía người dùng không đổi: `GET /api/v1/safety/resources` ([UC-17](../08-safety/UC-17-approved-resources.md)).
+
+**Dữ liệu**
+
+- `safety_resources` (`V31`): thêm `replaces_id`, `created_by`, `approved_by`; mỗi nguồn có tối đa một bản nháp thay thế.
+- `safety_policy_versions` (migration riêng khi làm 6b): thêm `created_by`, `evaluation_ref`, `retired_at`; ràng buộc tối đa một dòng `APPROVED`. Nếu database đã có hơn một policy `APPROVED`, migration dừng và báo lỗi, không tự chọn.
 
 ## 7. Giao diện web và mobile
 
-- **Web:** chưa có. `/admin` không có tab safety.
-- **Mobile:** không áp dụng (chỉ dành cho quản trị trên web).
+- **Web:** trang `/admin/safety`, tên menu "Nội dung an toàn", hiện khi có `safety:manage`. Từ lúc có trang này, `safety:manage` được tính vào `isAdmin`.
+  - **Đầu trang:** một câu nói rõ AI đang được phép chạy hay đang bị chặn và vì sao.
+  - **Nguồn hỗ trợ:** danh sách theo trạng thái, nhãn "Người dùng đang thấy" và "Cần kiểm tra lại"; form có ô xem trước đúng như người dùng thấy.
+  - **Policy:** policy đang dùng, nút kiểm tra classifier, nháp, lịch sử, nút rút.
+  - **Tổng quan `/admin`:** thêm việc cần làm khi chưa có policy hiệu lực, chưa có nguồn nào đang hiện, hoặc có nguồn cần kiểm tra lại.
+  - 6a chỉ có phần nguồn hỗ trợ và thẻ nguồn hỗ trợ ở Tổng quan; câu ở đầu trang, policy và thẻ policy thuộc 6b.
+- **Màn hỗ trợ an toàn trên web:** số điện thoại bấm gọi được, như mobile đã có.
+- **Mobile:** không đổi.
 
 ## 8. Tiêu chí chấp nhận
 
 - [x] Chỉ nguồn đã xác minh và policy đang được duyệt mới dùng được (`JournalCheckinIntegrationTest.onlyVerifiedResourcesAndActiveApprovedPoliciesAreUsable`).
+- [x] Nguồn: tạo, duyệt, thay thế, xác nhận lại, rút; người dùng chỉ thấy bản đang được duyệt; thay thế không có khoảng trống (`AdminSafetyResourceIntegrationTest`).
+- [x] Nguồn: duyệt thiếu xác nhận trả `400`; sai trạng thái trả `409`; thiếu quyền trả `403`; mỗi lần duyệt, xác nhận lại hoặc rút có đúng một audit cho mỗi bản bị đổi (`AdminSafetyResourceIntegrationTest`).
+- [ ] Policy: cùng các quy tắc xác nhận, trạng thái, quyền và audit như trên.
+- [ ] Policy: không tạo hoặc duyệt được khi classifier không sẵn sàng, là `dev-allow`, hoặc khác phiên bản với bản nháp.
+- [ ] Hai lần duyệt cùng lúc vẫn chỉ còn một policy `APPROVED`.
+- [ ] Rút policy chặn job AI đang chờ; duyệt policy mới thì các bài đó được sàng lọc lại, không kẹt.
+- [ ] Policy đang duyệt không làm thay đổi kết quả `HIGH`/`CRITICAL`.
+- [x] Web, nguồn hỗ trợ: các luồng trên bằng Playwright (`admin-console.spec.ts`, API mock); trang không cuộn ngang trên điện thoại.
+- [ ] Web, policy: như trên.
+
+**Điều kiện dùng ở môi trường thật** (ngoài phần code):
+
 - [ ] Có ít nhất một nguồn hỗ trợ thật đã xác minh cho `vi-VN`/`VN`.
-- [ ] Có một policy được duyệt cho luật và classifier đang chạy ở môi trường thật.
-- [ ] Có API và giao diện quản trị dùng `safety:manage`, ghi audit mỗi lần duyệt/rút.
+- [ ] Classifier đạt ngưỡng đánh giá đã chốt trước khi chấm.
+- [ ] Admin có MFA ([14-admin](README.md#8-câu-hỏi-mở)).
 
 ## 9. Trạng thái triển khai
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | chưa làm | Có bảng (`V7`), quyền `safety:manage` (`V12`) và cổng kiểm policy/nguồn; chưa có API quản trị |
-| Web | chưa làm | |
+| Backend, nguồn hỗ trợ | đã kiểm chứng | `AdminSafetyResourceController`, `V31` (chưa áp dụng lên database đang cấu hình) |
+| Web, nguồn hỗ trợ | đã kiểm chứng | Trang `/admin/safety`, API mock; chưa thử với backend thật |
+| Backend và web, policy | chưa làm | Có bảng (`V7`) và cổng kiểm policy; chưa có API quản trị |
 | Mobile | không áp dụng | Chỉ dành cho quản trị trên web |
 | Nội dung | chưa có | Chưa có nguồn hỗ trợ hay policy nào được duyệt |
 
+**Hiện trạng policy cho tới khi có 6b:** người vận hành ghi thẳng vào `safety_policy_versions`. Điều kiện để dòng có hiệu lực xem [08-safety](../08-safety/README.md#3-business-rule-và-phân-quyền-chung) và [`SAFETY_SCREENING_FLOW.md`](../../backend/docs/SAFETY_SCREENING_FLOW.md) mục 4.3.
+
+**Thứ tự làm**
+
+1. **6a, nguồn hỗ trợ:** đã làm ngày 2026-12-24. Có ích ngay, không phụ thuộc classifier.
+2. **6b, policy:** gồm sửa lỗi kẹt bài ở mục 5.3. Có code cũng chưa dùng được cho tới khi có classifier đạt đánh giá.
+
+Khi làm 6b phải sửa [`M8_RELEASE_RUNBOOK.md`](../../backend/docs/M8_RELEASE_RUNBOOK.md): runbook hiện yêu cầu duyệt policy **trước** khi nối classifier, còn luồng ở mục 3.2 cần classifier nối trước. Nối classifier khi chưa có policy không mở AI: mức thấp vẫn là `FAIL_SAFE`, còn mức cao được nhận ra sớm hơn.
+
 ## 10. Câu hỏi mở
 
-- Có làm API và giao diện quản trị không, hay giữ quy trình duyệt qua migration/SQL có review? Nếu làm API, cần quyết định:
-  - danh sách endpoint (tạo nháp, duyệt, rút cho cả nguồn và policy);
-  - ~~có bắt buộc hai người (người soạn khác người duyệt) không~~: không, admin được tự duyệt kèm xác nhận đã kiểm tra và audit như UC-27 (quyết định 2026-12-24);
-  - audit ghi những gì (bằng chứng kiểm chứng, người duyệt).
-- Ai có thẩm quyền duyệt policy và nguồn hỗ trợ ở môi trường thật?
-- Nguồn hỗ trợ có cần ngày hết hạn kiểm chứng (ví dụ kiểm lại mỗi 6 tháng) không? Bảng hiện không có cột này.
-- Lời nhắn trong `SafetyModal`/`safety-support-modal` có chuyển thành nội dung được duyệt theo ngôn ngữ ở UC này không?
-- Theo quyết định 2026-12-02, `safety:manage` không tính vào `isAdmin` cho tới khi UC này có giao diện ([14-admin](README.md#trang-admin-hiển-thị-theo-quyền)).
+Không còn câu hỏi mở.
+
+Đã trả lời:
+
+- ~~Làm API và giao diện, hay giữ SQL?~~ Làm API và giao diện (giai đoạn 6, 2026-12-24).
+- ~~Có bắt buộc đang có ít nhất một nguồn hỗ trợ thì mới duyệt được policy không?~~ Có (2026-12-24).
+- ~~Nguồn quá 180 ngày chưa kiểm tra lại: chỉ nhắc, hay tự ẩn?~~ Chỉ nhắc (2026-12-24).
+- ~~Lời nhắn trong màn hỗ trợ an toàn có đưa vào trang quản trị không?~~ Để sau, giữ trong code (2026-12-24).
+- ~~Có bắt buộc ghi nhận người có chuyên môn đã xem không?~~ Phần mềm không bắt buộc, nên có trước khi dùng thật (2026-12-24).
+- ~~Khi duyệt policy đầu tiên, có phân tích các bài tồn không?~~ Có, sau khi admin thấy số bài chờ và xác nhận (2026-12-24).
+- ~~Có bắt buộc hai người không?~~ Không, admin được tự duyệt kèm xác nhận và audit (2026-12-24).
