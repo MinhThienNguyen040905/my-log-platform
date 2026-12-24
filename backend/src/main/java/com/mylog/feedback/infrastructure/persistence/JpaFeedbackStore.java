@@ -64,7 +64,7 @@ class JpaFeedbackStore implements FeedbackStore {
                 JOIN users u ON u.id=ur.user_id
                 WHERE ur.user_id=:user AND u.status='ACTIVE'
                 AND (ur.expires_at IS NULL OR ur.expires_at>CURRENT_TIMESTAMP)
-                AND r.code IN ('SUPPORT_AGENT','SYSTEM_ADMIN')
+                AND r.code='ADMIN'
                 """).setParameter("user",userId).getSingleResult();
         return count.intValue()>0;
     }

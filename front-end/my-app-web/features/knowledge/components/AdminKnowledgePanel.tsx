@@ -487,7 +487,7 @@ export function AdminKnowledgePanel({ canWrite, canReview }: { canWrite: boolean
                         disabled={busy || !checked}
                         onClick={() =>
                           void runVersionAction(
-                            () => approveKnowledgeVersion(current.itemId, current.version),
+                            () => approveKnowledgeVersion(current.itemId, current.version, checked),
                             'Đã phê duyệt phiên bản.',
                           )
                         }

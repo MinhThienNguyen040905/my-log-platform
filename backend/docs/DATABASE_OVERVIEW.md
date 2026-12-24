@@ -4,7 +4,7 @@
 > PostgreSQL 17 + pgvector + Flyway  
 > Phạm vi: MVP và đường mở rộng đã xác định trong kiến trúc backend
 
-Tài liệu này mô tả thiết kế schema; Flyway migration là nguồn schema thực thi. Repository hiện có V1–V29, tạo 59 bảng nghiệp vụ (V25 hành trình "Điều mình nhận ra", xem spec 15; V28 mức sử dụng, xem spec 14 UC-31), không tính `flyway_schema_history`. Đọc [giải thích từng bảng Flyway](DATABASE_TABLES_EXPLAINED.md) để xem mục đích, khóa, dữ liệu và luồng sử dụng. Sơ đồ Mermaid bên dưới chỉ minh họa quan hệ chính; file `docs/database/mylog.dbml` được các tài liệu cũ nhắc tới hiện không có trong repository.
+Tài liệu này mô tả thiết kế schema; Flyway migration là nguồn schema thực thi. Repository hiện có V1–V30, tạo 59 bảng nghiệp vụ (V25 hành trình "Điều mình nhận ra", xem spec 15; V28 mức sử dụng, xem spec 14 UC-31), không tính `flyway_schema_history`. Đọc [giải thích từng bảng Flyway](DATABASE_TABLES_EXPLAINED.md) để xem mục đích, khóa, dữ liệu và luồng sử dụng. Sơ đồ Mermaid bên dưới chỉ minh họa quan hệ chính; file `docs/database/mylog.dbml` được các tài liệu cũ nhắc tới hiện không có trong repository.
 
 ## 1. Mục tiêu thiết kế
 
@@ -937,7 +937,7 @@ Quy tắc Flyway:
 
 - Migration đã merge/deploy không được sửa.
 - DDL mới có migration mới, kể cả sửa constraint/index.
-- V2 seed role `USER` tối thiểu để registration hoạt động; V12 bổ sung các admin role/permission. V13 cho phép null attribution FK khi xóa user; V14 thêm export/deletion/feedback; V15 khóa truy cập Data API trực tiếp.
+- V2 seed role `USER` tối thiểu để registration hoạt động; V12 bổ sung các admin role/permission, V30 gộp còn một role `ADMIN`. V13 cho phép null attribution FK khi xóa user; V14 thêm export/deletion/feedback; V15 khóa truy cập Data API trực tiếp.
 - V16 thêm mã xác minh; V17 tách đăng ký tạm; V18 thêm index embedding; V19 thêm Google OAuth; V20 mở rộng ảnh nháp; V21 nối công cụ với thói quen; V22 thêm bốn bảng nhận diện kiểu suy nghĩ và consent riêng.
 - Với cây migration hiện tại, thay đổi tiếp theo dùng V25 trở lên; kiểm tra lịch sử Flyway của đúng môi trường trước khi triển khai.
 - Seed chỉ dành cho stable system codes/roles, không seed journal/user thật.

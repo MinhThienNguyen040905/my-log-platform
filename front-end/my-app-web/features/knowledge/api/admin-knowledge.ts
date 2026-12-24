@@ -33,8 +33,9 @@ export function updateKnowledgeDraft(itemId: string, version: number, input: Wri
 export function submitKnowledgeVersion(itemId: string, version: number): Promise<KnowledgeVersion> {
   return apiJson(`${versionPath(itemId, version)}:submit`, { method: 'POST' });
 }
-export function approveKnowledgeVersion(itemId: string, version: number): Promise<KnowledgeVersion> {
-  return apiJson(`${versionPath(itemId, version)}:approve`, { method: 'POST' });
+/** The backend refuses an approval without the admin's confirmation of the check (UC-27). */
+export function approveKnowledgeVersion(itemId: string, version: number, reviewConfirmed: boolean): Promise<KnowledgeVersion> {
+  return apiJson(`${versionPath(itemId, version)}:approve`, { method: 'POST', ...apiJsonBody({ reviewConfirmed }) });
 }
 export function rejectKnowledgeVersion(itemId: string, version: number, reasonCode: string): Promise<KnowledgeVersion> {
   return apiJson(`${versionPath(itemId, version)}:reject`, { method: 'POST', ...apiJsonBody({ reasonCode }) });

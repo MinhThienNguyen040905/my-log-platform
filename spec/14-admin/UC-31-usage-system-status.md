@@ -9,7 +9,7 @@
 
 ## 1. Tác nhân
 
-- Mức sử dụng: người có quyền `usage:read` (seed `V28`: `SYSTEM_ADMIN`).
+- Mức sử dụng: người có quyền `usage:read` (vai trò `ADMIN`).
 - Tình trạng hệ thống: người có quyền `admin:dashboard`.
 
 ## 2. Phạm vi

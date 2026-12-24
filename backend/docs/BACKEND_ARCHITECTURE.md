@@ -622,8 +622,8 @@ Không trả stack trace, SQL, provider response hay journal content. Request t�
 - Refresh token lưu hash, gắn session/device và revoke được.
 - Password dùng Argon2id hoặc BCrypt với cost đã benchmark.
 - RBAC cho quyền hệ thống; ownership check cho mọi resource cá nhân.
-- Role gợi ý: `USER`, `ADMIN_SUPPORT`, `ADMIN_CONTENT`, `ADMIN_SAFETY`, `ADMIN_SYSTEM`, `AUDITOR`.
-- Tránh một role `ADMIN` toàn quyền; admin nhạy cảm cần MFA ở production.
+- Role: `USER` và một role quản trị `ADMIN` giữ mọi quyền quản trị (quyết định 2026-12-24, chỉ có một admin); endpoint vẫn kiểm từng permission.
+- `ADMIN` toàn quyền nên cần MFA ở production.
 
 ### 10.2 Bảo vệ nội dung
 

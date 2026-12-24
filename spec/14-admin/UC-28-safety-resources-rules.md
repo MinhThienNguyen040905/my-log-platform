@@ -10,7 +10,7 @@
 
 ## 1. Tác nhân
 
-Người chịu trách nhiệm safety. Seed `V12` có vai trò `SAFETY_ADMIN` với quyền `safety:manage`, nhưng **chưa có API nào dùng quyền này**. Hiện thao tác do người vận hành có quyền ghi DB thực hiện.
+Quản trị viên (vai trò `ADMIN`), quyền `safety:manage`, nhưng **chưa có API nào dùng quyền này**. Hiện thao tác do người vận hành có quyền ghi DB thực hiện.
 
 ## 2. Tiền điều kiện và hậu điều kiện
 
@@ -79,9 +79,9 @@ Chưa có API quản trị. API đọc phía người dùng: `GET /api/v1/safety
 
 - Có làm API và giao diện quản trị không, hay giữ quy trình duyệt qua migration/SQL có review? Nếu làm API, cần quyết định:
   - danh sách endpoint (tạo nháp, duyệt, rút cho cả nguồn và policy);
-  - có bắt buộc hai người (người soạn khác người duyệt) như kho kiến thức (UC-27) không;
+  - ~~có bắt buộc hai người (người soạn khác người duyệt) không~~: không, admin được tự duyệt kèm xác nhận đã kiểm tra và audit như UC-27 (quyết định 2026-12-24);
   - audit ghi những gì (bằng chứng kiểm chứng, người duyệt).
 - Ai có thẩm quyền duyệt policy và nguồn hỗ trợ ở môi trường thật?
 - Nguồn hỗ trợ có cần ngày hết hạn kiểm chứng (ví dụ kiểm lại mỗi 6 tháng) không? Bảng hiện không có cột này.
 - Lời nhắn trong `SafetyModal`/`safety-support-modal` có chuyển thành nội dung được duyệt theo ngôn ngữ ở UC này không?
-- Hiện hồ sơ trả `isAdmin = true` cho `SAFETY_ADMIN`, nên vai trò này thấy liên kết `/admin` mà không dùng được gì. Theo quyết định 2026-12-02, `safety:manage` không tính vào `isAdmin` cho tới khi UC này có giao diện ([14-admin](README.md#trang-admin-hiển-thị-theo-quyền)).
+- Theo quyết định 2026-12-02, `safety:manage` không tính vào `isAdmin` cho tới khi UC này có giao diện ([14-admin](README.md#trang-admin-hiển-thị-theo-quyền)).

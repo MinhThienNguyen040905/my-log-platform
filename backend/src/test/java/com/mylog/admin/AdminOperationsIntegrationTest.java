@@ -128,7 +128,7 @@ class AdminOperationsIntegrationTest {
         mvc.perform(get(url + "?limit=1&cursor=" + newest).with(as(admin, "audit:read")))
                 .andExpect(jsonPath("$.items[*].action", contains("USER_SUSPENDED")));
         assertEquals(1, count("role_permissions rp join roles r on r.id=rp.role_id join permissions p on p.id=rp.permission_id"
-                + " where r.code='SYSTEM_ADMIN' and p.code='audit:read'"));
+                + " where r.code='ADMIN' and p.code='audit:read'"));
     }
 
     @Test void systemJobsMapEveryTableToOneSetOfStates() throws Exception {

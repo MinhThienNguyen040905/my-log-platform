@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AdminAccessTest {
     @Test void keepsOnlyAdminPermissionsSorted() {
         assertEquals(List.of("feedback:manage", "feedback:read", "users:read-metadata"),
-                AdminAccess.adminPermissions(Set.of("ROLE_SUPPORT_AGENT", "users:read-metadata",
+                AdminAccess.adminPermissions(Set.of("ROLE_ADMIN", "users:read-metadata",
                         "feedback:read", "feedback:manage", "something:else")));
         assertEquals(List.of(), AdminAccess.adminPermissions(Set.of("ROLE_USER")));
     }

@@ -9,10 +9,10 @@
 
 ## 1. Tác nhân
 
-- Xem metadata: người có quyền `users:read-metadata` (seed `V12`: `SYSTEM_ADMIN`, `SUPPORT_AGENT`).
+- Xem metadata: người có quyền `users:read-metadata` (vai trò `ADMIN`, như mọi quyền dưới đây).
 - Tìm bằng email: người có quyền `users:read-metadata`.
-- Đình chỉ và khôi phục: người có quyền `users:suspend` (seed `V12`: chỉ `SYSTEM_ADMIN`).
-- Xem lịch sử thao tác: người có quyền `audit:read` (seed `V12`: `AUDITOR`; `V29`: thêm `SYSTEM_ADMIN`).
+- Đình chỉ và khôi phục: người có quyền `users:suspend`.
+- Xem lịch sử thao tác: người có quyền `audit:read`.
 
 ## 2. Tiền điều kiện và hậu điều kiện
 
@@ -94,7 +94,7 @@
   - Mỗi lần tải 20 tài khoản; nút "Tải thêm" dùng `nextCursor`. Ô "Tìm trong danh sách đã tải" chỉ lọc phần đã tải (theo id, trạng thái, gói), không gọi backend, và giao diện ghi rõ điều này.
   - Lịch sử thao tác chỉ hiện và chỉ gọi API khi có `audit:read`. Mã thao tác và lý do hiện bằng tiếng Việt; mã lạ hiện nguyên mã.
   - Thao tác lỗi hiện lý do backend trả về (ví dụ không thể tự đình chỉ); gặp `409` thì tải lại danh sách.
-  - Trang người dùng hiện khi có `users:read-metadata`; nút đình chỉ/khôi phục chỉ hiện khi có `users:suspend` (xem [README](README.md#trang-admin-hiển-thị-theo-quyền)). Như vậy `SUPPORT_AGENT` xem được danh sách và metadata nhưng không thấy nút đình chỉ.
+  - Trang người dùng hiện khi có `users:read-metadata`; nút đình chỉ/khôi phục chỉ hiện khi có `users:suspend` (xem [README](README.md#trang-admin-hiển-thị-theo-quyền)).
 - **Mobile:** không áp dụng (chỉ dành cho quản trị trên web).
 
 ## 8. Tiêu chí chấp nhận

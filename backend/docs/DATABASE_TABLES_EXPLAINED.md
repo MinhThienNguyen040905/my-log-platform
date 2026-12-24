@@ -38,7 +38,7 @@ Nguồn schema: [V2](../src/main/resources/db/migration/V2__identity_and_rbac.sq
 ### 2.2 `roles` — vai trò
 
 - **Khóa/quan hệ:** PK `id`, `code` unique; nối tới user bằng `user_roles` và permission bằng `role_permissions`.
-- **Cột quan trọng:** `code`, `name`, `description`, `system_role`. V2 seed `USER`; V12 seed các role nội dung, safety, system, support và auditor.
+- **Cột quan trọng:** `code`, `name`, `description`, `system_role`. V2 seed `USER`; V12 seed sáu role quản trị; V30 gộp còn một role `ADMIN`.
 - **Cách dùng:** nhóm quyền để cấp cho tài khoản; role không tự chứng minh người gọi sở hữu tài nguyên cá nhân.
 
 ### 2.3 `permissions` — quyền thao tác cụ thể
@@ -403,3 +403,5 @@ V28 thêm 1 bảng, thành 59 bảng; hành vi ở [spec 14 UC-31](../../spec/14
 - Cả hai cascade theo user và bị xóa sau 90 ngày. RLS và grant theo ADR-0008.
 
 V29 không thêm bảng: chỉ cấp quyền `audit:read` cho `SYSTEM_ADMIN` để xem lịch sử thao tác trên một tài khoản ([UC-24](../../spec/14-admin/UC-24-user-account-status.md)).
+
+V30 không thêm bảng: đổi `SYSTEM_ADMIN` thành `ADMIN` với mọi quyền quản trị, xóa năm role quản trị còn lại và các phân công của chúng ([spec 14 §3](../../spec/14-admin/README.md#3-business-rule-và-phân-quyền)). Chưa áp dụng lên database đang cấu hình; mới kiểm chứng bằng Testcontainers (`SingleAdminRoleMigrationTest`).

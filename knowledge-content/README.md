@@ -47,20 +47,15 @@ Khi nhập, **mỗi mục (trừ Nguồn) thành đúng một đoạn**, tức m
 
 Chạy từ thư mục gốc repository.
 
-### 1. Chuẩn bị hai tài khoản
+### 1. Chuẩn bị tài khoản admin
 
-Backend yêu cầu **người tạo và người duyệt là hai tài khoản khác nhau** ([KNOWLEDGE_M6_API.md](../backend/docs/KNOWLEDGE_M6_API.md)):
-
-- Tài khoản biên tập có role `CONTENT_EDITOR` (quyền `knowledge:write`).
-- Tài khoản duyệt có role `CONTENT_APPROVER` (quyền `knowledge:review`), lý tưởng là người có chuyên môn tâm lý.
+Dùng tài khoản có role `ADMIN` cho cả nhập và duyệt; admin được tự duyệt bài mình nhập sau khi xác nhận đã kiểm tra ([spec 11](../spec/11-knowledge.md)). Nên nhờ người có chuyên môn tâm lý đọc bài trước khi duyệt.
 
 Gán role bằng câu SQL bootstrap trong KNOWLEDGE_M6_API.md. Thêm thông tin đăng nhập vào `backend/.env` (đã gitignore), không commit:
 
 ```properties
-MYLOG_KNOWLEDGE_EDITOR_EMAIL=
-MYLOG_KNOWLEDGE_EDITOR_PASSWORD=
-MYLOG_KNOWLEDGE_APPROVER_EMAIL=
-MYLOG_KNOWLEDGE_APPROVER_PASSWORD=
+MYLOG_KNOWLEDGE_ADMIN_EMAIL=
+MYLOG_KNOWLEDGE_ADMIN_PASSWORD=
 ```
 
 ### 2. Kiểm tra (không gọi API)
@@ -86,7 +81,7 @@ Mỗi bài được tạo ở trạng thái `DRAFT` rồi submit sang `IN_REVIEW
 
 ### 4. Duyệt
 
-Màn admin tìm bài theo Item ID; script đã ghi danh sách slug/tiêu đề/Item ID/version ở `scratch/knowledge-import/review-list.md`. Người duyệt đăng nhập màn admin (Quản trị → Kiến thức), dán từng Item ID, đọc bài, **xác minh mục Nguồn**, rồi approve hoặc reject. Quy ước nguồn (chốt 2026-12-14): bài tổng hợp từ sách và bài báo khoa học chỉ cần trích dẫn đầy đủ (tác giả, năm, tên, nhà xuất bản/tạp chí) trong mục Nguồn; `sourceUrl` để trống là hợp lệ. Nếu bài ghi dòng "Cần người duyệt xác minh nguồn…", người duyệt không approve khi chưa xử lý dòng đó.
+Màn admin tìm bài theo Item ID; script đã ghi danh sách slug/tiêu đề/Item ID/version ở `scratch/knowledge-import/review-list.md`. Người duyệt đăng nhập màn admin (Quản trị → Kiến thức), dán từng Item ID, đọc bài, **xác minh mục Nguồn**, đánh dấu xác nhận đã kiểm tra rồi approve, hoặc reject. Quy ước nguồn (chốt 2026-12-14): bài tổng hợp từ sách và bài báo khoa học chỉ cần trích dẫn đầy đủ (tác giả, năm, tên, nhà xuất bản/tạp chí) trong mục Nguồn; `sourceUrl` để trống là hợp lệ. Nếu bài ghi dòng "Cần người duyệt xác minh nguồn…", người duyệt không approve khi chưa xử lý dòng đó.
 
 Sau khi approve, `KnowledgeEmbeddingWorker` của backend tự embed các đoạn còn thiếu vector (cần `MYLOG_RAG_EMBEDDING_ENABLED=true`, cờ duyệt provider và chạy ở profile không phải `api`).
 
@@ -109,4 +104,4 @@ node knowledge-content/tools/import-knowledge.mjs --archive-legacy scratch/legac
 node knowledge-content/tools/import-knowledge.mjs --archive-legacy scratch/legacy-knowledge.csv --apply  # archive
 ```
 
-Archive dùng tài khoản duyệt, `reasonCode = RETIRED`, có ghi audit. Nội dung và chunk cũ vẫn nằm trong database để giữ lịch sử trích dẫn nhưng không còn được truy xuất. Nên archive **sau khi** các bài mới đã được duyệt, để kho không bị trống giữa chừng.
+Archive dùng cùng tài khoản admin, `reasonCode = RETIRED`, có ghi audit. Nội dung và chunk cũ vẫn nằm trong database để giữ lịch sử trích dẫn nhưng không còn được truy xuất. Nên archive **sau khi** các bài mới đã được duyệt, để kho không bị trống giữa chừng.

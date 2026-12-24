@@ -10,7 +10,7 @@ Quản lý tài khoản, vận hành, tác vụ lỗi, nguồn hỗ trợ và qu
 - **API gốc:** `/api/v1/admin`
 - **Web:** [`features/admin`](../../front-end/my-app-web/features/admin) (trang `/admin` và các trang con, khung chung `AdminShell`)
 - **Mobile:** —
-- **Migration:** `V2` (`audit_logs`, vai trò/quyền), `V6`, `V12` (seed vai trò và quyền quản trị) (trong [`db/migration`](../../backend/src/main/resources/db/migration))
+- **Migration:** `V2` (`audit_logs`, vai trò/quyền), `V6`, `V12` (seed quyền quản trị), `V30` (một vai trò `ADMIN`) (trong [`db/migration`](../../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** [`M8_RELEASE_RUNBOOK.md`](../../backend/docs/M8_RELEASE_RUNBOOK.md), [`M8_THREAT_MODEL.md`](../../backend/docs/M8_THREAT_MODEL.md)
 
 ## 1. Mục tiêu và phạm vi
@@ -41,14 +41,19 @@ Quản lý tài khoản, vận hành, tác vụ lỗi, nguồn hỗ trợ và qu
 
 Mỗi endpoint quản trị kiểm **quyền** cụ thể (`@PreAuthorize("hasAuthority(...)")`), không kiểm vai trò. Quyền lấy từ `user_roles` → `role_permissions` mỗi lần xác thực.
 
-| Vai trò (`V12`, `V14`, `V27`, `V28`, `V29`) | Quyền |
+Chỉ có **một vai trò quản trị: `ADMIN`** (`V30`), giữ mọi quyền quản trị:
+
+| Nhóm | Quyền |
 |---|---|
-| `SYSTEM_ADMIN` | `users:read-metadata`, `users:suspend`, `users:manage-plan`, `jobs:read`, `jobs:retry`, `admin:dashboard`, `usage:read`, `audit:read`, `feedback:read`, `feedback:manage` |
-| `SUPPORT_AGENT` | `users:read-metadata`, `feedback:read`, `feedback:manage` |
-| `SAFETY_ADMIN` | `safety:manage` (chưa có API dùng) |
-| `CONTENT_EDITOR` | `knowledge:write` |
-| `CONTENT_APPROVER` | `knowledge:review` |
-| `AUDITOR` | `audit:read` (chưa có API dùng) |
+| Vận hành | `admin:dashboard`, `jobs:read`, `jobs:retry`, `usage:read`, `audit:read` |
+| Tài khoản | `users:read-metadata`, `users:suspend`, `users:manage-plan` |
+| Góp ý | `feedback:read`, `feedback:manage` |
+| Nội dung | `knowledge:write`, `knowledge:review` |
+| Safety | `safety:manage` (chưa có API dùng) |
+
+- Quyền quản trị mới phải được cấp cho `ADMIN` ngay trong migration tạo ra nó.
+- `V30` đổi tên `SYSTEM_ADMIN` thành `ADMIN`, nên người đang giữ `SYSTEM_ADMIN` thành `ADMIN` và giữ nguyên thời hạn. Năm vai trò `SUPPORT_AGENT`, `SAFETY_ADMIN`, `CONTENT_EDITOR`, `CONTENT_APPROVER`, `AUDITOR` bị xóa cùng các phân công; người chỉ giữ các vai trò đó **mất** quyền quản trị, không được tự nâng lên `ADMIN`.
+- Admin được tự duyệt nội dung mình soạn, kèm xác nhận đã kiểm tra và có audit (UC-27).
 
 - Quản trị chỉ thấy metadata đã làm sạch. Không quyền nào cho phép giải mã nhật ký. Ngoại lệ có chủ đích: nội dung góp ý (người dùng tự gửi cho đội hỗ trợ, xem UC-26).
 - Mọi thao tác ghi (và việc đọc góp ý) đều ghi `audit_logs`; audit không chứa nội dung.
@@ -97,7 +102,7 @@ Trang `/admin` không phải "có hoặc không": mỗi phần chỉ hiện khi 
 
 ## 5. Dữ liệu
 
-- `roles`, `permissions`, `role_permissions`, `user_roles` (`V2`; seed quản trị ở `V12`, quyền góp ý ở `V14`). `user_roles.expires_at` cho phép vai trò có thời hạn.
+- `roles`, `permissions`, `role_permissions`, `user_roles` (`V2`; seed quyền quản trị ở `V12`, `V14`, `V27`–`V29`; gộp thành vai trò `ADMIN` ở `V30`). `user_roles.expires_at` cho phép vai trò có thời hạn.
 - `audit_logs` (`V2`): `actor_user_id` (`ON DELETE SET NULL`), `actor_type`, `action`, `target_type`, `target_id`, `reason_code`, `safe_metadata`, `trace_id`, `occurred_at`. Index theo người thực hiện và theo đối tượng.
 - `api_usage_daily` và `ai_usage_records.user_id` (`V28`): mức sử dụng theo người dùng, giữ 90 ngày (UC-31).
 - `users.plan_tier`, `users.plan_expires_at` (`V27`): gói tài khoản (UC-30).
@@ -134,8 +139,8 @@ Trang `/admin` không phải "có hoặc không": mỗi phần chỉ hiện khi 
 
 Bản mẫu giao diện: [`artifacts/admin-mockup/index.html`](../../artifacts/admin-mockup/index.html) (dữ liệu giả, chỉ để tham khảo bố cục).
 
-- **Một admin, một vai trò.** Chỉ có một người quản trị với một vai trò `ADMIN` có mọi quyền ở mục 3; bỏ các vai trò quản trị khác. Endpoint vẫn kiểm từng quyền như hiện nay. **Chưa làm:** backend và database vẫn theo bảng vai trò ở mục 3 cho tới khi có migration mới.
-- **Admin được tự duyệt** nội dung do mình soạn (UC-27, UC-28), kèm bước xác nhận đã kiểm tra và ghi audit. **Chưa làm:** backend vẫn trả `409` khi tự duyệt.
+- **Một admin, một vai trò.** Chỉ có một người quản trị với một vai trò `ADMIN` có mọi quyền ở mục 3; bỏ các vai trò quản trị khác. Endpoint vẫn kiểm từng quyền như trước. **Đã làm** (`V30`, chưa áp dụng lên database đang cấu hình).
+- **Admin được tự duyệt** nội dung do mình soạn (UC-27, UC-28), kèm bước xác nhận đã kiểm tra và ghi audit. **Đã làm** cho UC-27; UC-28 chưa có API.
 - **Tìm tài khoản bằng email chính xác**, chỉ trả về tài khoản khớp, không trả email, có ghi audit. **Đã làm** (UC-24).
 - **Đo mức sử dụng API** theo từng người dùng (request, lượt AI, token, chi phí ước tính), hiển thị theo UUID, lưu 90 ngày, xóa khi xóa tài khoản hoặc "Bắt đầu lại"; không lưu nội dung, IP hay đường dẫn chi tiết. Admin mở số liệu của một người thì ghi audit. **Đã làm** (UC-31).
 - **Khối "Tình trạng hệ thống"** ở trang tổng quan: dịch vụ AI, hàng đợi, hạn mức AI trong ngày, lỗi API. **Đã làm** (UC-31). Không làm trang theo dõi hạ tầng riêng.

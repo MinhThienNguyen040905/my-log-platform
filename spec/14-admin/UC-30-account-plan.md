@@ -9,7 +9,7 @@
 
 ## 1. Tác nhân
 
-- Đổi gói: người có quyền `users:manage-plan` (seed `V27`: chỉ `SYSTEM_ADMIN`).
+- Đổi gói: người có quyền `users:manage-plan` (vai trò `ADMIN`).
 - Xem gói của mọi tài khoản: người có quyền `users:read-metadata` (gói nằm trong `AdminUser`).
 - Xem gói của chính mình: mọi người dùng đã đăng nhập.
 
@@ -64,7 +64,7 @@
 
 ## 8. Dữ liệu
 
-- `V27`: thêm `users.plan_tier VARCHAR(16) NOT NULL DEFAULT 'FREE'` và `users.plan_expires_at TIMESTAMPTZ`, kèm CHECK; seed quyền `users:manage-plan` cho `SYSTEM_ADMIN`. Bảng `users` đã bật RLS và thu hồi grant từ V15, không cần lặp lại.
+- `V27`: thêm `users.plan_tier VARCHAR(16) NOT NULL DEFAULT 'FREE'` và `users.plan_expires_at TIMESTAMPTZ`, kèm CHECK; seed quyền `users:manage-plan` (nay thuộc vai trò `ADMIN`). Bảng `users` đã bật RLS và thu hồi grant từ V15, không cần lặp lại.
 
 ## 9. Giao diện web và mobile
 

@@ -9,7 +9,7 @@ import java.util.Set;
  * Display only: every admin endpoint still checks its own permission.
  */
 public final class AdminAccess {
-    /** Every admin permission seeded by V12/V14/V27/V28. */
+    /** Every admin permission; the ADMIN role holds them all (V30). */
     private static final Set<String> ADMIN_PERMISSIONS = Set.of(
             "admin:dashboard", "users:read-metadata", "users:suspend", "users:manage-plan", "jobs:read", "jobs:retry",
             "feedback:read", "feedback:manage", "knowledge:write", "knowledge:review",
