@@ -1,6 +1,6 @@
 # mylog backend
 
-Backend modular monolith của **mylog**, được khởi tạo bằng Java 21 và Spring Boot 4.1.1.
+Backend modular monolith của **mylog**, được khởi tạo bằng Java 21 và Spring Boot 4.1.4.
 
 Tài liệu thiết kế:
 
