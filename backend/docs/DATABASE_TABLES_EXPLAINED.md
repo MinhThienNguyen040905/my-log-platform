@@ -401,3 +401,5 @@ V28 thêm 1 bảng, thành 59 bảng; hành vi ở [spec 14 UC-31](../../spec/14
 - `api_usage_daily`: số request, lỗi 5xx và lần 429 của mỗi người mỗi ngày UTC, khóa `(user_id, usage_date)`. Không có đường dẫn, IP hay giờ.
 - `ai_usage_records.user_id`: người dùng của lượt gọi AI, điền lại từ job hoặc phân tích; bản ghi cũ không suy ra được giữ `NULL`.
 - Cả hai cascade theo user và bị xóa sau 90 ngày. RLS và grant theo ADR-0008.
+
+V29 không thêm bảng: chỉ cấp quyền `audit:read` cho `SYSTEM_ADMIN` để xem lịch sử thao tác trên một tài khoản ([UC-24](../../spec/14-admin/UC-24-user-account-status.md)).

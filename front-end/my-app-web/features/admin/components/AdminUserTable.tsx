@@ -23,11 +23,13 @@ interface AdminUserTableProps {
   canManagePlan: boolean;
   /** Holds `usage:read`; offers the usage of one person in the detail drawer. */
   canReadUsage: boolean;
+  /** Holds `audit:read`; shows the admin history in the detail drawer. */
+  canReadActions: boolean;
   /** Paging controls, inside the table card. */
   footer?: React.ReactNode;
 }
 
-export function AdminUserTable({ users, loading, onRefresh, canSuspend, canManagePlan, canReadUsage, footer }: AdminUserTableProps) {
+export function AdminUserTable({ users, loading, onRefresh, canSuspend, canManagePlan, canReadUsage, canReadActions, footer }: AdminUserTableProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedUser, setSelectedUser] = useState<AdminUserItem | null>(null);
   const [action, setAction] = useState<{ type: AdminUserAction; userId: string } | null>(null);
@@ -127,7 +129,7 @@ export function AdminUserTable({ users, loading, onRefresh, canSuspend, canManag
       {footer}
 
       {selectedUser && (
-        <AdminUserMetadataDrawer user={selectedUser} canManagePlan={canManagePlan} canReadUsage={canReadUsage} onPlanChanged={onRefresh} onClose={() => setSelectedUser(null)} />
+        <AdminUserMetadataDrawer user={selectedUser} canManagePlan={canManagePlan} canReadUsage={canReadUsage} canReadActions={canReadActions} onPlanChanged={onRefresh} onClose={() => setSelectedUser(null)} />
       )}
       {action && (
         <AdminUserActionModal actionType={action.type} userId={action.userId} onClose={() => setAction(null)} onConfirm={confirmAction} />

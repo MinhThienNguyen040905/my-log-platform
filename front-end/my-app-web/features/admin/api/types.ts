@@ -43,6 +43,39 @@ export interface AdminJobsResponse {
   nextCursor: string | null;
 }
 
+/** One admin action on an account (UC-24): codes only. */
+export interface AdminActionItem {
+  id: string;
+  actorUserId: string | null;
+  action: string;
+  reasonCode: string | null;
+  occurredAt: string;
+}
+
+export interface AdminActionsResponse {
+  items: AdminActionItem[];
+  nextCursor: string | null;
+}
+
+/** Background work other than AI jobs (UC-25). */
+export interface SystemJobItem {
+  id: string;
+  /** EXPORT, REPORT, DELETION or OUTBOX. */
+  type: string;
+  userId: string | null;
+  /** SCHEDULED, WAITING, RUNNING, RETRYING, STUCK, FAILED, DONE or CANCELLED. */
+  state: string;
+  attempt: number;
+  errorCode: string | null;
+  createdAt: string;
+  nextRunAt: string | null;
+}
+
+export interface SystemJobsResponse {
+  items: SystemJobItem[];
+  nextCursor: string | null;
+}
+
 export interface AdminActionPayload {
   reasonCode: string;
 }

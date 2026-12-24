@@ -18,7 +18,7 @@ export const ADMIN_SECTIONS = {
   usage: { href: '/admin/usage', label: 'Mức sử dụng', icon: BarChart3, anyOf: ['usage:read'],
     description: 'Số request, token và chi phí AI theo tài khoản.' },
   jobs: { href: '/admin/jobs', label: 'Tác vụ nền', icon: Cpu, anyOf: ['jobs:read'],
-    description: 'Những việc AI tự làm phía sau. Bạn chỉ cần để ý mục thất bại.' },
+    description: 'Những việc hệ thống tự làm phía sau. Bạn chỉ cần để ý mục thất bại hoặc bị kẹt.' },
   feedback: { href: '/admin/feedback', label: 'Góp ý', icon: MessageSquare, anyOf: ['feedback:read'],
     description: 'Nội dung chỉ hiện khi bạn mở từng góp ý.' },
   knowledge: { href: '/admin/knowledge', label: 'Kho kiến thức', icon: BookOpen, anyOf: ['knowledge:write', 'knowledge:review'],

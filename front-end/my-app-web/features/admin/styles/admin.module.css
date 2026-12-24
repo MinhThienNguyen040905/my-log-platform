@@ -74,8 +74,8 @@
 .field :is(input, select) { width: 100%; min-height: 44px; padding: 8px 14px; border: 1px solid var(--admin-edge); border-radius: 14px; background: #fff; font-size: 16px; font-weight: 400; }
 .fields { display: flex; flex-wrap: wrap; gap: 12px; }
 .segments { display: flex; padding: 3px; border-radius: 99px; background: #fff; }
-.segments button { flex: 1; min-height: 38px; padding: 0 14px; white-space: nowrap; border-radius: 99px; font: 600 14px var(--font-space-grotesk), sans-serif; cursor: pointer; }
-.segments button[aria-pressed='true'] { background: var(--color-primary-container); }
+.segments :is(button, a) { display: grid; place-items: center; flex: 1; min-height: 38px; padding: 0 14px; white-space: nowrap; border-radius: 99px; font: 600 14px var(--font-space-grotesk), sans-serif; cursor: pointer; }
+.segments :is(button[aria-pressed='true'], a[aria-current]) { background: var(--color-primary-container); }
 
 .onPaper { background: var(--color-paper-warm); }
 .compact { display: grid; gap: 8px; }
@@ -111,6 +111,9 @@
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 9px 18px; }
 .facts dt { color: var(--admin-mute); }
 .facts dd { text-align: end; font-weight: 600; }
+
+.log { display: grid; gap: 10px; }
+.log li { display: grid; gap: 1px; padding-left: 14px; border-left: 3px solid var(--admin-edge); }
 
 .shell :is(a, button, input, select, textarea):focus-visible { outline: 3px solid #8433c4; outline-offset: 2px; }
 

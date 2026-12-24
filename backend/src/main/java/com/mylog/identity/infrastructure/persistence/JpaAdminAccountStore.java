@@ -30,6 +30,16 @@ class JpaAdminAccountStore implements AdminAccountStore {
         User user=em.find(User.class,id);
         return user==null || user.deletedAt!=null ? Optional.empty() : Optional.of(metadata(user));
     }
+    public Optional<Metadata> findByEmailHash(byte[] emailHash) {
+        return em.createQuery("select u from User u where u.emailLookupHash=:hash and u.deletedAt is null", User.class)
+                .setParameter("hash",emailHash).getResultStream().findFirst().map(this::metadata);
+    }
+    public List<Action> history(UUID target, UUID beforeId, int limit) {
+        return em.createQuery("select a from AuditLog a where a.targetType='USER' and a.targetId=:target "
+                        + "and a.actorType='ADMIN' and (:before is null or a.id<:before) order by a.id desc", AuditLog.class)
+                .setParameter("target",target).setParameter("before",beforeId).setMaxResults(limit).getResultList().stream()
+                .map(a -> new Action(a.id,a.actorUserId,a.action,a.reasonCode,a.occurredAt)).toList();
+    }
     public boolean changeStatus(UUID id, String expected, String next, Instant now) {
         int count=em.createQuery("update User u set u.status=:next,u.updatedAt=:now,u.rowVersion=u.rowVersion+1 "
                         + "where u.id=:id and u.status=:expected and u.deletedAt is null")
