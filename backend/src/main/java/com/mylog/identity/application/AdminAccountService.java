@@ -1,5 +1,6 @@
 package com.mylog.identity.application;
 
+import com.mylog.platform.crypto.SensitiveDataCipher;
 import com.mylog.platform.web.ConflictException;
 import com.mylog.platform.web.InvalidRequestException;
 import com.mylog.platform.web.ResourceNotFoundException;
@@ -9,14 +10,18 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
 @ConditionalOnProperty(prefix = "mylog.identity", name = "enabled", havingValue = "true")
 public class AdminAccountService {
     private final AdminAccountStore store;
+    private final SensitiveDataCipher cipher;
     private final Clock clock;
-    public AdminAccountService(AdminAccountStore store, Clock clock) { this.store=store; this.clock=clock; }
+    public AdminAccountService(AdminAccountStore store, SensitiveDataCipher cipher, Clock clock) {
+        this.store=store; this.cipher=cipher; this.clock=clock;
+    }
     /** The plan in effect now for an account listed by this service. */
     public String effectivePlan(AdminAccountStore.Metadata metadata) {
         return metadata.plan().effectiveTier(clock.instant());
@@ -29,6 +34,22 @@ public class AdminAccountService {
     @Transactional(readOnly = true)
     public AdminAccountStore.Metadata get(UUID id) {
         return store.get(id).orElseThrow(() -> new ResourceNotFoundException("User không tồn tại."));
+    }
+    /**
+     * The account with exactly this address (UC-24). Every lookup is audited, also one that finds nothing, but never
+     * with the address. Empty instead of an exception, so the audit row is kept.
+     */
+    @Transactional
+    public Optional<AdminAccountStore.Metadata> lookup(UUID actor, String email) {
+        var found=store.findByEmailHash(cipher.lookupHash(IdentityService.normalizeEmail(email)));
+        store.audit(actor,"USER_LOOKED_UP",found.map(AdminAccountStore.Metadata::id).orElse(null),null,clock.instant());
+        return found;
+    }
+    @Transactional(readOnly = true)
+    public List<AdminAccountStore.Action> history(UUID target, UUID before, int limit) {
+        if (limit<1 || limit>100) throw new InvalidRequestException();
+        get(target);
+        return store.history(target,before,limit);
     }
     @Transactional
     public AdminAccountStore.Metadata suspend(UUID actor, UUID target, String reasonCode) {

@@ -8,6 +8,7 @@ import styles from '../styles/admin.module.css';
 import { AdminDialog } from './AdminDialog';
 import { AdminError } from './AdminPage';
 import { AdminPlanBadge } from './AdminPlanBadge';
+import { AdminUserActions } from './AdminUserActions';
 import { AdminUserPlanForm } from './AdminUserPlanForm';
 import { AdminUserStatusBadge } from './AdminUserStatusBadge';
 import { AdminUserUsage } from './AdminUserUsage';
@@ -20,13 +21,15 @@ interface AdminUserMetadataDrawerProps {
   canManagePlan: boolean;
   /** Holds `usage:read`. */
   canReadUsage: boolean;
+  /** Holds `audit:read`. */
+  canReadActions: boolean;
   /** Called after the plan changed, so the list can refresh. */
   onPlanChanged: () => void;
 }
 
 const dateTime = (value: string) => new Date(value).toLocaleString('vi-VN');
 
-export function AdminUserMetadataDrawer({ user, onClose, canManagePlan, canReadUsage, onPlanChanged }: AdminUserMetadataDrawerProps) {
+export function AdminUserMetadataDrawer({ user, onClose, canManagePlan, canReadUsage, canReadActions, onPlanChanged }: AdminUserMetadataDrawerProps) {
   const [usageOpen, setUsageOpen] = useState(false);
   const query = useQuery({
     queryKey: ['admin', 'user-metadata', user.id],
@@ -68,6 +71,7 @@ export function AdminUserMetadataDrawer({ user, onClose, canManagePlan, canReadU
           Xem mức sử dụng 7 ngày
         </button>
       ))}
+      {canReadActions && <AdminUserActions key={current.version} userId={current.id} />}
       {deleting && <p className={styles.box}>Tài khoản đang được xóa theo yêu cầu của người dùng, nên không thể khôi phục hay đổi gói.</p>}
       <p className={styles.note}>Trang quản trị không hiện email, hồ sơ hay nội dung nhật ký của người dùng.</p>
     </AdminDialog>

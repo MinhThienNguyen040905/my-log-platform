@@ -5,20 +5,21 @@ import type { AccountPlan, AdminUserItem } from '../api/types';
 import { changeAdminUserPlan } from '../api/admin-api';
 import { useToast } from '@/providers/ToastProvider';
 import { ApiError } from '@/lib/api/client';
+import { reasonLabel } from '../utils/labels';
 import styles from '../styles/admin.module.css';
 
 /** Reason codes offered on the web (UC-30 §9); the backend checks only their format. */
-const REASONS: Record<AccountPlan, { code: string; label: string }[]> = {
+const REASONS: Record<AccountPlan, string[]> = {
   PRO: [
-    { code: 'PROMOTION', label: 'Khuyến mãi' },
-    { code: 'SUPPORT_COMPENSATION', label: 'Bù đắp từ hỗ trợ' },
-    { code: 'BETA_TESTER', label: 'Người dùng thử nghiệm' },
-    { code: 'MANUAL_PAYMENT', label: 'Đã thanh toán ngoài hệ thống' },
+    'PROMOTION',
+    'SUPPORT_COMPENSATION',
+    'BETA_TESTER',
+    'MANUAL_PAYMENT',
   ],
   FREE: [
-    { code: 'PLAN_ENDED', label: 'Hết thời gian Pro' },
-    { code: 'MISTAKEN_GRANT', label: 'Cấp nhầm' },
-    { code: 'USER_REQUEST', label: 'Người dùng yêu cầu' },
+    'PLAN_ENDED',
+    'MISTAKEN_GRANT',
+    'USER_REQUEST',
   ],
 };
 
@@ -38,13 +39,13 @@ interface AdminUserPlanFormProps {
 export function AdminUserPlanForm({ user, onChanged }: AdminUserPlanFormProps) {
   const [plan, setPlan] = useState<AccountPlan>(user.effectivePlan === 'PRO' ? 'FREE' : 'PRO');
   const [expiryDate, setExpiryDate] = useState('');
-  const [reasonCode, setReasonCode] = useState(REASONS.PRO[0].code);
+  const [reasonCode, setReasonCode] = useState(REASONS.PRO[0]);
   const [saving, setSaving] = useState(false);
   const { showToast } = useToast();
 
   const choosePlan = (next: AccountPlan) => {
     setPlan(next);
-    setReasonCode(REASONS[next][0].code);
+    setReasonCode(REASONS[next][0]);
     if (next === 'FREE') setExpiryDate('');
   };
 
@@ -82,7 +83,7 @@ export function AdminUserPlanForm({ user, onChanged }: AdminUserPlanFormProps) {
       <label className={styles.field}>
         Lý do
         <select value={reasonCode} onChange={(event) => setReasonCode(event.target.value)}>
-          {REASONS[plan].map((reason) => <option key={reason.code} value={reason.code}>{reason.label}</option>)}
+          {REASONS[plan].map((code) => <option key={code} value={code}>{reasonLabel(code)}</option>)}
         </select>
       </label>
       <button type="submit" className={`${styles.button} ${styles.primary}`} disabled={saving}>
