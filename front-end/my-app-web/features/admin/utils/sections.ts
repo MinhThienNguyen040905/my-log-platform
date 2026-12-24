@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, Cpu, LayoutDashboard, MessageSquare, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, BookOpen, Cpu, HeartHandshake, LayoutDashboard, MessageSquare, Users, type LucideIcon } from 'lucide-react';
 
 export interface AdminSection {
   href: string;
@@ -23,6 +23,8 @@ export const ADMIN_SECTIONS = {
     description: 'Nội dung chỉ hiện khi bạn mở từng góp ý.' },
   knowledge: { href: '/admin/knowledge', label: 'Kho kiến thức', icon: BookOpen, anyOf: ['knowledge:write', 'knowledge:review'],
     description: 'Bài viết hỗ trợ, chỉ đến tay người dùng sau khi được duyệt.' },
+  safety: { href: '/admin/safety', label: 'Nội dung an toàn', icon: HeartHandshake, anyOf: ['safety:manage'],
+    description: 'Những nơi người dùng có thể liên hệ khi cần giúp đỡ, hiện trong màn hỗ trợ an toàn.' },
 } satisfies Record<string, AdminSection>;
 
 export type AdminSectionId = keyof typeof ADMIN_SECTIONS;

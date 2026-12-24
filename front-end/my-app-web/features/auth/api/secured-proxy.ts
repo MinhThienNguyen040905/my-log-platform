@@ -55,6 +55,9 @@ const routes: AllowedRoute[] = [
   { methods: ['GET', 'POST'], pattern: new RegExp(`^admin/knowledge-items/${uuid}/versions$`) },
   { methods: ['GET', 'PATCH'], pattern: new RegExp(`^admin/knowledge-items/${uuid}/versions/\\d+$`) },
   { methods: ['POST'], pattern: new RegExp(`^admin/knowledge-items/${uuid}/versions/\\d+:(submit|approve|reject|archive)$`) },
+  { methods: ['GET', 'POST'], pattern: /^admin\/safety\/resources$/ },
+  { methods: ['PATCH'], pattern: new RegExp(`^admin/safety/resources/${uuid}$`) },
+  { methods: ['POST'], pattern: new RegExp(`^admin/safety/resources/${uuid}:(approve|verify|retire)$`) },
 ];
 
 export async function securedProxy(request: Request, segments: string[]) {

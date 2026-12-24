@@ -4,7 +4,7 @@
 > PostgreSQL 17 + pgvector + Flyway  
 > Phạm vi: MVP và đường mở rộng đã xác định trong kiến trúc backend
 
-Tài liệu này mô tả thiết kế schema; Flyway migration là nguồn schema thực thi. Repository hiện có V1–V30, tạo 59 bảng nghiệp vụ (V25 hành trình "Điều mình nhận ra", xem spec 15; V28 mức sử dụng, xem spec 14 UC-31), không tính `flyway_schema_history`. Đọc [giải thích từng bảng Flyway](DATABASE_TABLES_EXPLAINED.md) để xem mục đích, khóa, dữ liệu và luồng sử dụng. Sơ đồ Mermaid bên dưới chỉ minh họa quan hệ chính; file `docs/database/mylog.dbml` được các tài liệu cũ nhắc tới hiện không có trong repository.
+Tài liệu này mô tả thiết kế schema; Flyway migration là nguồn schema thực thi. Repository hiện có V1–V31, tạo 59 bảng nghiệp vụ (V25 hành trình "Điều mình nhận ra", xem spec 15; V28 mức sử dụng, xem spec 14 UC-31), không tính `flyway_schema_history`. Đọc [giải thích từng bảng Flyway](DATABASE_TABLES_EXPLAINED.md) để xem mục đích, khóa, dữ liệu và luồng sử dụng. Sơ đồ Mermaid bên dưới chỉ minh họa quan hệ chính; file `docs/database/mylog.dbml` được các tài liệu cũ nhắc tới hiện không có trong repository.
 
 ## 1. Mục tiêu thiết kế
 
@@ -466,6 +466,8 @@ safety_resources(
   contact_value VARCHAR(300), description TEXT,
   source_url TEXT, verified_at TIMESTAMPTZ,
   status VARCHAR(24), version INTEGER,
+  replaces_id UUID FK safety_resources,
+  created_by, approved_by UUID FK users SET NULL,
   created_at, updated_at TIMESTAMPTZ
 )
 ```

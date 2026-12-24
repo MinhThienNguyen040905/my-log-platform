@@ -3,6 +3,8 @@ export { JournalTipTapEditor } from './components/JournalTipTapEditor';
 export { InsertImageModal } from './components/InsertImageModal';
 export { AddTopicModal } from './components/AddTopicModal';
 export { SafetyModal } from './components/SafetyModal';
+export { SafetyResourceCard } from './components/SafetyResourceCard';
+export { phoneLink } from './utils/phone-link';
 export { JournalProvider, useJournal } from './context/JournalContext';
 export { useJournalEditor } from './hooks/useJournalEditor';
 export { LegacyJournalImport } from './components/LegacyJournalImport';

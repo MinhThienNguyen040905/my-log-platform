@@ -177,9 +177,9 @@ Nguồn schema: [V6](../src/main/resources/db/migration/V6__platform_outbox_idem
 
 ### 4.4 `safety_resources` — nguồn hỗ trợ được biên tập
 
-- **Khóa/quan hệ:** PK `id`, index `(locale, country_code, status)`; không FK user vì đây là nội dung dùng chung.
+- **Khóa/quan hệ:** PK `id`, index `(locale, country_code, status)`; `replaces_id` trỏ tới nguồn mà bản này thay thế, tối đa một bản nháp cho mỗi nguồn (`V31`); `created_by`, `approved_by` FK `ON DELETE SET NULL`.
 - **Cột quan trọng:** loại, tên, contact, mô tả, source URL, `verified_at`, `status`, `version`.
-- **Cách dùng:** API công khai chỉ trả nguồn `APPROVED`, được xác minh và có HTTPS source phù hợp locale/country. Chưa có nguồn thật được duyệt trong DB; model không tự sáng tác hotline.
+- **Cách dùng:** API công khai chỉ trả nguồn `APPROVED`, được xác minh và có HTTPS source phù hợp locale/country. Admin soạn và duyệt ở `/admin/safety` ([UC-28](../../spec/14-admin/UC-28-safety-resources-rules.md)). Chưa có nguồn thật được duyệt trong DB; model không tự sáng tác hotline.
 
 ### 4.5 `safety_events` — dấu vết screening tối thiểu
 
@@ -405,3 +405,5 @@ V28 thêm 1 bảng, thành 59 bảng; hành vi ở [spec 14 UC-31](../../spec/14
 V29 không thêm bảng: chỉ cấp quyền `audit:read` cho `SYSTEM_ADMIN` để xem lịch sử thao tác trên một tài khoản ([UC-24](../../spec/14-admin/UC-24-user-account-status.md)).
 
 V30 không thêm bảng: đổi `SYSTEM_ADMIN` thành `ADMIN` với mọi quyền quản trị, xóa năm role quản trị còn lại và các phân công của chúng ([spec 14 §3](../../spec/14-admin/README.md#3-business-rule-và-phân-quyền)). Chưa áp dụng lên database đang cấu hình; mới kiểm chứng bằng Testcontainers (`SingleAdminRoleMigrationTest`).
+
+V31 không thêm bảng: thêm `replaces_id`, `created_by`, `approved_by` vào `safety_resources` để admin soạn, duyệt và thay thế nguồn hỗ trợ (mục 4.4). Chưa áp dụng lên database đang cấu hình; mới kiểm chứng bằng Testcontainers (`AdminSafetyResourceIntegrationTest`).

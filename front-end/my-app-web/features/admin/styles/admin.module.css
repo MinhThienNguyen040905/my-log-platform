@@ -71,7 +71,7 @@
 .danger, .danger:hover { background: var(--admin-danger-bg); color: var(--admin-danger); }
 .icon { width: 40px; padding: 0; }
 .field { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
-.field :is(input, select) { width: 100%; min-height: 44px; padding: 8px 14px; border: 1px solid var(--admin-edge); border-radius: 14px; background: #fff; font-size: 16px; font-weight: 400; }
+.field :is(input, select, textarea) { width: 100%; min-height: 44px; padding: 8px 14px; border: 1px solid var(--admin-edge); border-radius: 14px; background: #fff; font-size: 16px; font-weight: 400; }
 .fields { display: flex; flex-wrap: wrap; gap: 12px; }
 .segments { display: flex; padding: 3px; border-radius: 99px; background: #fff; }
 .segments :is(button, a) { display: grid; place-items: center; flex: 1; min-height: 38px; padding: 0 14px; white-space: nowrap; border-radius: 99px; font: 600 14px var(--font-space-grotesk), sans-serif; cursor: pointer; }

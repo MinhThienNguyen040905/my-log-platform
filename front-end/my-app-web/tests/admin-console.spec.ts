@@ -34,6 +34,13 @@ const row = (n: number, version: number, status: string) => ({
   itemId: id(n), slug: `bai-${n}`, topicCode: 'TP_RUMINATION', locale: 'vi', title: `Bài ${n}`, version, status,
   latestVersion: version, approvedVersion: null as number | null, updatedAt: '2026-11-10T08:00:00Z',
 });
+const SOON = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+const resource = (n: number, status: string, change: Partial<{ [key: string]: unknown }> = {}) => ({
+  id: id(n), resourceType: 'HOTLINE', name: `Nguồn ${n}`, contactValue: '1900 0000', description: null, sourceUrl: 'https://example.test/lien-he',
+  locale: 'vi-VN', countryCode: 'VN', status, version: 1, replacesId: null as string | null, visible: status === 'APPROVED',
+  verifiedAt: status === 'APPROVED' ? SOON(-10) : null, verifyDueAt: status === 'APPROVED' ? SOON(170) : null,
+  createdAt: '2026-11-10T08:00:00Z', updatedAt: '2026-11-10T08:00:00Z', ...change,
+});
 const USERS = ['users:read-metadata', 'users:suspend', 'users:manage-plan'];
 
 test.describe('Admin console (spec 14-admin)', () => {
@@ -50,10 +57,13 @@ test.describe('Admin console (spec 14-admin)', () => {
     expect((await put(`admin/users/${id(2)}/not-a-route`)).status()).toBe(404);
     for (const path of ['admin/usage?days=7', 'admin/system-status', `admin/users/${id(2)}/usage?days=7`,
       `admin/users/${id(2)}/actions?limit=20`, 'admin/system-jobs?limit=50', 'admin/system-jobs/summary',
-      'admin/knowledge-items?limit=20', `admin/knowledge-items/${id(9)}/versions`, `admin/knowledge-items/${id(9)}/versions/1`])
+      'admin/knowledge-items?limit=20', `admin/knowledge-items/${id(9)}/versions`, `admin/knowledge-items/${id(9)}/versions/1`,
+      'admin/safety/resources'])
       expect((await request.get(`${baseURL}/api/backend/${path}`)).status(), path).toBe(401);
     const lookup = await request.post(`${baseURL}/api/backend/admin/users:lookup`, { headers: { Origin: baseURL! }, data: { email: 'a@example.test' } });
     expect(lookup.status()).toBe(401);
+    for (const [action, status] of [['approve', 401], ['verify', 401], ['retire', 401], ['delete', 404]] as const)
+      expect((await request.post(`${baseURL}/api/backend/admin/safety/resources/${id(9)}:${action}`, { headers: { Origin: baseURL! }, data: {} })).status(), action).toBe(status);
   });
 
   test('lookup by exact email shows only that account and keeps the address out of URLs (UC-24)', async ({ page }) => {
@@ -482,11 +492,125 @@ test.describe('Admin console (spec 14-admin)', () => {
     await expect(menu.getByRole('link', { name: 'Tác vụ nền' })).toHaveAttribute('aria-current', 'page');
   });
 
+  test('a support resource is drafted, checked, replaced and taken down (UC-28)', async ({ page }) => {
+    await signIn(page, ['safety:manage']);
+    let items: ReturnType<typeof resource>[] = [];
+    const sent: unknown[] = [];
+    await page.route('**/api/backend/admin/safety/resources**', (route) => {
+      const request = route.request();
+      if (request.method() === 'GET') return route.fulfill(json({ items }));
+      const body = request.postDataJSON();
+      const [, target, action] = /resources(?:\/([0-9a-f-]+))?(?::(\w+))?$/.exec(request.url())!;
+      sent.push([request.method(), action ?? null, body]);
+      let saved = items.find((item) => item.id === target)!;
+      if (!target) saved = resource(80 + items.length, 'DRAFT', { ...body, version: body.replacesId ? 2 : 1 });
+      else if (request.method() === 'PATCH') saved = { ...saved, ...body };
+      else if (action === 'retire') saved = { ...saved, status: 'RETIRED', visible: false };
+      else saved = { ...saved, status: 'APPROVED', visible: true, verifiedAt: SOON(-1), verifyDueAt: SOON(179) };
+      items = [saved, ...items.filter((item) => item.id !== saved.id)
+        .map((item) => (action === 'approve' && item.id === saved.replacesId ? { ...item, status: 'RETIRED', visible: false } : item))];
+      return route.fulfill(json(saved, target ? 200 : 201));
+    });
+
+    await page.goto('/admin');
+    await expect(page.getByRole('link', { name: /Nguồn hỗ trợ đang hiện/ })).toContainText('0');
+    await page.getByRole('link', { name: /Nguồn hỗ trợ đang hiện/ }).click();
+    await expect(page.getByText('Người dùng chưa thấy liên hệ cụ thể nào')).toBeVisible();
+    await page.getByRole('link', { name: 'Thêm nguồn' }).click();
+
+    const save = page.getByRole('button', { name: 'Lưu bản nháp' });
+    await page.getByLabel('Tên', { exact: true }).fill('Đường dây synthetic');
+    await page.getByLabel('Số điện thoại').fill('gọi chúng tôi');
+    await page.getByLabel('Trang chính thức để xác minh').fill('https://example.test/lien-he');
+    await expect(page.getByText('Loại này cần đúng một số điện thoại.')).toBeVisible();
+    await expect(save).toBeDisabled();
+    await page.getByLabel('Số điện thoại').fill('(024) 0000-0000');
+    await expect(page.getByRole('region', { name: 'Xem trước' }).getByRole('link', { name: /Gọi/ })).toHaveAttribute('href', 'tel:02400000000');
+    await save.click();
+    await expect(page).toHaveURL(/item=/);
+
+    const approve = page.getByRole('button', { name: 'Duyệt và hiện cho người dùng' });
+    const confirm = page.getByLabel('Tôi đã đối chiếu thông tin liên hệ với trang chính thức.');
+    await expect(approve).toBeDisabled();
+    await confirm.check();
+    await expect(approve).toBeEnabled();
+    // A change after the check must be saved and checked again.
+    await page.getByLabel('Số điện thoại').fill('024 0000 0001');
+    await expect(approve).toBeDisabled();
+    await save.click();
+    await expect(confirm).not.toBeChecked();
+    await expect(confirm).toBeEnabled();
+    await confirm.check();
+    await approve.click();
+    await expect(page.getByText('Người dùng đang thấy')).toBeVisible();
+    await expect(page.getByText('Đã duyệt. Người dùng thấy nguồn này từ bây giờ.')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Sửa bằng bản thay thế' }).click();
+    await expect(page.getByLabel('Số điện thoại')).toHaveValue('024 0000 0001');
+    await page.getByLabel('Tên', { exact: true }).fill('Đường dây mới');
+    await save.click();
+    await confirm.check();
+    await approve.click();
+    await expect(page.getByRole('heading', { name: 'Đường dây mới' })).toBeVisible();
+
+    await expect(page.getByText('Đây là nguồn duy nhất đang hiện.')).toBeVisible();
+    const retire = page.getByRole('button', { name: 'Rút khỏi màn hỗ trợ' });
+    await expect(retire).toBeDisabled();
+    await page.getByLabel('Lý do').selectOption('SERVICE_CLOSED');
+    await retire.click();
+    await expect(retire).toHaveCount(0);
+    await page.getByRole('link', { name: 'Về danh sách' }).click();
+    await page.getByText('Đã rút hoặc đã được thay (2)').click();
+    await expect(page.locator('tbody tr')).toHaveCount(2);
+
+    const content = { resourceType: 'HOTLINE', name: 'Đường dây synthetic', contactValue: '(024) 0000-0000', description: null, sourceUrl: 'https://example.test/lien-he' };
+    const changed = { ...content, contactValue: '024 0000 0001' };
+    expect(sent).toEqual([
+      ['POST', null, { ...content, replacesId: null }], ['PATCH', null, changed], ['POST', 'approve', { reviewConfirmed: true }],
+      ['POST', null, { ...changed, name: 'Đường dây mới', replacesId: id(80) }], ['POST', 'approve', { reviewConfirmed: true }],
+      ['POST', 'retire', { reasonCode: 'SERVICE_CLOSED' }],
+    ]);
+  });
+
+  test('an overdue resource stays visible, is counted and can be confirmed; a refusal keeps the page (UC-28)', async ({ page }) => {
+    await signIn(page, ['safety:manage']);
+    const overdue = resource(80, 'APPROVED', { verifyDueAt: SOON(-1), resourceType: 'SUPPORT' });
+    let refuse = true;
+    let items = [resource(81, 'APPROVED'), overdue];
+    await page.route('**/api/backend/admin/safety/resources**', (route) => {
+      if (route.request().method() === 'GET') return route.fulfill(json({ items }));
+      if (refuse) return route.fulfill(problem(409, 'Chỉ xác nhận lại được nguồn đang dùng.'));
+      items = [items[0], { ...overdue, verifyDueAt: SOON(180) }];
+      return route.fulfill(json(items[1]));
+    });
+    await page.goto('/admin');
+    const card = page.getByRole('link', { name: /Nguồn hỗ trợ cần kiểm tra lại/ });
+    await expect(card).toContainText('1');
+    await card.click();
+    // Overdue first, whatever the backend's order.
+    const first = page.locator('tbody tr').first();
+    await expect(first).toContainText('Nguồn 80');
+    await expect(first).toContainText('Người dùng đang thấy');
+    await expect(first).toContainText('Cần kiểm tra lại');
+    await page.getByRole('link', { name: 'Mở nguồn Nguồn 80' }).click();
+    await page.getByLabel('Tôi đã đối chiếu').check();
+    await page.getByRole('button', { name: 'Vẫn đúng' }).click();
+    await expect(page.getByText('Chỉ xác nhận lại được nguồn đang dùng.')).toBeVisible();
+    refuse = false;
+    await page.getByLabel('Tôi đã đối chiếu').check();
+    await page.getByRole('button', { name: 'Vẫn đúng' }).click();
+    await expect(page.getByText('Cần kiểm tra lại', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Đây là nguồn duy nhất đang hiện.')).toHaveCount(0);
+
+    await page.goto(`/admin/safety?item=${id(99)}`);
+    await expect(page.getByText('Không tìm thấy nguồn hỗ trợ này.')).toBeVisible();
+  });
+
   test('a typed URL without the permission shows no data and calls no API', async ({ page }) => {
     await signIn(page, ['knowledge:write']);
     const calls: string[] = [];
     await page.route('**/api/backend/admin/**', (route) => { calls.push(route.request().url()); return route.fulfill(json({}, 403)); });
-    for (const [path, label] of [['users', 'Người dùng'], ['jobs', 'Tác vụ nền'], ['feedback', 'Góp ý']]) {
+    for (const [path, label] of [['users', 'Người dùng'], ['jobs', 'Tác vụ nền'], ['feedback', 'Góp ý'], ['safety', 'Nội dung an toàn']]) {
       await page.goto(`/admin/${path}`);
       await expect(page.getByText(`Bạn không có quyền xem mục ${label}.`)).toBeVisible();
     }
@@ -521,7 +645,10 @@ test.describe('Admin console (spec 14-admin)', () => {
   test('no page scrolls sideways on a phone', async ({ page }) => {
     test.slow(); // Opens every admin page; the dev server compiles each one on first use.
     await page.setViewportSize({ width: 375, height: 740 });
-    await signIn(page, ['admin:dashboard', ...USERS, 'usage:read', 'jobs:read', 'jobs:retry', 'feedback:read', 'feedback:manage', 'knowledge:write', 'knowledge:review']);
+    await signIn(page, ['admin:dashboard', ...USERS, 'usage:read', 'jobs:read', 'jobs:retry', 'feedback:read', 'feedback:manage', 'knowledge:write', 'knowledge:review', 'safety:manage']);
+    await page.route('**/api/backend/admin/safety/resources', (route) => route.fulfill(json({ items: [
+      resource(80, 'APPROVED', { name: 'Ten'.repeat(40), sourceUrl: `https://example.test/${'a'.repeat(200)}` }),
+      resource(81, 'DRAFT', { sourceUrl: `https://example.test/${'a'.repeat(200)}` })] })));
     await page.route('**/api/backend/admin/system-jobs/summary', (route) => route.fulfill(json({ attention: 1 })));
     await page.route('**/api/backend/admin/system-jobs?**', (route) => route.fulfill(json({ items: [stuckJob, scheduledJob], nextCursor: null })));
     await page.route('**/api/backend/admin/dashboard', (route) => route.fulfill(json({
@@ -540,7 +667,7 @@ test.describe('Admin console (spec 14-admin)', () => {
     await page.route('**/api/backend/admin/knowledge-items/*/versions', (route) => route.fulfill(json({ items: [] })));
     await page.route('**/api/backend/admin/knowledge-items/*/versions/1', (route) => route.fulfill(json(article(9, 1, 'IN_REVIEW'))));
     for (const [path, ready] of [['', '18.230'], ['/usage', 'Gợi ý viết'], ['/users', 'Đình chỉ'], ['/jobs', 'Phân tích nhật ký'], ['/jobs?view=system', 'Bị kẹt là việc trễ'], ['/feedback', 'Mở góp ý'], ['/knowledge', 'Mở bài'],
-      [`/knowledge?item=${id(9)}&version=1`, 'https://example.org/nguon'], ['/knowledge?view=new', 'Viết bài mới']]) {
+      [`/knowledge?item=${id(9)}&version=1`, 'https://example.org/nguon'], ['/knowledge?view=new', 'Viết bài mới'], ['/safety', 'Thêm nguồn'], [`/safety?item=${id(80)}`, 'Rút nguồn này'], [`/safety?item=${id(81)}`, 'Hủy bản nháp']]) {
       await page.goto(`/admin${path}`);
       await expect(page.getByText(ready).first()).toBeVisible();
       await expect(page.locator('nav[aria-label="Mục quản trị"] [aria-current]')).toBeInViewport({ ratio: 1 });
