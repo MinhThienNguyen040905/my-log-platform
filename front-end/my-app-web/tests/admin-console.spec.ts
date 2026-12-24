@@ -25,6 +25,15 @@ const stuckJob = {
   createdAt: '2026-11-01T00:00:00Z', nextRunAt: null,
 };
 const scheduledJob = { ...stuckJob, id: id(62), state: 'SCHEDULED', attempt: 0, errorCode: null, nextRunAt: '2026-11-08T00:00:00Z' };
+const article = (n: number, version: number, status: string) => ({
+  itemId: id(n), versionId: id(100 + version), version, slug: `bai-${n}`, topicCode: 'TP_RUMINATION', locale: 'vi', title: `Bài ${n}`,
+  content: 'Nội dung synthetic.', status, checksum: 'x', chunkStrategyVersion: 'v1', effectiveFrom: null, effectiveTo: null,
+  sourceName: 'Nguồn synthetic', sourceUrl: 'https://example.org/nguon',
+});
+const row = (n: number, version: number, status: string) => ({
+  itemId: id(n), slug: `bai-${n}`, topicCode: 'TP_RUMINATION', locale: 'vi', title: `Bài ${n}`, version, status,
+  latestVersion: version, approvedVersion: null as number | null, updatedAt: '2026-11-10T08:00:00Z',
+});
 const USERS = ['users:read-metadata', 'users:suspend', 'users:manage-plan'];
 
 test.describe('Admin console (spec 14-admin)', () => {
@@ -40,7 +49,8 @@ test.describe('Admin console (spec 14-admin)', () => {
     expect((await put(`admin/users/${id(2)}/plan`)).status()).toBe(401);
     expect((await put(`admin/users/${id(2)}/not-a-route`)).status()).toBe(404);
     for (const path of ['admin/usage?days=7', 'admin/system-status', `admin/users/${id(2)}/usage?days=7`,
-      `admin/users/${id(2)}/actions?limit=20`, 'admin/system-jobs?limit=50', 'admin/system-jobs/summary'])
+      `admin/users/${id(2)}/actions?limit=20`, 'admin/system-jobs?limit=50', 'admin/system-jobs/summary',
+      'admin/knowledge-items?limit=20', `admin/knowledge-items/${id(9)}/versions`, `admin/knowledge-items/${id(9)}/versions/1`])
       expect((await request.get(`${baseURL}/api/backend/${path}`)).status(), path).toBe(401);
     const lookup = await request.post(`${baseURL}/api/backend/admin/users:lookup`, { headers: { Origin: baseURL! }, data: { email: 'a@example.test' } });
     expect(lookup.status()).toBe(401);
@@ -271,12 +281,14 @@ test.describe('Admin console (spec 14-admin)', () => {
   test('a thinking-pattern article can be drafted in the profile locale (UC-27)', async ({ page }) => {
     await signIn(page, ['knowledge:write']);
     let sent: Record<string, unknown> = {};
+    const created = () => ({ ...article(9, 1, 'DRAFT'), ...sent });
+    await page.route('**/api/backend/admin/knowledge-items/**', (route) => route.fulfill(json(
+      route.request().url().endsWith('/versions') ? { items: [] } : created())));
     await page.route('**/api/backend/admin/knowledge-items', (route) => {
       sent = route.request().postDataJSON();
-      return route.fulfill(json({ ...sent, itemId: id(9), versionId: id(10), version: 1, status: 'DRAFT', checksum: 'x',
-        chunkStrategyVersion: 'v1', effectiveFrom: null, effectiveTo: null }, 201));
+      return route.fulfill(json(created(), 201));
     });
-    await page.goto('/admin/knowledge');
+    await page.goto('/admin/knowledge?view=new');
     await page.getByLabel('Slug định danh').fill('nghi-di-nghi-lai');
     await page.getByLabel('Chủ đề kiến thức').selectOption('TP_RUMINATION');
     await page.getByLabel('Tên nguồn trích dẫn').fill('Nguồn synthetic');
@@ -284,7 +296,74 @@ test.describe('Admin console (spec 14-admin)', () => {
     await page.getByLabel('Nội dung kiến thức').fill('Nội dung synthetic.');
     await page.getByRole('button', { name: 'Tạo bản nháp kiến thức' }).click();
     await expect(page.getByText('Bản nháp', { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(`/admin/knowledge?item=${id(9)}&version=1`);
     expect(sent).toMatchObject({ topicCode: 'TP_RUMINATION', locale: 'vi' });
+  });
+
+  test('articles are filtered by the backend, opened from the list and keep their filter (UC-27)', async ({ page }) => {
+    await signIn(page, ['knowledge:write', 'knowledge:review']);
+    const queries: string[] = [];
+    await page.route('**/api/backend/admin/knowledge-items?**', (route) => {
+      const query = new URL(route.request().url()).searchParams;
+      queries.push([query.get('status'), query.get('topicCode'), query.get('cursor')].join('|'));
+      return route.fulfill(json(query.get('cursor') ? { items: [row(7, 1, 'DRAFT')], nextCursor: null }
+        : { items: [{ ...row(9, 2, 'IN_REVIEW'), latestVersion: 3, approvedVersion: 1 }, row(8, 1, 'APPROVED')], nextCursor: id(8) }));
+    });
+    await page.route(/knowledge-items\/[^/?]+\/versions(\/\d+)?$/, (route) => {
+      const version = Number(/versions\/(\d+)$/.exec(route.request().url())?.[1]);
+      const states = ['APPROVED', 'IN_REVIEW', 'DRAFT'];
+      return route.fulfill(json(version ? article(9, version, states[version - 1]) : { items: [3, 2, 1].map((n) => (
+        { version: n, title: 'Bài 9', status: states[n - 1], reasonCode: null, updatedAt: '2026-11-10T08:00:00Z' })) }));
+    });
+    await page.goto('/admin/knowledge');
+    await expect(page.locator('tbody tr')).toHaveCount(2);
+    await expect(page.locator('tbody tr').first()).toContainText('Mới nhất: v3');
+    await expect(page.locator('tbody tr').first()).toContainText('Đã duyệt: v1');
+    await page.getByRole('button', { name: 'Tải thêm' }).click();
+    await expect(page.getByText('Đã tải hết 3 bài.')).toBeVisible();
+    await page.getByRole('combobox', { name: 'Trạng thái' }).selectOption('IN_REVIEW');
+    await page.getByRole('combobox', { name: 'Chủ đề' }).selectOption('TP_RUMINATION');
+    await expect.poll(() => queries.at(-1)).toBe('IN_REVIEW|TP_RUMINATION|');
+    expect(queries).toContain(`||${id(8)}`);
+
+    // The article shows its source, and says why it cannot be approved yet.
+    await page.getByRole('link', { name: 'Mở bài Bài 9' }).click();
+    await expect(page.getByRole('link', { name: 'https://example.org/nguon' })).toBeVisible();
+    await page.getByLabel('Tôi đã đọc lại nội dung và kiểm tra nguồn.').check();
+    await expect(page.getByText(/Hãy mở và lưu trữ bản đó trước/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Phê duyệt' })).toBeDisabled();
+    await page.getByRole('button', { name: /^v1: đã duyệt/ }).click();
+    await expect(page.getByRole('button', { name: 'Lưu trữ' })).toBeEnabled();
+    await page.getByRole('link', { name: 'Về danh sách' }).click();
+    await expect(page.getByRole('combobox', { name: 'Trạng thái' })).toHaveValue('IN_REVIEW');
+  });
+
+  test('unsaved text blocks submitting, and a rejected save keeps it (UC-27)', async ({ page }) => {
+    await signIn(page, ['knowledge:write']);
+    let saved = article(9, 1, 'DRAFT');
+    let fail = true;
+    await page.route(/knowledge-items\/[^/?]+\/versions(\/\d+)?$/, (route) => {
+      if (route.request().url().endsWith('/versions')) return route.fulfill(json({ items: [] }));
+      if (route.request().method() !== 'PATCH') return route.fulfill(json(saved));
+      if (fail) return route.fulfill(problem(409, 'Synthetic conflict'));
+      saved = { ...saved, ...route.request().postDataJSON(), checksum: 'y' };
+      return route.fulfill(json(saved));
+    });
+    await page.goto(`/admin/knowledge?item=${id(9)}&version=1`);
+    const text = page.getByLabel('Chỉnh sửa nội dung phiên bản');
+    await expect(page.getByRole('button', { name: 'Gửi duyệt' })).toBeEnabled();
+    await text.fill('Nội dung mới.');
+    await expect(page.getByRole('button', { name: 'Gửi duyệt' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Cập nhật bản nháp' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: /./ })).toBeVisible();
+    await expect(text).toHaveValue('Nội dung mới.');
+    fail = false;
+    await page.getByRole('button', { name: 'Cập nhật bản nháp' }).click();
+    await expect(page.getByText('Đã lưu cập nhật bản nháp.')).toBeVisible();
+    await expect(text).toHaveValue('Nội dung mới.');
+    await expect(page.getByRole('button', { name: 'Gửi duyệt' })).toBeEnabled();
+    // Only knowledge:write: no review actions.
+    await expect(page.getByRole('button', { name: 'Phê duyệt' })).toHaveCount(0);
   });
 
   const failedJob = {
@@ -440,6 +519,7 @@ test.describe('Admin console (spec 14-admin)', () => {
   });
 
   test('no page scrolls sideways on a phone', async ({ page }) => {
+    test.slow(); // Opens every admin page; the dev server compiles each one on first use.
     await page.setViewportSize({ width: 375, height: 740 });
     await signIn(page, ['admin:dashboard', ...USERS, 'usage:read', 'jobs:read', 'jobs:retry', 'feedback:read', 'feedback:manage', 'knowledge:write', 'knowledge:review']);
     await page.route('**/api/backend/admin/system-jobs/summary', (route) => route.fulfill(json({ attention: 1 })));
@@ -455,7 +535,12 @@ test.describe('Admin console (spec 14-admin)', () => {
     }])));
     await page.route('**/api/backend/admin/system-status', (route) => route.fulfill(json(systemStatus)));
     await page.route('**/api/backend/admin/usage?**', (route) => route.fulfill(json(usageOf(30))));
-    for (const [path, ready] of [['', '18.230'], ['/usage', 'Gợi ý viết'], ['/users', 'Đình chỉ'], ['/jobs', 'Phân tích nhật ký'], ['/jobs?view=system', 'Bị kẹt là việc trễ'], ['/feedback', 'Mở góp ý'], ['/knowledge', 'Viết bài mới']]) {
+    await page.route('**/api/backend/admin/knowledge-items?**', (route) => route.fulfill(json({
+      items: [{ ...row(9, 1, 'IN_REVIEW'), slug: 'mot-slug-rat-dai-'.repeat(8) + 'het' }], nextCursor: null })));
+    await page.route('**/api/backend/admin/knowledge-items/*/versions', (route) => route.fulfill(json({ items: [] })));
+    await page.route('**/api/backend/admin/knowledge-items/*/versions/1', (route) => route.fulfill(json(article(9, 1, 'IN_REVIEW'))));
+    for (const [path, ready] of [['', '18.230'], ['/usage', 'Gợi ý viết'], ['/users', 'Đình chỉ'], ['/jobs', 'Phân tích nhật ký'], ['/jobs?view=system', 'Bị kẹt là việc trễ'], ['/feedback', 'Mở góp ý'], ['/knowledge', 'Mở bài'],
+      [`/knowledge?item=${id(9)}&version=1`, 'https://example.org/nguon'], ['/knowledge?view=new', 'Viết bài mới']]) {
       await page.goto(`/admin${path}`);
       await expect(page.getByText(ready).first()).toBeVisible();
       await expect(page.locator('nav[aria-label="Mục quản trị"] [aria-current]')).toBeInViewport({ ratio: 1 });

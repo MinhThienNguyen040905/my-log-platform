@@ -503,72 +503,43 @@ test.describe('Part 1 & Part 2 Web Features Verification (KT-03..KT-07)', () => 
       });
     });
 
+    let article = {
+      itemId: knowledgeItemId,
+      versionId: '01950000-0000-7000-8000-000000000990',
+      version: 1,
+      slug: 'huong-dan-tho-cham',
+      topicCode: 'SELF_CARE',
+      locale: 'vi',
+      title: 'Hướng dẫn thở chậm',
+      content: 'Nội dung thở chậm đã biên tập.',
+      status: 'DRAFT',
+      checksum: 'abc123',
+      chunkStrategyVersion: 'v1',
+      effectiveFrom: null,
+      effectiveTo: null,
+      sourceName: 'Cẩm nang Tự chăm sóc',
+      sourceUrl: null,
+    };
     await page.route('**/api/backend/admin/knowledge-items**', (route) => {
-      const url = route.request().url();
-      if (url.endsWith(':submit')) {
-        adminCalls.push('POST :submit');
-        return route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            itemId: knowledgeItemId,
-            versionId: '01950000-0000-7000-8000-000000000990',
-            version: 1,
-            slug: 'huong-dan-tho-cham',
-            topicCode: 'SELF_CARE',
-            locale: 'vi-VN',
-            title: 'Hướng dẫn thở chậm',
-            content: 'Nội dung thở chậm đã biên tập.',
-            status: 'IN_REVIEW',
-            checksum: 'abc123',
-            chunkStrategyVersion: 'v1',
-            effectiveFrom: null,
-            effectiveTo: null,
-          }),
-        });
+      const { pathname } = new URL(route.request().url());
+      const reply = (body: unknown, status = 200) =>
+        route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+      if (route.request().method() === 'GET') {
+        if (pathname.endsWith('/versions/1')) return reply(article);
+        return reply({ items: [], nextCursor: null });
       }
-      if (url.endsWith(':approve')) {
+      if (pathname.endsWith(':submit')) {
+        adminCalls.push('POST :submit');
+        article = { ...article, status: 'IN_REVIEW' };
+        return reply(article);
+      }
+      if (pathname.endsWith(':approve')) {
         adminCalls.push(`POST :approve ${route.request().postData()}`);
-        return route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            itemId: knowledgeItemId,
-            versionId: '01950000-0000-7000-8000-000000000990',
-            version: 1,
-            slug: 'huong-dan-tho-cham',
-            topicCode: 'SELF_CARE',
-            locale: 'vi-VN',
-            title: 'Hướng dẫn thở chậm',
-            content: 'Nội dung thở chậm đã biên tập.',
-            status: 'APPROVED',
-            checksum: 'abc123',
-            chunkStrategyVersion: 'v1',
-            effectiveFrom: null,
-            effectiveTo: null,
-          }),
-        });
+        article = { ...article, status: 'APPROVED' };
+        return reply(article);
       }
       adminCalls.push('POST /admin/knowledge-items');
-      return route.fulfill({
-        status: 201,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          itemId: knowledgeItemId,
-          versionId: '01950000-0000-7000-8000-000000000990',
-          version: 1,
-          slug: 'huong-dan-tho-cham',
-          topicCode: 'SELF_CARE',
-          locale: 'vi-VN',
-          title: 'Hướng dẫn thở chậm',
-          content: 'Nội dung thở chậm đã biên tập.',
-          status: 'DRAFT',
-          checksum: 'abc123',
-          chunkStrategyVersion: 'v1',
-          effectiveFrom: null,
-          effectiveTo: null,
-        }),
-      });
+      return reply(article, 201);
     });
 
     await page.goto('/admin/users');
@@ -593,6 +564,7 @@ test.describe('Part 1 & Part 2 Web Features Verification (KT-03..KT-07)', () => 
     // KT-06 (Admin): open the knowledge page, create item -> submit -> approve
     await page.getByTitle('Đóng góp ý').click();
     await menu.getByRole('link', { name: 'Kho kiến thức' }).click();
+    await page.getByRole('link', { name: 'Soạn bài mới' }).click();
     await page.getByLabel('Slug định danh').fill('huong-dan-tho-cham');
     await page.getByLabel('Tên nguồn trích dẫn').fill('Cẩm nang Tự chăm sóc');
     await page.getByLabel('Tiêu đề phiên bản').fill('Hướng dẫn thở chậm');

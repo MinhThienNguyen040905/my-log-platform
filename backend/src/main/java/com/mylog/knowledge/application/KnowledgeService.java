@@ -1,5 +1,7 @@
 package com.mylog.knowledge.application;
 
+import com.mylog.knowledge.application.query.KnowledgeItemPage;
+import com.mylog.knowledge.application.query.KnowledgeVersionSummary;
 import com.mylog.knowledge.application.query.KnowledgeVersionView;
 import com.mylog.knowledge.domain.KnowledgeChunker;
 import com.mylog.platform.id.IdGenerator;
@@ -16,6 +18,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -23,6 +26,7 @@ import java.util.UUID;
 public class KnowledgeService {
     /** Audit reason of an approval: the admin confirmed having read the article and checked its sources. */
     private static final String REVIEW_CONFIRMED = "REVIEW_CONFIRMED";
+    private static final Set<String> STATUSES = Set.of("DRAFT", "IN_REVIEW", "APPROVED", "REJECTED", "ARCHIVED");
     private final KnowledgeStore store;
     private final IdGenerator ids;
     private final Clock clock;
@@ -50,6 +54,22 @@ public class KnowledgeService {
                 null, effectiveFrom, effectiveTo, now, now);
         store.create(item, version);
         return view(item, version);
+    }
+
+    @Transactional(readOnly = true)
+    public KnowledgeItemPage list(String status, String topicCode, UUID before, int limit) {
+        if (limit < 1 || limit > 100 || status != null && !STATUSES.contains(status)
+                || topicCode != null && !topicCode.matches("[A-Z0-9_]{1,48}")) throw new InvalidRequestException();
+        var rows = store.items(status, topicCode, before, limit + 1);
+        if (rows.size() <= limit) return new KnowledgeItemPage(rows, null);
+        var page = rows.subList(0, limit);
+        return new KnowledgeItemPage(page, page.getLast().itemId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<KnowledgeVersionSummary> versions(UUID itemId) {
+        requireItem(itemId);
+        return store.versions(itemId);
     }
 
     @Transactional(readOnly = true)
@@ -119,6 +139,8 @@ public class KnowledgeService {
         var item = requireItem(itemId); var old = requireLockedVersion(itemId, number);
         if (!"IN_REVIEW".equals(old.status()))
             throw new ConflictException("Version không ở trạng thái chờ duyệt.");
+        if (approve && store.versions(itemId).stream().anyMatch(v -> "APPROVED".equals(v.status())))
+            throw new ConflictException("Bài đã có version được duyệt. Hãy lưu trữ version đó trước.");
         Instant now = clock.instant();
         var next = new KnowledgeStore.Version(old.id(), itemId, number, old.title(), old.content(), old.checksum(),
                 approve ? "APPROVED" : "REJECTED", approve ? null : reasonCode,
@@ -170,6 +192,6 @@ public class KnowledgeService {
         return new KnowledgeVersionView(item.id(), version.id(), version.number(), item.slug(), item.topicCode(),
                 item.locale(), version.title(), version.content(), version.status(),
                 HexFormat.of().formatHex(version.checksum()), version.chunkStrategyVersion(),
-                version.effectiveFrom(), version.effectiveTo());
+                version.effectiveFrom(), version.effectiveTo(), item.sourceName(), item.sourceUrl());
     }
 }

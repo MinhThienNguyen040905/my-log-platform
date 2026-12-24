@@ -51,8 +51,8 @@ const routes: AllowedRoute[] = [
   { methods: ['GET'], pattern: /^admin\/ai-jobs$/ },
   { methods: ['POST'], pattern: new RegExp(`^admin/ai-jobs/${uuid}:retry$`) },
   { methods: ['GET', 'PATCH'], pattern: new RegExp(`^admin/feedback/${uuid}$`) },
-  { methods: ['POST'], pattern: /^admin\/knowledge-items$/ },
-  { methods: ['POST'], pattern: new RegExp(`^admin/knowledge-items/${uuid}/versions$`) },
+  { methods: ['GET', 'POST'], pattern: /^admin\/knowledge-items$/ },
+  { methods: ['GET', 'POST'], pattern: new RegExp(`^admin/knowledge-items/${uuid}/versions$`) },
   { methods: ['GET', 'PATCH'], pattern: new RegExp(`^admin/knowledge-items/${uuid}/versions/\\d+$`) },
   { methods: ['POST'], pattern: new RegExp(`^admin/knowledge-items/${uuid}/versions/\\d+:(submit|approve|reject|archive)$`) },
 ];

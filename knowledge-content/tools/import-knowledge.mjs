@@ -96,13 +96,8 @@ async function importArticles() {
     writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
     console.log(`${a.meta.slug}: v${view.version} đã gửi duyệt (IN_REVIEW)`);
   }
-  // The admin screen looks items up by ID, so hand the reviewer a list.
-  const reviewList = join(dirname(STATE_FILE), 'review-list.md');
-  writeFileSync(reviewList, ['| Slug | Tiêu đề | Item ID | Version |', '|---|---|---|---|',
-    ...articles.filter((a) => state[a.meta.slug]).map((a) =>
-      `| ${a.meta.slug} | ${a.meta.title} | ${state[a.meta.slug].itemId} | ${state[a.meta.slug].version} |`)].join('\n') + '\n');
   console.log(`\nTạo mới ${summary.created}, version mới ${summary.revised}, không đổi ${summary.unchanged}.`
-    + ` Danh sách cho người duyệt: ${reviewList}`);
+    + ' Duyệt ở /admin/knowledge, lọc trạng thái "Chờ duyệt".');
 }
 
 function parseArticle(file) {

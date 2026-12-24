@@ -5,6 +5,8 @@ import com.mylog.knowledge.infrastructure.persistence.entity.KnowledgeItem;
 import com.mylog.knowledge.infrastructure.persistence.entity.KnowledgeVersion;
 
 import com.mylog.knowledge.application.KnowledgeStore;
+import com.mylog.knowledge.application.query.KnowledgeItemSummary;
+import com.mylog.knowledge.application.query.KnowledgeVersionSummary;
 import com.mylog.platform.id.IdGenerator;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -23,6 +25,41 @@ class JpaKnowledgeStore implements KnowledgeStore {
     private final IdGenerator ids;
     JpaKnowledgeStore(EntityManager em, IdGenerator ids) { this.em = em; this.ids = ids; }
 
+    /**
+     * Each item is shown by its newest version in the wanted status. REJECTED and ARCHIVED count only when
+     * nothing newer replaced that version, so old history does not fill the list.
+     */
+    @Override public List<KnowledgeItemSummary> items(String status, String topicCode, UUID before, int limit) {
+        var sql = new StringBuilder("""
+                SELECT i.id, i.slug, i.topic_code, i.locale, v.title, v.version, v.status, n.latest, n.approved, v.updated_at
+                FROM knowledge_items i
+                JOIN LATERAL (SELECT max(version) AS latest, max(version) FILTER (WHERE status='APPROVED') AS approved
+                    FROM knowledge_versions WHERE item_id=i.id) n ON true
+                JOIN knowledge_versions v ON v.item_id=i.id AND v.version=
+                """);
+        if (status == null) sql.append("n.latest");
+        else if (status.equals("REJECTED") || status.equals("ARCHIVED")) sql.append("n.latest AND v.status=:status");
+        else sql.append("(SELECT max(version) FROM knowledge_versions WHERE item_id=i.id AND status=:status)");
+        sql.append(" WHERE true");
+        if (topicCode != null) sql.append(" AND i.topic_code=:topic");
+        if (before != null) sql.append(" AND i.id<:before");
+        var query = em.createNativeQuery(sql.append(" ORDER BY i.id DESC").toString(), Object[].class).setMaxResults(limit);
+        if (status != null) query.setParameter("status", status);
+        if (topicCode != null) query.setParameter("topic", topicCode);
+        if (before != null) query.setParameter("before", before);
+        @SuppressWarnings("unchecked") List<Object[]> rows = query.getResultList();
+        return rows.stream().map(r -> new KnowledgeItemSummary((UUID) r[0], (String) r[1], (String) r[2], (String) r[3],
+                (String) r[4], (Integer) r[5], (String) r[6], (Integer) r[7], (Integer) r[8], instant(r[9]))).toList();
+    }
+    @Override public List<KnowledgeVersionSummary> versions(UUID itemId) {
+        return em.createQuery("select v from KnowledgeVersion v where v.itemId=:item order by v.version desc", KnowledgeVersion.class)
+                .setParameter("item", itemId).getResultStream()
+                .map(v -> new KnowledgeVersionSummary(v.version, v.title, v.status, v.reviewNotes, v.updatedAt)).toList();
+    }
+    private static Instant instant(Object value) {
+        return value instanceof java.time.OffsetDateTime time ? time.toInstant()
+                : value instanceof java.sql.Timestamp time ? time.toInstant() : (Instant) value;
+    }
     public void create(Item item, Version version) {
         KnowledgeItem row = new KnowledgeItem();
         row.id=item.id(); row.slug=item.slug(); row.topicCode=item.topicCode(); row.locale=item.locale();

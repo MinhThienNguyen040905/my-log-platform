@@ -195,6 +195,68 @@ class M6IntegrationTest {
                 String.class,draft.itemId(),admin));
     }
 
+    @Test void adminListShowsOneRowPerItemByNewestMatchingVersion() throws Exception {
+        UUID admin=user(); String topic="LIST_"+UUID.randomUUID().toString().substring(0,8).toUpperCase();
+        var first=article(admin,topic); var second=article(admin,topic); var third=article(admin,topic);
+        // first: v1 approved, v2 rejected, v3 draft. second: v1 rejected, v2 in review, v3 draft. third: v1 approved then archived.
+        knowledge.submit(admin,first.itemId(),1); knowledge.approve(admin,first.itemId(),1,true);
+        knowledge.revise(admin,first.itemId(),"Bản hai","Nội dung hai.",null,null);
+        knowledge.submit(admin,first.itemId(),2);
+        assertThrows(com.mylog.platform.web.ConflictException.class,() -> knowledge.approve(admin,first.itemId(),2,true));
+        knowledge.reject(admin,first.itemId(),2,"POLICY_MISMATCH"); knowledge.revise(admin,first.itemId(),"Bản ba","Nội dung ba.",null,null);
+        knowledge.submit(admin,second.itemId(),1); knowledge.reject(admin,second.itemId(),1,"INACCURATE_SOURCE");
+        knowledge.revise(admin,second.itemId(),"Bản hai","Nội dung hai.",null,null); knowledge.submit(admin,second.itemId(),2);
+        knowledge.revise(admin,second.itemId(),"Bản ba","Nội dung ba.",null,null);
+        knowledge.submit(admin,third.itemId(),1); knowledge.approve(admin,third.itemId(),1,true);
+        knowledge.archive(admin,third.itemId(),1,"OUTDATED_CONTENT");
+
+        assertEquals(java.util.List.of(row(third,1,"ARCHIVED",1,null),row(second,3,"DRAFT",3,null),row(first,3,"DRAFT",3,1)),
+                rows(null,topic));
+        assertEquals(java.util.List.of(row(first,1,"APPROVED",3,1)),rows("APPROVED",topic));
+        assertEquals(java.util.List.of(row(second,2,"IN_REVIEW",3,null)),rows("IN_REVIEW",topic));
+        assertEquals(java.util.List.of(),rows("REJECTED",topic));
+        assertEquals(java.util.List.of(row(third,1,"ARCHIVED",1,null)),rows("ARCHIVED",topic));
+
+        String url="/api/v1/admin/knowledge-items"; var id=jwt().jwt(j -> j.subject(admin.toString()));
+        for (String permission : new String[] {"knowledge:write","knowledge:review"})
+            mvc.perform(get(url).param("topicCode",topic).param("limit","2").with(id.authorities(new SimpleGrantedAuthority(permission))))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2))
+                    .andExpect(jsonPath("$.items[0].itemId").value(third.itemId().toString()))
+                    .andExpect(jsonPath("$.items[0].updatedAt").value("2026-10-10T00:00:00Z"))
+                    .andExpect(jsonPath("$.items[0].content").doesNotExist())
+                    .andExpect(jsonPath("$.nextCursor").value(second.itemId().toString()));
+        var write=id.authorities(new SimpleGrantedAuthority("knowledge:write"));
+        mvc.perform(get(url).param("topicCode",topic).param("limit","1").param("cursor",second.itemId().toString()).with(write))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].itemId").value(first.itemId().toString()))
+                .andExpect(jsonPath("$.nextCursor").isEmpty());
+        for (String query : new String[] {"?status=LIVE","?topicCode=bad-topic","?limit=0","?limit=101","?cursor=x"})
+            mvc.perform(get(java.net.URI.create(url+query)).with(write)).andExpect(status().isBadRequest());
+
+        mvc.perform(get(url+"/{id}/versions",second.itemId()).with(write)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].version").value(org.hamcrest.Matchers.contains(3,2,1)))
+                .andExpect(jsonPath("$.items[2].reasonCode").value("INACCURATE_SOURCE"))
+                .andExpect(jsonPath("$.items[0].content").doesNotExist());
+        mvc.perform(get(url+"/{id}/versions",UUID.randomUUID()).with(write)).andExpect(status().isNotFound());
+        mvc.perform(get(url+"/{id}/versions/1",first.itemId()).with(write)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.sourceName").value("Synthetic guide"))
+                .andExpect(jsonPath("$.sourceUrl").value("https://example.org/list"));
+        var other=id.authorities(new SimpleGrantedAuthority("users:read-metadata"));
+        mvc.perform(get(url).with(other)).andExpect(status().isForbidden());
+        mvc.perform(get(url+"/{id}/versions",first.itemId()).with(other)).andExpect(status().isForbidden());
+    }
+    private com.mylog.knowledge.application.query.KnowledgeVersionView article(UUID admin,String topic) {
+        return knowledge.create(admin,"list-"+UUID.randomUUID(),topic,"vi","Synthetic guide","https://example.org/list",
+                "content-team","Bản một","Nội dung một.",null,null);
+    }
+    private static java.util.List<Object> row(com.mylog.knowledge.application.query.KnowledgeVersionView item,int version,
+                                              String status,int latest,Integer approved) {
+        return java.util.Arrays.asList(item.itemId(),version,status,latest,approved);
+    }
+    private java.util.List<java.util.List<Object>> rows(String status,String topic) {
+        return knowledge.list(status,topic,null,20).items().stream().map(i -> java.util.Arrays.<Object>asList(
+                i.itemId(),i.version(),i.status(),i.latestVersion(),i.approvedVersion())).toList();
+    }
+
     private UUID user() {
         UUID id=UUID.randomUUID(); String email="m6-"+id+"@example.test";
         var encrypted=cipher.encrypt("users.email",id,id,email);

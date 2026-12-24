@@ -5,6 +5,16 @@ export type KnowledgeVersion = {
   topicCode: string; locale: string; title: string; content: string;
   status: string; checksum: string; chunkStrategyVersion: string;
   effectiveFrom: string | null; effectiveTo: string | null;
+  sourceName: string; sourceUrl: string | null;
+};
+/** `version`, `title`, `status` and `updatedAt` describe the newest version that matches the status filter. */
+export type KnowledgeItemSummary = {
+  itemId: string; slug: string; topicCode: string; locale: string; title: string;
+  version: number; status: string; latestVersion: number; approvedVersion: number | null; updatedAt: string;
+};
+export type KnowledgeItemPage = { items: KnowledgeItemSummary[]; nextCursor: string | null };
+export type KnowledgeVersionSummary = {
+  version: number; title: string; status: string; reasonCode: string | null; updatedAt: string;
 };
 export type CreateKnowledgeItem = {
   slug: string; topicCode: string; locale: string; sourceName: string;
@@ -18,6 +28,16 @@ export type WriteKnowledgeVersion = {
 const itemPath = (itemId: string) => `admin/knowledge-items/${encodeURIComponent(itemId)}`;
 const versionPath = (itemId: string, version: number) => `${itemPath(itemId)}/versions/${version}`;
 
+export function listKnowledgeItems(filter: { status?: string; topicCode?: string }, cursor?: string): Promise<KnowledgeItemPage> {
+  const query = new URLSearchParams({ limit: '20' });
+  if (filter.status) query.set('status', filter.status);
+  if (filter.topicCode) query.set('topicCode', filter.topicCode);
+  if (cursor) query.set('cursor', cursor);
+  return apiJson(`admin/knowledge-items?${query}`);
+}
+export function listKnowledgeVersions(itemId: string): Promise<{ items: KnowledgeVersionSummary[] }> {
+  return apiJson(`${itemPath(itemId)}/versions`);
+}
 export function createKnowledgeItem(input: CreateKnowledgeItem): Promise<KnowledgeVersion> {
   return apiJson('admin/knowledge-items', { method: 'POST', ...apiJsonBody(input) });
 }
