@@ -2,7 +2,7 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 
-> **Trạng thái spec:** viết theo kế hoạch người dùng đã duyệt ngày 2026-12-25, UC-18 đã có code trên web; UC-19 và UC-33 **chưa có code**. Các mục ghi "đề xuất" là phần còn chờ xác nhận.
+> **Trạng thái spec:** viết theo kế hoạch người dùng đã duyệt ngày 2026-12-25, UC-18 và phần tự ghi của UC-19 đã có code trên backend và web; gợi ý AI của UC-19 và UC-33 **chưa có code**. Các mục ghi "đề xuất" là phần còn chờ xác nhận.
 
 Nơi người dùng giữ lại những điều của chính mình: thư gửi bản thân tương lai, tiến bộ nhỏ và thành tựu đã đạt được.
 
@@ -10,7 +10,7 @@ Nơi người dùng giữ lại những điều của chính mình: thư gửi b
 - **API gốc:** `/api/v1/keepsakes`
 - **Web:** [`features/keepsakes`](../../front-end/my-app-web/features/keepsakes), trang `/keepsakes`
 - **Mobile:** chưa làm
-- **Migration:** `V34` (thư và tùy chọn thẻ báo)
+- **Migration:** `V34` (thư và tùy chọn thẻ báo), `V35` (tiến bộ nhỏ)
 - **Tài liệu bổ trợ:** [`SELF_COMPASSION_FEATURE_PROPOSALS.md`](../../backend/docs/SELF_COMPASSION_FEATURE_PROPOSALS.md)
 
 ## 1. Mục tiêu và phạm vi
@@ -29,7 +29,7 @@ Giúp người dùng nhìn lại sự cố gắng của mình bằng những gì
 - các thành tựu đã đạt được;
 - ngăn chưa có gì thì ẩn. Cả ba đều trống thì hiện một câu giới thiệu và liên kết mở Hộp lưu giữ.
 
-Hiện trang Hộp lưu giữ và thẻ Lời nhắn mới có thư; hai ngăn còn lại thêm cùng UC-19 và UC-33.
+Hiện trang Hộp lưu giữ và thẻ Lời nhắn mới có thư và tiến bộ nhỏ; ngăn Thành tựu thêm cùng UC-33. Chuyển ngăn không làm mất nội dung đang viết dở.
 
 ## 2. Use case
 
@@ -48,7 +48,7 @@ Hiện trang Hộp lưu giữ và thẻ Lời nhắn mới có thư; hai ngăn c
 
 ## 4. API contract
 
-Nhóm `letters` và `preferences` đã có code; nhóm `wins`, `achievements` và `motivation` là dự kiến, chốt khi triển khai. Đường dẫn tính từ `/api/v1`.
+Nhóm `letters`, `wins` và `preferences` đã có code; nhóm `achievements` và `motivation` là dự kiến, chốt khi triển khai. Đường dẫn tính từ `/api/v1`.
 
 | Method | Path | Request | Response | Lỗi |
 |---|---|---|---|---|
@@ -58,9 +58,9 @@ Nhóm `letters` và `preferences` đã có code; nhóm `wins`, `achievements` v�
 | POST | `/keepsakes/letters/{id}:dismiss-card` | — | `204` | 404 |
 | PATCH | `/keepsakes/letters/{id}` | `If-Match`; `title?`, `body?`, `openOn?`, `anytime?` | `200 {letter, body, showSupport}` + `ETag` | 400, 404, 409 (`LETTER_STILL_CLOSED` khi sửa nội dung thư chưa mở) |
 | DELETE | `/keepsakes/letters/{id}` | — | `204` | 404 |
-| GET | `/keepsakes/wins` | `cursor?`, `limit` | `200 {items: [Win], nextCursor}` | 400 |
-| POST | `/keepsakes/wins` | `text`, `occurredOn`, `journalEntryId?` | `201` Win + `ETag` | 400, 404, 409 |
-| PATCH | `/keepsakes/wins/{id}` | `If-Match`; `text?`, `occurredOn?`, `journalEntryId?` | `200` Win | 400, 404, 409 |
+| GET | `/keepsakes/wins` | `cursor?`, `limit` (1–50, mặc định 20) | `200 {items: [Win], nextCursor}`, ngày mới nhất trước | 400 |
+| POST | `/keepsakes/wins` | `text`, `occurredOn`, `journalEntryId?` | `201` Win + `ETag` | 400, 404 (bài không phải của mình hoặc đã xóa), 409 `WIN_LIMIT_REACHED` |
+| PATCH | `/keepsakes/wins/{id}` | `If-Match`; `text?`, `occurredOn?`, `journalEntryId?`, `unlinkEntry?` | `200` Win + `ETag` | 400, 404, 409 |
 | DELETE | `/keepsakes/wins/{id}` | — | `204` | 404 |
 | POST | `/keepsakes/achievements:refresh` | — | `200 {earned: [Achievement], newlyEarned: [code], summary}` | 429 |
 | PUT | `/keepsakes/motivation` | `If-Match?`; `text` | `200 {text, version}` | 400, 409 |
@@ -70,7 +70,7 @@ Nhóm `letters` và `preferences` đã có code; nhóm `wins`, `achievements` v�
 - `showDueCard` = thư `READY` có đặt ngày, chưa bị đóng thẻ và người dùng chưa tắt thẻ báo.
 - `PATCH` với `anytime: true` bỏ ngày mở. `body` trong phản hồi chỉ khác `null` khi thư đã mở.
 - Mã chi tiết của lỗi `409` nằm trong trường `detail`, còn `code` là `CONFLICT`.
-- **Win:** `{id, text, occurredOn, journalEntryId, source, version}`, với `source` = `MANUAL` | `SUGGESTED`.
+- **Win:** `{id, text, occurredOn, journalEntryId, version}`. `journalEntryId` là `null` khi không gắn bài hoặc bài đã bị xóa. `unlinkEntry: true` gỡ liên kết. Trường phân biệt mục tự ghi và mục từ gợi ý AI thêm cùng giai đoạn 2.
 - **Achievement:** `{code, earnedOn}`. API không trả mục chưa đạt, ngưỡng tiếp theo hay phần trăm tiến độ.
 
 API cho gợi ý bằng AI của UC-19 được thiết kế ở giai đoạn 2.
@@ -80,7 +80,7 @@ API cho gợi ý bằng AI của UC-19 được thiết kế ở giai đoạn 2.
 | Bảng | Vai trò |
 |---|---|
 | `future_letters` | Thư: tiêu đề và nội dung mã hóa, `open_on`, `opened_at`, `due_card_dismissed`, `row_version` (`V34`) |
-| `small_wins` (dự kiến) | Tiến bộ nhỏ: nội dung mã hóa, ngày, liên kết bài (rỗng được), nguồn, `version` |
+| `small_wins` | Tiến bộ nhỏ: nội dung mã hóa, `occurred_on`, `journal_entry_id` (rỗng được), `row_version` (`V35`) |
 | `user_achievements` (dự kiến) | Mã thành tựu, ngày đạt; mỗi mã một dòng cho mỗi người dùng |
 | `keepsake_settings` | Lựa chọn hiện thẻ thư đến ngày (`V34`); câu "Vì sao mình bắt đầu" mã hóa thêm cùng UC-33 |
 
@@ -96,7 +96,7 @@ API cho gợi ý bằng AI của UC-19 được thiết kế ở giai đoạn 2.
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
 | UC-18 | đang làm | Backend và web xong, gồm thẻ Lời nhắn; mobile chưa làm. `V34` chưa áp dụng lên database đang cấu hình |
-| UC-19 | chưa làm | Nhập thủ công trước, gợi ý AI sau cùng |
+| UC-19 | đang làm | Tự ghi: backend và web xong; gợi ý AI và mobile chưa làm. `V35` chưa áp dụng lên database đang cấu hình |
 | UC-33 | chưa làm | Sau UC-19 thủ công |
 
 ## 8. Câu hỏi mở

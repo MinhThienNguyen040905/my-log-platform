@@ -1,6 +1,7 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
+import { openToolsDrawerIfNeeded } from './helpers/tools-drawer';
 
-/** Hộp lưu giữ, thẻ báo thư và thẻ Lời nhắn (UC-18). API giả lập trong trình duyệt, chỉ dùng thư synthetic. */
+/** Hộp lưu giữ, thẻ báo thư và thẻ Lời nhắn (UC-18, UC-19). API giả lập trong trình duyệt, chỉ dùng nội dung synthetic. */
 const USER_ID = '01950000-0000-7000-8000-000000000001';
 const letterId = (n: number) => `01950000-0000-7000-8000-0000000001${String(n).padStart(2, '0')}`;
 
@@ -10,13 +11,19 @@ type Letter = {
 const letter = (n: number, values: Partial<Letter>): Letter => ({
   id: letterId(n), title: `Thư ${n}`, body: `Nội dung ${n}`, openOn: null, openedAt: null, dismissed: false, version: 0, ...values,
 });
+type Win = { id: string; text: string; occurredOn: string; journalEntryId: string | null; version: number };
+const win = (n: number, values: Partial<Win> = {}): Win => ({
+  id: `01950000-0000-7000-8000-0000000002${String(n).padStart(2, '0')}`, text: `Việc ${n}`, occurredOn: '2026-10-01', journalEntryId: null, version: 0, ...values,
+});
+const ENTRY = { id: '01950000-0000-7000-8000-000000000301', title: 'Buổi sáng', occurredAt: '2026-10-01T01:00:00Z', localDate: '2026-10-01',
+  moodCode: null, favorite: false, riskLevel: 'NORMAL', analysisStatus: 'PENDING', rowVersion: 0 };
 const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
 const problem = (status: number, detail: string) => ({
   status, contentType: 'application/problem+json', body: JSON.stringify({ code: 'CONFLICT', detail }),
 });
 
 /** A small in-memory copy of the backend rules the page relies on. */
-async function mockApp(page: Page, letters: Letter[], options: { failCreate?: string; support?: boolean } = {}) {
+async function mockApp(page: Page, letters: Letter[], options: { failCreate?: string; support?: boolean; wins?: Win[]; pageSize?: number } = {}) {
   const requests: string[] = [];
   let dueCard = true;
   const today = new Date().toISOString().slice(0, 10);
@@ -32,7 +39,7 @@ async function mockApp(page: Page, letters: Letter[], options: { failCreate?: st
     locale: 'vi', onboardingCompleted: true, onboardingGoals: [], canChangePassword: true, version: 1,
   })));
   // Để lọt ra máy chủ thật thì token giả bị từ chối và phiên bị xóa giữa chừng.
-  await page.route('**/api/journal-entries**', (route) => route.fulfill(json({ items: [], nextCursor: null })));
+  await page.route('**/api/journal-entries**', (route) => route.fulfill(json({ items: [ENTRY], nextCursor: null })));
   await page.route('**/api/backend/dashboard**', (route) => route.fulfill(json({
     range: '30d', from: '2026-10-12', to: '2026-11-11', timezone: 'UTC', timeline: [], topMoods: [], topEmotions: [], topTopics: [],
     currentJournalStreak: 0, longestJournalStreak: 0, journalEntryCount: 0, moodSampleSize: 0,
@@ -70,6 +77,30 @@ async function mockApp(page: Page, letters: Letter[], options: { failCreate?: st
     if (input.anytime) item.openOn = null;
     item.version += 1;
     return route.fulfill(json({ letter: summary(item), body: item.openedAt ? item.body : null, showSupport: false }));
+  });
+  const wins = options.wins ?? [];
+  await page.route('**/api/backend/keepsakes/wins**', async (route: Route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const id = url.pathname.match(/wins\/(.+)$/)?.[1];
+    if (request.method() === 'GET') {
+      const start = Number(url.searchParams.get('cursor') ?? 0);
+      const end = start + (options.pageSize ?? 50);
+      return route.fulfill(json({ items: wins.slice(start, end), nextCursor: end < wins.length ? String(end) : null }));
+    }
+    const input = request.postDataJSON();
+    requests.push(`${request.method()} win ${JSON.stringify(input)}`);
+    if (!id) {
+      if (options.failCreate) return route.fulfill(problem(409, options.failCreate));
+      wins.unshift(win(50 + wins.length, input));
+      return route.fulfill(json(wins[0], 201));
+    }
+    const item = wins.find((candidate) => candidate.id === id);
+    if (!item) return route.fulfill(problem(404, 'Not found'));
+    if (request.method() === 'DELETE') { wins.splice(wins.indexOf(item), 1); return route.fulfill({ status: 204 }); }
+    const { unlinkEntry, ...changes } = input;
+    Object.assign(item, changes, unlinkEntry ? { journalEntryId: null } : {}, { version: item.version + 1 });
+    return route.fulfill(json(item));
   });
   return requests;
 }
@@ -169,7 +200,7 @@ test('thẻ Lời nhắn chỉ có thư mở được hôm nay và giữ nguyên
   await editor.click();
   await page.keyboard.type('Đang viết dở');
   const tools = page.getByRole('button', { name: 'Công cụ dịu', exact: true });
-  if (!(await tools.isVisible())) await page.getByRole('button', { name: /công cụ/i }).first().click();
+  await openToolsDrawerIfNeeded(page);
   await tools.click();
   await page.getByRole('tab', { name: 'Lời nhắn' }).click();
   const panel = page.getByRole('tabpanel');
@@ -179,4 +210,104 @@ test('thẻ Lời nhắn chỉ có thư mở được hôm nay và giữ nguyên
   await expect(panel.getByText('Mở sớm rồi')).toHaveCount(0);
   await expect(panel.getByRole('link', { name: /Mở Hộp lưu giữ/ })).toHaveAttribute('target', '_blank');
   await expect(editor).toContainText('Đang viết dở');
+});
+
+test('tiến bộ nhỏ: ghi, gắn bài, sửa, gỡ liên kết và xóa', async ({ page }) => {
+  const requests = await mockApp(page, []);
+  await page.goto('/keepsakes');
+  await page.getByLabel('Lá thư', { exact: true }).fill('Thư viết dở');
+  await page.getByRole('tab', { name: 'Tiến bộ nhỏ' }).click();
+  await expect(page.getByText('Chưa có gì ở đây.')).toBeVisible();
+  await page.getByRole('button', { name: 'Lưu lại' }).click();
+  await expect(page.getByText('Bạn viết vài chữ rồi hãy lưu nhé.')).toBeVisible();
+
+  await page.getByLabel('Bạn đã làm được gì?').fill('Đi bộ mười phút');
+  await page.getByLabel('Ngày', { exact: true }).fill('2099-01-01');
+  await page.getByRole('button', { name: 'Lưu lại' }).click();
+  await expect(page.getByText('Chọn hôm nay hoặc một ngày đã qua.')).toBeVisible();
+  expect(requests).toEqual([]);
+  await page.getByLabel('Ngày', { exact: true }).fill('2026-10-02');
+  await page.getByRole('button', { name: 'Gắn với bài nhật ký' }).click();
+  await page.getByRole('combobox', { name: 'Bài nhật ký' }).selectOption(ENTRY.id);
+  await page.getByRole('button', { name: 'Lưu lại' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Đã lưu.' })).toBeVisible();
+  await expect(page.getByLabel('Bạn đã làm được gì?')).toHaveValue('');
+
+  const item = page.getByRole('listitem').filter({ hasText: 'Đi bộ mười phút' });
+  await expect(item.getByRole('link', { name: 'Xem bài nhật ký' })).toHaveAttribute('href', `/journal-editor?id=${ENTRY.id}`);
+  await item.getByRole('button', { name: 'Sửa' }).click();
+  const edited = page.getByRole('listitem');
+  await edited.getByLabel('Bạn đã làm được gì?').fill('Đi bộ hai mươi phút');
+  await edited.getByRole('combobox', { name: 'Bài nhật ký' }).selectOption('');
+  await edited.getByRole('button', { name: 'Lưu' }).click();
+  await expect(edited.getByText('Đi bộ hai mươi phút')).toBeVisible();
+  await expect(edited.getByRole('link')).toHaveCount(0);
+  expect(requests.at(-1)).toContain('"unlinkEntry":true');
+
+  await edited.getByRole('button', { name: 'Xóa' }).click();
+  await edited.getByRole('button', { name: 'Giữ lại' }).click();
+  await edited.getByRole('button', { name: 'Xóa' }).click();
+  await edited.getByRole('button', { name: 'Xóa' }).click();
+  await expect(page.getByText('Chưa có gì ở đây.')).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Tiến bộ nhỏ' }).press('ArrowLeft');
+  await expect(page.getByLabel('Lá thư', { exact: true })).toHaveValue('Thư viết dở');
+});
+
+test('chữ gõ trong lúc đang lưu không bị xóa', async ({ page }) => {
+  await mockApp(page, []);
+  let release = () => {};
+  const saving = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/api/backend/keepsakes/**', async (route) => {
+    if (route.request().method() === 'POST') await saving;
+    await route.fallback();
+  });
+  await page.goto('/keepsakes');
+  const body = page.getByLabel('Lá thư', { exact: true });
+  await body.fill('Thư một');
+  await page.getByRole('button', { name: 'Cất thư' }).click();
+  await body.fill('Thư hai');
+  await page.getByRole('tab', { name: 'Tiến bộ nhỏ' }).click();
+  const text = page.getByLabel('Bạn đã làm được gì?');
+  await text.fill('Việc một');
+  await page.getByRole('button', { name: 'Lưu lại' }).click();
+  await text.fill('Việc hai');
+  release();
+  await expect(page.getByRole('status').filter({ hasText: 'Đã lưu.' })).toBeVisible();
+  await expect(text).toHaveValue('Việc hai');
+  await page.getByRole('tab', { name: 'Thư' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Đã cất thư.' })).toBeVisible();
+  await expect(body).toHaveValue('Thư hai');
+});
+
+test('tiến bộ nhỏ: xem thêm trang sau, lưu lỗi giữ nguyên chữ, không tràn ngang ở 360px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await mockApp(page, [], { wins: [win(1), win(2, { text: 'x'.repeat(500) }), win(3)], pageSize: 2, failCreate: 'WIN_LIMIT_REACHED' });
+  await page.goto('/keepsakes');
+  await page.getByRole('tab', { name: 'Tiến bộ nhỏ' }).click();
+  await expect(page.getByRole('listitem')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Xem thêm' }).click();
+  await expect(page.getByRole('listitem')).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'Xem thêm' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Gắn với bài nhật ký' }).click();
+  await page.getByLabel('Bạn đã làm được gì?').fill('Đừng mất nhé');
+  await page.getByRole('button', { name: 'Lưu lại' }).click();
+  await expect(page.getByText('Hộp đã đủ 1.000 điều.')).toBeVisible();
+  await expect(page.getByLabel('Bạn đã làm được gì?')).toHaveValue('Đừng mất nhé');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+test('thẻ Lời nhắn hiện từng tiến bộ nhỏ một và ẩn phần thư khi không có thư', async ({ page }) => {
+  await mockApp(page, [], { wins: [win(1), win(2)] });
+  await page.goto('/journal-editor');
+  const tools = page.getByRole('button', { name: 'Công cụ dịu', exact: true });
+  await openToolsDrawerIfNeeded(page);
+  await tools.click();
+  await page.getByRole('tab', { name: 'Lời nhắn' }).click();
+  const note = page.getByRole('tabpanel').getByRole('region', { name: 'Một điều bạn đã làm được' });
+  await expect(note.getByText(/^Việc [12]$/)).toHaveCount(1);
+  const first = await note.getByText(/^Việc [12]$/).innerText();
+  await note.getByRole('button', { name: 'Xem điều khác' }).click();
+  await expect(note.getByText(first === 'Việc 1' ? 'Việc 2' : 'Việc 1', { exact: true })).toBeVisible();
+  await expect(page.getByText('Thư mở được hôm nay')).toHaveCount(0);
 });

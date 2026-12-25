@@ -2,7 +2,10 @@ package com.mylog.keepsake;
 
 import com.mylog.TestcontainersConfiguration;
 import com.mylog.identity.application.VerificationDelivery;
+import com.mylog.journal.application.JournalService;
+import com.mylog.journal.application.command.CreateJournalEntryCommand;
 import com.mylog.keepsake.application.FutureLetterService;
+import com.mylog.keepsake.application.SmallWinService;
 import com.mylog.keepsake.application.query.LetterSummaryView;
 import com.mylog.platform.crypto.SensitiveDataCipher;
 import com.mylog.platform.web.ConflictException;
@@ -22,6 +25,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import tools.jackson.databind.ObjectMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
@@ -30,6 +34,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
@@ -39,7 +44,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Letters to one's future self (UC-18). Synthetic text only. */
+/** Letters to one's future self (UC-18) and small wins (UC-19). Synthetic text only. */
 @Import({TestcontainersConfiguration.class, KeepsakeIntegrationTest.FixedClock.class})
 @SpringBootTest(properties = {"mylog.identity.enabled=true", "spring.mail.host=localhost",
         "MYLOG_MAIL_FROM=noreply@mylog.local", "logging.level.root=WARN"})
@@ -49,6 +54,7 @@ class KeepsakeIntegrationTest {
     private static final Instant NOW = Instant.parse("2026-10-04T18:00:00Z");
     private static final LocalDate TODAY = LocalDate.of(2026, 10, 5);
     private static final String LETTERS = "/api/v1/keepsakes/letters";
+    private static final String WINS = "/api/v1/keepsakes/wins";
 
     @org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods = false)
     static class FixedClock {
@@ -56,6 +62,9 @@ class KeepsakeIntegrationTest {
     }
 
     @Autowired FutureLetterService letters;
+    @Autowired SmallWinService wins;
+    @Autowired JournalService journal;
+    @Autowired ObjectMapper mapper;
     @Autowired UserProfileUseCase users;
     @Autowired SensitiveDataCipher cipher;
     @Autowired JdbcTemplate jdbc;
@@ -172,6 +181,83 @@ class KeepsakeIntegrationTest {
         assertTrue(letters.create(owner, "Giả định: muốn chết", "Bình thường", null).showSupport(), "title counts too");
         assertEquals(0, jdbc.queryForObject("select count(*) from safety_events where user_id=?", Integer.class, owner));
         assertFalse(letters.create(owner, null, "Hôm nay mình học bơi", null).showSupport());
+    }
+
+    @Test void winsAreEncryptedOwnerScopedAndEditedByVersion() throws Exception {
+        UUID owner = user(), stranger = user();
+        mvc.perform(get(WINS)).andExpect(status().isUnauthorized());
+        mvc.perform(as(owner, post(WINS)).content("{\"text\":\"Đi bộ mười phút\",\"occurredOn\":\"2026-10-05\"}"))
+                .andExpect(status().isCreated()).andExpect(header().string("ETag", "\"0\""))
+                .andExpect(jsonPath("$.text").value("Đi bộ mười phút")).andExpect(jsonPath("$.journalEntryId").doesNotExist());
+        UUID id = wins.list(owner, null, 20).items().getFirst().id();
+        byte[] raw = jdbc.queryForObject("select encrypted_text from small_wins where id=?", byte[].class, id);
+        assertFalse(new String(raw, StandardCharsets.UTF_8).contains("Đi bộ"));
+
+        assertTrue(wins.list(stranger, null, 20).items().isEmpty());
+        mvc.perform(as(stranger, patch(WINS + "/{id}", id)).header("If-Match", "\"0\"").content("{\"text\":\"X\"}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(as(stranger, delete(WINS + "/{id}", id))).andExpect(status().isNotFound());
+
+        mvc.perform(as(owner, patch(WINS + "/{id}", id)).header("If-Match", "\"0\"").content("{\"text\":\"Đi bộ hai mươi phút\"}"))
+                .andExpect(status().isOk()).andExpect(header().string("ETag", "\"1\""))
+                .andExpect(jsonPath("$.occurredOn").value("2026-10-05"));
+        mvc.perform(as(owner, patch(WINS + "/{id}", id)).header("If-Match", "\"0\"").content("{\"text\":\"Trễ\"}"))
+                .andExpect(status().isConflict());
+        assertEquals("Đi bộ hai mươi phút", wins.list(owner, null, 20).items().getFirst().text());
+        mvc.perform(as(owner, delete(WINS + "/{id}", id))).andExpect(status().isNoContent());
+        assertTrue(wins.list(owner, null, 20).items().isEmpty());
+    }
+
+    @Test void winsLinkOnlyToOwnEntriesAndOutliveThem() throws Exception {
+        UUID owner = user(), stranger = user();
+        var entry = entry(owner);
+        UUID foreign = entry(stranger).id();
+        assertThrows(ResourceNotFoundException.class, () -> wins.create(owner, "Lén gắn", TODAY, foreign));
+        var win = wins.create(owner, "Viết được một bài", TODAY, entry.id());
+        assertEquals(entry.id(), win.journalEntryId());
+        assertThrows(ResourceNotFoundException.class, () -> wins.update(owner, win.id(), null, null, foreign, false, 0));
+        assertThrows(InvalidRequestException.class, () -> wins.update(owner, win.id(), null, null, entry.id(), true, 0));
+        assertNull(wins.update(owner, win.id(), null, null, null, true, 0).journalEntryId());
+        assertEquals(entry.id(), wins.update(owner, win.id(), null, null, entry.id(), false, 1).journalEntryId());
+
+        journal.delete(owner, entry.id(), entry.version());
+        var kept = wins.list(owner, null, 20).items().getFirst();
+        assertEquals("Viết được một bài", kept.text());
+        assertNull(kept.journalEntryId(), "a deleted entry is not linked any more");
+        assertEquals("Vẫn sửa được", wins.update(owner, win.id(), "Vẫn sửa được", null, null, false, 2).text());
+        jdbc.update("delete from journal_entries where id=?", entry.id());
+        assertEquals(1, wins.list(owner, null, 20).items().size(), "purging the entry keeps the note");
+    }
+
+    @Test void winsPageNewestDayFirstAndLimitsHold() {
+        UUID owner = user();
+        assertThrows(InvalidRequestException.class, () -> wins.create(owner, "Ngày mai", TODAY.plusDays(1), null));
+        assertThrows(InvalidRequestException.class, () -> wins.create(owner, " \n ", TODAY, null));
+        assertThrows(InvalidRequestException.class, () -> wins.create(owner, "a".repeat(501), TODAY, null));
+        wins.create(owner, "Hôm kia", TODAY.minusDays(2), null);
+        wins.create(owner, "Hôm nay, trước", TODAY, null);
+        wins.create(owner, "Hôm nay, sau", TODAY, null);
+        wins.create(owner, "Hôm qua", TODAY.minusDays(1), null);
+        var first = wins.list(owner, null, 1);
+        assertEquals(List.of("Hôm nay, sau"), first.items().stream().map(w -> w.text()).toList());
+        var rest = wins.list(owner, first.nextCursor(), 3);
+        assertEquals(List.of("Hôm nay, trước", "Hôm qua", "Hôm kia"), rest.items().stream().map(w -> w.text()).toList());
+        assertNull(rest.nextCursor());
+        assertThrows(InvalidRequestException.class, () -> wins.list(owner, "hong", 20));
+        assertThrows(InvalidRequestException.class, () -> wins.list(owner, null, 51));
+        jdbc.update("""
+                insert into small_wins(id,user_id,encrypted_text,text_iv,text_wrapped_key,text_key_version,occurred_on,created_at,updated_at)
+                select gen_random_uuid(),user_id,encrypted_text,text_iv,text_wrapped_key,text_key_version,occurred_on,created_at,updated_at
+                from small_wins cross join generate_series(1,249) where user_id=?
+                """, owner);
+        assertEquals("WIN_LIMIT_REACHED",
+                assertThrows(ConflictException.class, () -> wins.create(owner, "Quá", TODAY, null)).safeDetail());
+    }
+
+    private com.mylog.journal.application.query.JournalEntryView entry(UUID user) throws Exception {
+        return journal.create(user, new CreateJournalEntryCommand("Bài giả định",
+                mapper.readTree("{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Một ngày\"}]}]}"),
+                null, NOW, "Asia/Ho_Chi_Minh", null, null, null, null, null), "win-entry-" + UUID.randomUUID());
     }
 
     private LetterSummaryView only(UUID user) {

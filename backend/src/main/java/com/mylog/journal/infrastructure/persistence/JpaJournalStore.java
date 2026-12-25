@@ -13,8 +13,10 @@ import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Repository
@@ -40,6 +42,12 @@ class JpaJournalStore implements JournalStore {
                 select j from JournalEntry j where j.id=:entryId and j.userId=:userId and j.deletedAt is null
                 """, JournalEntry.class).setParameter("entryId", entryId).setParameter("userId", userId)
                 .getResultStream().findFirst().map(this::snapshot);
+    }
+
+    @Override public Set<UUID> existing(UUID userId, Collection<UUID> entryIds) {
+        return Set.copyOf(entityManager.createQuery("""
+                select j.id from JournalEntry j where j.userId=:userId and j.id in :entryIds and j.deletedAt is null
+                """, UUID.class).setParameter("userId", userId).setParameter("entryIds", entryIds).getResultList());
     }
 
     @Override public List<DailyEntryCountView> dailyCounts(UUID userId, LocalDate from, LocalDate to) {

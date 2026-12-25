@@ -31,9 +31,11 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -109,6 +111,12 @@ public class JournalService implements JournalAnalysisAccess {
     public JournalEntryView get(UUID userId, UUID entryId) {
         JournalEntrySnapshot entry = require(userId, entryId);
         return view(entry, tagStore.listTagsForEntry(userId, entryId));
+    }
+
+    /** Those of {@code entryIds} that belong to the user and are not deleted. For features that link to entries. */
+    @Transactional(readOnly = true)
+    public Set<UUID> existing(UUID userId, Collection<UUID> entryIds) {
+        return entryIds.isEmpty() ? Set.of() : store.existing(userId, entryIds);
     }
 
     @Transactional(readOnly = true)

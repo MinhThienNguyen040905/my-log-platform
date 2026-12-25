@@ -1,15 +1,22 @@
 package com.mylog.keepsake.api;
 
 import com.mylog.keepsake.api.request.CreateLetterRequest;
+import com.mylog.keepsake.api.request.CreateWinRequest;
 import com.mylog.keepsake.api.request.OpenLetterRequest;
 import com.mylog.keepsake.api.request.UpdateKeepsakePreferencesRequest;
 import com.mylog.keepsake.api.request.UpdateLetterRequest;
+import com.mylog.keepsake.api.request.UpdateWinRequest;
 import com.mylog.keepsake.api.response.KeepsakePreferencesResponse;
 import com.mylog.keepsake.api.response.LetterResponse;
 import com.mylog.keepsake.api.response.LetterSummaryResponse;
 import com.mylog.keepsake.api.response.LettersResponse;
+import com.mylog.keepsake.api.response.WinResponse;
+import com.mylog.keepsake.api.response.WinsResponse;
 import com.mylog.keepsake.application.FutureLetterService;
+import com.mylog.keepsake.application.SmallWinService;
 import com.mylog.keepsake.application.query.LetterView;
+import com.mylog.keepsake.application.query.WinPage;
+import com.mylog.keepsake.application.query.WinView;
 import com.mylog.platform.security.CurrentUserProvider;
 import com.mylog.platform.web.InvalidRequestException;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -25,6 +32,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
@@ -36,10 +44,12 @@ import java.util.UUID;
 @ConditionalOnProperty(prefix = "mylog.identity", name = "enabled", havingValue = "true")
 public class KeepsakeController {
     private final FutureLetterService letters;
+    private final SmallWinService wins;
     private final CurrentUserProvider current;
 
-    public KeepsakeController(FutureLetterService letters, CurrentUserProvider current) {
+    public KeepsakeController(FutureLetterService letters, SmallWinService wins, CurrentUserProvider current) {
         this.letters = letters;
+        this.wins = wins;
         this.current = current;
     }
 
@@ -81,6 +91,33 @@ public class KeepsakeController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/wins")
+    public WinsResponse wins(@RequestParam(required = false) String cursor, @RequestParam(defaultValue = "20") int limit) {
+        WinPage page = wins.list(user(), cursor, limit);
+        return new WinsResponse(page.items().stream().map(WinResponse::from).toList(), page.nextCursor());
+    }
+
+    @PostMapping("/wins")
+    public ResponseEntity<WinResponse> createWin(@Valid @RequestBody CreateWinRequest request) {
+        WinView view = wins.create(user(), request.text(), request.occurredOn(), request.journalEntryId());
+        return ResponseEntity.created(URI.create("/api/v1/keepsakes/wins/" + view.id()))
+                .eTag(etag(view.version())).body(WinResponse.from(view));
+    }
+
+    @PatchMapping("/wins/{id}")
+    public ResponseEntity<WinResponse> updateWin(@PathVariable UUID id, @RequestHeader("If-Match") String ifMatch,
+                                                 @Valid @RequestBody UpdateWinRequest request) {
+        WinView view = wins.update(user(), id, request.text(), request.occurredOn(), request.journalEntryId(),
+                Boolean.TRUE.equals(request.unlinkEntry()), version(ifMatch));
+        return ResponseEntity.ok().eTag(etag(view.version())).body(WinResponse.from(view));
+    }
+
+    @DeleteMapping("/wins/{id}")
+    public ResponseEntity<Void> deleteWin(@PathVariable UUID id) {
+        wins.delete(user(), id);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/preferences")
     public KeepsakePreferencesResponse preferences() {
         return new KeepsakePreferencesResponse(letters.dueCardEnabled(user()));
@@ -93,7 +130,8 @@ public class KeepsakeController {
     }
 
     private UUID user() { return current.requireCurrent().userId(); }
-    private static String etag(LetterView view) { return "\"" + view.letter().version() + "\""; }
+    private static String etag(LetterView view) { return etag(view.letter().version()); }
+    private static String etag(long version) { return "\"" + version + "\""; }
     private static long version(String value) {
         if (value == null || !value.matches("(?:0|[1-9][0-9]{0,17}|\"(?:0|[1-9][0-9]{0,17})\")"))
             throw new InvalidRequestException();
