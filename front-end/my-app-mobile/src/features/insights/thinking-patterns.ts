@@ -1,4 +1,5 @@
 import { apiRequest, jsonBody } from '@/lib/api/client';
+import { formatShortDay } from '@/lib/date';
 
 /** Consent bật "Điều mình nhận ra về bạn" (spec 06, 15); mặc định tắt, cần thêm `AI_PROCESSING`. */
 export const THINKING_PATTERNS_CONSENT = 'THINKING_PATTERNS';
@@ -39,6 +40,12 @@ export type ThinkingPattern = {
 };
 
 export type PatternList = { items: ThinkingPattern[]; consentScope: ConsentScope };
+
+/** Kiểu suy nghĩ được viết thành câu hỏi mở, không khẳng định (spec 06 mục 6). */
+export const patternTitle = (pattern: ThinkingPattern) => (pattern.type === 'THINKING' ? `Có thể bạn hay "${pattern.name}"` : pattern.name);
+export const patternBasis = (pattern: ThinkingPattern) => [`${pattern.entryCount} bài`,
+  ...(pattern.type === 'THINKING' ? [`${pattern.weekCount} tuần`] : []),
+  `${formatShortDay(pattern.from)} – ${formatShortDay(pattern.to)}`].join(' · ');
 
 export async function listThinkingPatterns(): Promise<PatternList> {
   return (await (await apiRequest('/patterns?scope=journey')).json()) as PatternList;

@@ -60,10 +60,11 @@ Xem bảng API ở [README](README.md#4-api-contract).
   - **Thói quen tuần này** (`WeeklyHabitCard`): mỗi thói quen một hàng 7 ngày; đánh dấu được các ngày đến lịch từ thứ Hai tới hôm nay. Ngày trước khi tạo thói quen (`createdOn`) hiện mờ và không bấm được, ở cả bảng tháng. Sửa, xóa tại hàng; thói quen tạm dừng/lưu trữ vẫn hiện để sửa nhưng không đánh dấu được. Thêm nhanh: gõ tên rồi mở pop-up tạo. Chưa có thói quen thì gợi ý vài mẫu.
   - **Xem cả tháng** (`HabitMonthTable`): bảng các ngày trong tháng, đánh dấu được ngày đến lịch đã qua. Cả hai bảng đọc và ghi cùng dữ liệu máy chủ; web không còn lưu dấu riêng trên trình duyệt.
   - **Mục tiêu của bạn** (`SelfCareGoalsChecklist`): danh sách tick, tiến độ, thêm nhanh (nhóm mặc định `CUSTOM`, đổi được khi nhập), sửa và xóa.
-- **Mobile:** trong tab **Góc thấu hiểu** (như `InsightView` của web):
-  - **Thẻ theo dõi thói quen:** mỗi thói quen hiện 7 ngày của tuần, chạm để đánh dấu hoặc bỏ đánh dấu hôm nay, kèm chuỗi ngày.
-  - **Mục tiêu:** danh sách theo nhóm; nút "Thêm mục tiêu" mở **pop-up** (nhóm, tên, mô tả); sửa và xóa mục tiêu.
-  - **Thêm thói quen:** pop-up có mẫu dựng sẵn hoặc tự đặt: tên, mục tiêu số và đơn vị, `DAILY` hoặc `WEEKLY` kèm các ngày trong tuần; sửa và xóa thói quen.
+- **Mobile** (từ 2026-12-25): hai khung trong tab **Góc thấu hiểu**, cùng quy tắc với web:
+  - **Thói quen tuần này:** mỗi thói quen một hàng 7 ngày, đánh dấu được các ngày đến lịch từ thứ Hai tới hôm nay; ngày tương lai, không đến lịch hoặc trước `createdOn` thì không bấm được. Dấu hiện ngay khi chạm; lưu hỏng thì trả lại như cũ và báo lỗi. Hiện số lần trong tuần, không hiện chuỗi ngày.
+  - **Xem cả tháng:** lịch tháng hiện tại dưới từng thói quen (không cuộn ngang như bảng của web), cùng dữ liệu.
+  - **Mục tiêu của bạn:** danh sách đánh dấu xong và thanh tiến độ.
+  - **Thêm, sửa, xóa** đều trong pop-up để bàn phím không che ô nhập. Thêm thói quen: mẫu dựng sẵn hoặc tự đặt, chọn mục tiêu đang `ACTIVE` để gắn hoặc tạo mục tiêu mới. Pop-up sửa có trạng thái (tạm dừng, lưu trữ…) và nút xóa có hỏi lại.
 
 ## 8. Tiêu chí chấp nhận
 
@@ -72,6 +73,7 @@ Xem bảng API ở [README](README.md#4-api-contract).
 - [x] Chuỗi ngày hằng tuần bỏ qua ngày không đến lịch; chuỗi hằng ngày dừng ở ngày bỏ lỡ (`HabitScheduleTest`).
 - [x] Liên hệ tâm trạng cần 7 mẫu mỗi nhóm và không nói nguyên nhân (`HabitMoodAssociationTest`).
 - [x] Mobile: tạo mục tiêu và thói quen (`e2e-expo-web.mjs`).
+- [x] Mobile: quy tắc ngày đánh dấu, tuần và tháng (`tests/habits.test.mjs`).
 - [x] Playwright web cho mục tiêu và thói quen với API giả lập (`insight-notes.spec.ts`, `selfcare-and-missing-features.spec.ts`).
 
 ## 9. Trạng thái triển khai
@@ -80,7 +82,7 @@ Xem bảng API ở [README](README.md#4-api-contract).
 |---|---|---|
 | Backend | đã kiểm chứng | |
 | Web | xong | |
-| Mobile | xong | Pop-up, thẻ theo dõi tuần, `WEEKLY`, sửa/xóa (2026-12-01); chưa chạy trên thiết bị thật |
+| Mobile | xong | Bố cục mới 2026-12-25: đã kiểm tra TypeScript, lint, test logic và Expo web với API giả lập; chưa thử trên điện thoại. Cùng đợt: sửa lỗi thói quen `DAILY` gửi kèm `daysOfWeek` nên bị từ chối `400` |
 
 ## 10. Câu hỏi mở
 

@@ -82,14 +82,15 @@ try {
   await tab('Tổng quan').click();
   await page.getByText('Kệ sách của bạn').waitFor();
   await tab('Góc thấu hiểu').click();
-  await page.getByText('Nhìn lại chính mình.').waitFor();
+  await page.getByText('Mục tiêu của bạn').waitFor();
   await visibleButton('Thêm mục tiêu').click();
   await page.getByRole('textbox', { name: 'Tên mục tiêu' }).fill('Synthetic daily reflection');
   await visibleButton('Tạo mục tiêu').click();
   await page.getByText('Synthetic daily reflection', { exact: true }).waitFor({ timeout: 15000 });
-  await visibleButton('Thêm thói quen cho Synthetic daily reflection').click();
-  await page.getByRole('textbox', { name: 'Tên thói quen' }).fill('Synthetic habit');
   await visibleButton('Thêm thói quen', { exact: true }).click();
+  await page.getByRole('textbox', { name: 'Tên thói quen' }).fill('Synthetic habit');
+  // Nút lưu trong pop-up trùng tên với nút mở nó.
+  await page.getByRole('button', { name: 'Thêm thói quen', exact: true }).last().click();
   await page.getByText('Synthetic habit', { exact: false }).first().waitFor({ timeout: 15000 });
   step('overview-and-insight-self-care');
 

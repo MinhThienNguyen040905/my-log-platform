@@ -85,7 +85,7 @@ Thiết kế thử Tổng quan web ngày 2026-12-19: giấy kem nét vẽ tay, c
 |---|---|---|
 | Backend | đã kiểm chứng | UC-15. Worker báo cáo và làm mới insight theo lịch mặc định **tắt** (`MYLOG_REPORTS_ENABLED`, `MYLOG_INSIGHTS_REFRESH_ENABLED`). 2026-12-10: `NarrativeRewriter` dùng chung `mylog.ai.*` nên giờ gọi Cloudflare Workers AI (xem [05-ai-analysis](../05-ai-analysis.md)); schema gửi đi có thứ tự trường cố định và nhận tên model `@cf/...` (`InsightNarrativeTest`). Chưa gọi thật narrative qua Cloudflare |
 | Web | đã kiểm chứng | UC-15 |
-| Mobile | đang làm | UC-15: Tổng quan mới có kệ sách tuần, số liệu và nhịp 30 ngày (2026-12-25); Góc thấu hiểu còn bố cục cũ, giữ kiểu suy nghĩ/hành trình và tự chăm sóc. Chưa thử bố cục mới trên thiết bị/iOS. Các kiểm chứng lịch sử xem UC-15. |
+| Mobile | đang làm | UC-15: Tổng quan mới có kệ sách tuần, số liệu và nhịp 30 ngày (2026-12-25); Góc thấu hiểu mới có note ghim, thói quen tuần/tháng và mục tiêu (2026-12-25). Chưa thử bố cục mới trên thiết bị/iOS. Các kiểm chứng lịch sử xem UC-15. |
 
 ## 8. Câu hỏi mở
 

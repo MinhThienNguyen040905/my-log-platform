@@ -34,12 +34,13 @@ export function Chip({ label, dotColor, selected = false, onPress, disabled, rol
 
 const styles = StyleSheet.create({
   base: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 2, borderColor: Palette.ink,
-    paddingHorizontal: Spacing.three - 4, alignSelf: 'flex-start' },
+    paddingHorizontal: Spacing.three - 4, alignSelf: 'flex-start', maxWidth: '100%' },
   static: { minHeight: 28, backgroundColor: Palette.surface, borderWidth: 1.5 },
   interactive: { minHeight: 44, backgroundColor: Palette.surface },
   selected: { backgroundColor: Palette.accent },
   pressed: { transform: [{ translateY: 1 }] },
   disabled: { opacity: 0.5 },
   dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: Palette.ink },
-  label: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
+  /** Nhãn dài hơn màn hình (tên mục tiêu) thì rút gọn thay vì tràn ngang. */
+  label: { flexShrink: 1, fontSize: 14, lineHeight: 18, fontWeight: '600' },
 });

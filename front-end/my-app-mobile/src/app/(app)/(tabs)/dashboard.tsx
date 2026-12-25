@@ -60,7 +60,7 @@ export default function DashboardScreen() {
     {userId ? <>
       <CheckinActions timezone={timezone} onSaved={() => void load()} />
       <WeeklyShelf key={`shelf-${userId}`} timezone={timezone} journalDays={journalDays}
-        mascot={toMascotChoice(profile?.mascot) === 'off' ? undefined : <MascotPanel mascot={profile?.mascot} variant="overview" />} />
+        mascot={toMascotChoice(profile?.mascot) === 'off' ? undefined : <MascotPanel mascot={profile?.mascot} />} />
       <OverviewData data={data} history={history} error={error} range={range} onRange={changeRange} onRetry={() => void load()} />
       {history && hasData(history) ? <PatternInsightsSection key={`patterns-${userId}`} /> : null}
       <RecentMemories key={`recent-${userId}`} />

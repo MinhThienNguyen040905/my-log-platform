@@ -106,7 +106,7 @@ Người dùng đã đồng ý triển khai phương án trong phiên làm việ
 
 - Web: `/dashboard` chứa dữ liệu gần đây và snapshot tuần/tháng; `/insight` chứa nhận định có căn cứ, kiểu suy nghĩ/hành trình, tự chăm sóc. `/reports/{id}/print` vẫn dùng cho chi tiết/in.
 - Mobile: xem [Tổng quan mobile](#tổng-quan-mobile--2026-12-25).
-- Linh vật Tổng quan nói số liệu người dùng 7 ngày gần nhất, linh vật Góc thấu hiểu nói sắc thái bài đã phân tích 30 ngày; không bịa khi thiếu dữ liệu. Chọn `off` thì ẩn; tuần `calm` không hiện mặt giận. Mobile vẫn dùng SVG/CSS web sinh vào `generated.ts` qua `scripts/generate-mascots.mjs` và WebView; tôn trọng giảm chuyển động. Kỳ báo cáo không đổi check-in/linh vật hôm nay hay consent/safety.
+- Linh vật Tổng quan nói số liệu người dùng 7 ngày gần nhất (linh vật ở Góc thấu hiểu đã bỏ từ 2026-12-25); không bịa khi thiếu dữ liệu. Chọn `off` thì ẩn; tuần `calm` không hiện mặt giận. Mobile vẫn dùng SVG/CSS web sinh vào `generated.ts` qua `scripts/generate-mascots.mjs` và WebView; tôn trọng giảm chuyển động. Kỳ báo cáo không đổi check-in/linh vật hôm nay hay consent/safety.
 - Xuất báo cáo vẫn theo contract cũ: CSV có BOM/chặn công thức bảng tính; mobile tạo tệp trong cache, chia sẻ rồi dọn tệp. PDF phản ánh snapshot đang xem.
 
 ### Thiết kế thử nghiệm Tổng quan web — 2026-12-19
@@ -145,7 +145,7 @@ Người dùng chọn thiết kế qua bản thử và yêu cầu áp dụng và
 
 ### Tổng quan là trang dữ liệu, Góc thấu hiểu để suy ngẫm (web) — 2026-12-25
 
-Người dùng chốt trong phiên ngày 2026-12-25. Phạm vi: `/dashboard` và `/insight` trên web; API không đổi, mobile giữ nguyên. Trên web, phần này **thay** quyết định ba góc nhìn ngày 2026-12-16, bố cục bản thử 2026-12-19, vị trí note/thói quen/việc nhỏ ngày 2026-12-24 và tủ sách hai kệ ở Góc thấu hiểu. Các quy tắc tính toán, consent, polling, availability và xuất báo cáo giữ nguyên.
+Người dùng chốt trong phiên ngày 2026-12-25. Phạm vi: `/dashboard` và `/insight` trên web; API không đổi; mobile có mục riêng bên dưới. Trên web, phần này **thay** quyết định ba góc nhìn ngày 2026-12-16, bố cục bản thử 2026-12-19, vị trí note/thói quen/việc nhỏ ngày 2026-12-24 và tủ sách hai kệ ở Góc thấu hiểu. Các quy tắc tính toán, consent, polling, availability và xuất báo cáo giữ nguyên.
 
 **Tổng quan (`/dashboard`)**
 
@@ -165,7 +165,7 @@ Người dùng chốt trong phiên ngày 2026-12-25. Phạm vi: `/dashboard` và
 
 **Kiểu dáng chung:** theo bản demo kệ sách tuần: tiêu đề viết tay có vệt lime, khung viền đen dày với bóng cứng, màu theo theme ([UC-04](../02-profile-consent/UC-04-onboarding-profile.md)), mặc định Giấy mực. Màn hẹp xếp một cột, không tràn ngang.
 
-**Trạng thái triển khai:** Web: đã kiểm chứng ngày 2026-12-25 bằng TypeScript, ESLint và Playwright với API giả lập trên Chromium desktop/khổ điện thoại (`overview-reports.spec.ts`, `weekly-bookshelf.spec.ts`, `insight-notes.spec.ts`). `pattern-insights.spec.ts`, `insight-mascot.spec.ts`, `report-detail.spec.ts`, `data-reset.spec.ts` cần backend và Mailpit local: đã cập nhật theo bố cục mới, chưa chạy lại. Mobile: Tổng quan xem mục dưới; Góc thấu hiểu mới chưa làm.
+**Trạng thái triển khai:** Web: đã kiểm chứng ngày 2026-12-25 bằng TypeScript, ESLint và Playwright với API giả lập trên Chromium desktop/khổ điện thoại (`overview-reports.spec.ts`, `weekly-bookshelf.spec.ts`, `insight-notes.spec.ts`). `pattern-insights.spec.ts`, `insight-mascot.spec.ts`, `report-detail.spec.ts`, `data-reset.spec.ts` cần backend và Mailpit local: đã cập nhật theo bố cục mới, chưa chạy lại. Mobile: xem hai mục dưới.
 
 ### Tổng quan mobile — 2026-12-25
 
@@ -177,7 +177,17 @@ Người dùng duyệt qua bản thử bấm được trong phiên ngày 2026-12
 - **Nhìn lại tháng** là màn riêng `/monthly`, mở bằng nút "Xem tháng" trên kệ; tham số `report` giữ tháng đang xem.
 - **Khoảng thời gian** là ba nút 7/30/90 ngày (mặc định 30, tham số `range`) thay cho dropdown.
 - Tiêu đề dùng chữ viết tay Patrick Hand đóng kèm app; màu theo theme Giấy mực. Chọn theme trên mobile chưa có.
-- Góc thấu hiểu trên mobile không còn "Nhịp của bạn trong 30 ngày"; các phần khác giữ như cũ.
+- Góc thấu hiểu trên mobile không còn "Nhịp của bạn trong 30 ngày"; bố cục mới xem mục dưới.
+
+### Góc thấu hiểu mobile — 2026-12-25
+
+Người dùng duyệt qua bản thử bấm được trong phiên ngày 2026-12-25. Cùng nội dung với Góc thấu hiểu web ở trên, xếp một cột: note ghim, thói quen tuần này, mục tiêu. Khác web ở các điểm:
+
+- **AI nhận định về bạn:** gỡ note thì dòng "Đã gỡ… Hoàn tác" hiện ngay tại chỗ note đó trong 6 giây rồi mới gọi `PATCH HIDDEN`. Rời tab hoặc đưa app xuống nền thì chốt việc gỡ ngay. Gỡ không thành công thì note hiện lại và có báo lỗi.
+- **Chạm "Xem câu bạn đã viết"** mở pop-up một trang: câu trích, phản hồi, kế hoạch 3 tuần, theo dõi. "Đúng vậy" lưu rồi mở kế hoạch; "Không hẳn" mở phần chọn lý do.
+- **Thói quen và mục tiêu:** xem [UC-16](../09-selfcare/UC-16-goals-habits.md).
+- Không còn linh vật nói sắc thái ở tab này (giống web); linh vật ở Tổng quan giữ nguyên.
+- Lối vào Hộp lưu giữ chưa có, sẽ thêm khi làm phần đó trên mobile.
 
 
 ## 8. Tiêu chí chấp nhận
@@ -196,7 +206,7 @@ Người dùng duyệt qua bản thử bấm được trong phiên ngày 2026-12
 |---|---|---|
 | Backend | đã kiểm chứng | Các test ở mục 8 |
 | Web | đã kiểm chứng | Playwright ở mục 8 |
-| Mobile | đang làm | Tổng quan mới 2026-12-25: đạt TypeScript, lint, 5 test logic (`tests/reports.test.mjs`), bundle Android; Playwright trên Expo web với API giả lập ở khổ 360/390 cho đủ dữ liệu, thiếu chỉ số, người mới, khoảng trống, đang chuẩn bị, chức năng tắt và lỗi mạng. Chưa thử trên điện thoại hoặc iOS. Các ghi nhận sau là của bố cục cũ: tab Tổng quan và Góc thấu hiểu, báo cáo, góc nhìn, linh vật (Playwright chỉ đọc trên Expo web; 4 linh vật × 5 biểu cảm từ đúng tài liệu HTML của WebView). 2026-12-03, Android emulator với backend local: danh sách tuần (gộp phiên bản), chi tiết báo cáo, tạo lại (polling tới khi sẵn sàng), góc nhìn làm mới/căn cứ SVG/căn cứ tỉ lệ/ẩn. Chưa kiểm chứng trên iOS; nhánh `409` của nút tạo lại chưa thử trên UI vì local tắt giới hạn tuần. Cũng ngày 2026-12-03, trên emulator: thẻ trung bình 30 ngày với 7/30/90 ngày; biểu đồ xu hướng ở cả ba chế độ; sắc thái %; chủ đề; hộp hỗ trợ mở màn hỗ trợ an toàn; "Tải CSV" và "Lưu PDF" mở bảng chia sẻ đúng tên tệp và xóa tệp tạm sau đó. PDF chỉ kiểm tra là tệp hợp lệ 1 trang, chưa mở xem nội dung |
+| Mobile | đang làm | Góc thấu hiểu mới 2026-12-25: đạt TypeScript, lint, test logic, bundle Android và Playwright trên Expo web với API giả lập ở khổ 360/390 (đủ dữ liệu, trống, chưa bật consent, lỗi mạng); chưa thử trên điện thoại. Tổng quan mới 2026-12-25: đạt TypeScript, lint, 5 test logic (`tests/reports.test.mjs`), bundle Android; Playwright trên Expo web với API giả lập ở khổ 360/390 cho đủ dữ liệu, thiếu chỉ số, người mới, khoảng trống, đang chuẩn bị, chức năng tắt và lỗi mạng. Chưa thử trên điện thoại hoặc iOS. Các ghi nhận sau là của bố cục cũ: tab Tổng quan và Góc thấu hiểu, báo cáo, góc nhìn, linh vật (Playwright chỉ đọc trên Expo web; 4 linh vật × 5 biểu cảm từ đúng tài liệu HTML của WebView). 2026-12-03, Android emulator với backend local: danh sách tuần (gộp phiên bản), chi tiết báo cáo, tạo lại (polling tới khi sẵn sàng), góc nhìn làm mới/căn cứ SVG/căn cứ tỉ lệ/ẩn. Chưa kiểm chứng trên iOS; nhánh `409` của nút tạo lại chưa thử trên UI vì local tắt giới hạn tuần. Cũng ngày 2026-12-03, trên emulator: thẻ trung bình 30 ngày với 7/30/90 ngày; biểu đồ xu hướng ở cả ba chế độ; sắc thái %; chủ đề; hộp hỗ trợ mở màn hỗ trợ an toàn; "Tải CSV" và "Lưu PDF" mở bảng chia sẻ đúng tên tệp và xóa tệp tạm sau đó. PDF chỉ kiểm tra là tệp hợp lệ 1 trang, chưa mở xem nội dung |
 
 ## 10. Câu hỏi mở
 

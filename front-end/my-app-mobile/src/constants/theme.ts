@@ -39,6 +39,9 @@ export const Shelf = {
   ],
 } as const;
 
+/** Giấy note ghim ở Góc thấu hiểu (`--theme-note-*` của web) và màu ghim. */
+export const Notes = { papers: ['#F3EBDD', '#FFFFFF', '#E5E2E1'], pin: '#FF6B6B', pinShade: '#C93F3F' } as const;
+
 export const Spacing = { half: 2, one: 4, two: 8, three: 16, four: 24, five: 32, six: 64 } as const;
 export const Radius = { control: 14, card: 18, paper: 8 } as const;
 export const Border = { width: 2, color: Palette.ink } as const;

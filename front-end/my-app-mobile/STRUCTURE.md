@@ -12,7 +12,7 @@ my-app-mobile/
 │   │   ├── (auth)/                Login, register, email verification
 │   │   ├── (onboarding)/          First-use flow
 │   │   └── (app)/                 Signed-in area: Stack of detail screens
-│   │       └── (tabs)/            Bottom tabs: journal (with calendar sheet), dashboard (weekly shelf + numbers + 30-day patterns), insights (thinking patterns + self-care), profile
+│   │       └── (tabs)/            Bottom tabs: journal (with calendar sheet), dashboard (weekly shelf + numbers + 30-day patterns), insights (pinned AI notes + habits + goals), profile
 │   ├── features/
 │   │   ├── auth/                  Session, auth API, forms
 │   │   ├── onboarding/            Profile setup
@@ -22,7 +22,7 @@ my-app-mobile/
 │   │   ├── checkin/               Daily check-in API and UI
 │   │   ├── feedback/              Feedback form and API
 │   │   ├── safety/                Approved-resource API and support modal
-│   │   ├── selfcare/              Goals and habits: API, pop-ups, weekly tracker
+│   │   ├── selfcare/              Goals and habits: API, day rules (`habit-days.ts`), week/month tracker, checklist, pop-ups
 │   │   ├── mascot/                Mascot panel/picker; `generated.ts` comes from scripts/generate-mascots.mjs
 │   │   ├── companion/             Writing companion (chat sheet, state machine, editor wiring)
 │   │   ├── calming/               Breathing, ambient sound (`ambient-script.ts` from scripts/generate-ambient.mjs), vent prompt

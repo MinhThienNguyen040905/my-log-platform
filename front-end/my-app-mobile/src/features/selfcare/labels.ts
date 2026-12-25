@@ -6,6 +6,13 @@ export const GOAL_CATEGORIES = {
 export type GoalCategory = keyof typeof GOAL_CATEGORIES;
 export const categoryLabel = (code: string) => GOAL_CATEGORIES[code as GoalCategory] ?? code;
 
+export const GOAL_STATUSES: Record<string, string> = {
+  ACTIVE: 'Đang thực hiện', PAUSED: 'Tạm dừng', COMPLETED: 'Đã đạt', ARCHIVED: 'Lưu trữ',
+};
+export const HABIT_STATUSES: Record<string, string> = { ACTIVE: 'Đang theo dõi', PAUSED: 'Tạm dừng', ARCHIVED: 'Lưu trữ' };
+/** Gợi ý khi chưa có thói quen nào, giống web. */
+export const HABIT_STARTERS = ['Tập thể dục', 'Uống đủ nước', 'Học tập / Làm việc hiệu quả', 'Ăn uống lành mạnh'];
+
 export const UNITS: Record<string, string> = { minutes: 'phút', times: 'lần', sessions: 'buổi', pages: 'trang', steps: 'bước', glasses: 'cốc' };
 export const unitLabel = (code: string) => UNITS[code] ?? code;
 
