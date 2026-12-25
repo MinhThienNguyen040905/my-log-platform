@@ -70,13 +70,13 @@ Nhóm `/keepsakes/wins` trong [README mục 4](README.md#4-api-contract). Bật/
 - [x] (Giai đoạn 2) Có tập đánh giá synthetic; câu không có trong bài luôn bị loại.
 - [x] (Giai đoạn 2) Không đọc bài khi thiếu một trong hai consent; tắt đi thì các câu ẩn ngay.
 - [x] (Giai đoạn 2) Câu đã xóa không quay lại, kể cả khi bài được sửa.
-- [ ] (Giai đoạn 2) Chạy tập đánh giá với model thật.
+- [x] (Giai đoạn 2) Chạy tập đánh giá với model thật (2026-12-25, `gpt-6.1-terra` qua modelapi.vn, một lượt): tìm đúng 8/8, 0 câu sai, 0 lỗi gọi. Tập nhỏ và prompt được viết cùng lúc với tập, nên chưa đủ để kết luận về bài viết thật.
 
 ## 9. Trạng thái triển khai
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đã kiểm chứng | Giai đoạn 1: `SmallWinService`, `KeepsakeController`, `V35`; `KeepsakeIntegrationTest`, `M7IntegrationTest`, `DataResetIntegrationTest`. Giai đoạn 2: `JournalWinService`, `SmallWinReadingService`, `V37`; `JournalWinIntegrationTest` với bộ đọc giả, `SmallWinQuotesTest`, `OpenAiSmallWinReaderTest`. Mặc định tắt (`MYLOG_SMALL_WINS_READER_PROVIDER=none`), chưa đo với model thật. `V35`, `V37` chưa áp dụng lên database đang cấu hình |
+| Backend | đã kiểm chứng | Giai đoạn 1: `SmallWinService`, `KeepsakeController`, `V35`; `KeepsakeIntegrationTest`, `M7IntegrationTest`, `DataResetIntegrationTest`. Giai đoạn 2: `JournalWinService`, `SmallWinReadingService`, `V37`; `JournalWinIntegrationTest` với bộ đọc giả, `SmallWinQuotesTest`, `OpenAiSmallWinReaderTest`. Mặc định tắt (`MYLOG_SMALL_WINS_READER_PROVIDER=none`), đo với model thật một lượt (mục 8). `V35`, `V37` chưa áp dụng lên database đang cấu hình |
 | Web | đã kiểm chứng | Ngăn Tiến bộ nhỏ với công tắc và nhãn "Từ nhật ký", thẻ Lời nhắn; Playwright `keepsakes.spec.ts` với API giả lập |
 | Mobile | chưa làm | Làm sau web |
 
