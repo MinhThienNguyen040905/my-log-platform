@@ -23,6 +23,7 @@ my-app-mobile/
 │   │   ├── feedback/              Feedback form and API
 │   │   ├── safety/                Approved-resource API and support modal
 │   │   ├── selfcare/              Goals and habits: API, day rules (`habit-days.ts`), week/month tracker, checklist, pop-ups
+│   │   ├── keepsakes/             Letters, small wins, achievements (`/keepsakes`), due-letter card
 │   │   ├── mascot/                Mascot panel/picker; `generated.ts` comes from scripts/generate-mascots.mjs
 │   │   ├── companion/             Writing companion (chat sheet, state machine, editor wiring)
 │   │   ├── calming/               Breathing, ambient sound (`ambient-script.ts` from scripts/generate-ambient.mjs), vent prompt

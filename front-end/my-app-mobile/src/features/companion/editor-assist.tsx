@@ -80,7 +80,7 @@ export function useEditorAssist({ controllerRef, getDraft, moodCode, pickedMood,
       ?? await createGoal({ category, title: 'Chăm sóc nhịp sống mỗi ngày' });
     await createHabit(goal.id, {
       title: suggestion.presetTitle ?? 'Thói quen tự chăm sóc', targetValue: suggestion.presetTargetValue ?? 1,
-      unit: suggestion.presetUnit ?? 'times', frequencyType: 'DAILY', daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
+      unit: suggestion.presetUnit ?? 'times', frequencyType: 'DAILY',
       toolCode: suggestion.presetToolCode ?? undefined,
     });
   };

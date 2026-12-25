@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppButton, AppText, Chip, Sheet, TextField } from '@/components/ui';
 import { Palette, Spacing } from '@/constants/theme';
 import { createGoal, createHabit, deleteHabit, updateHabit, type FrequencyType, type Goal, type Habit, type HabitInput } from './api';
-import { confirmDelete } from './confirm';
+import { confirmDelete } from '@/lib/confirm';
 import { HABIT_STATUSES, HABIT_TEMPLATES, UNITS, WEEKDAYS } from './labels';
 
 type Props = { habit: Habit | null; /** Tên điền sẵn khi thêm mới. */ title?: string; goals: Goal[]; onClose: () => void; onSaved: () => void };

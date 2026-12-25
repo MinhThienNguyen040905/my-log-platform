@@ -2,7 +2,7 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 
-> **Trạng thái spec:** viết theo kế hoạch người dùng đã duyệt ngày 2026-12-25, đã có code trên backend và web. Các mục ghi "đề xuất" là phần còn chờ xác nhận.
+> **Trạng thái spec:** viết theo kế hoạch người dùng đã duyệt ngày 2026-12-25, đã có code trên backend, web và mobile. Các mục ghi "đề xuất" là phần còn chờ xác nhận.
 
 - **Feature:** [Hộp lưu giữ](README.md)
 - **Catalog:** UC-33 trong [`USE_CASE_CATALOG.md`](../../backend/docs/USE_CASE_CATALOG.md) (bổ trợ, spec này được ưu tiên)
@@ -60,7 +60,7 @@ Người dùng đã đăng nhập.
 ## 7. Giao diện web và mobile
 
 - **Web:** ngăn Thành tựu trong Hộp lưu giữ; phần rút gọn trong thẻ Lời nhắn. Mỗi thành tựu dùng icon huy chương (`Medal` của lucide).
-- **Mobile:** làm sau web.
+- **Mobile:** ngăn Thành tựu với icon huy chương và phần "Nhìn lại động lực". Thành tựu mới chỉ được ghi nhận và báo khi người dùng mở ngăn. Lời nhắn chưa có.
 
 ## 8. Tiêu chí chấp nhận
 
@@ -76,7 +76,7 @@ Người dùng đã đăng nhập.
 |---|---|---|
 | Backend | đã kiểm chứng | `Achievement`, `AchievementService`, `KeepsakeController`, `V36` (chưa áp dụng lên database đang cấu hình); `AchievementTest`, `KeepsakeIntegrationTest`, `M7IntegrationTest`, `DataResetIntegrationTest` |
 | Web | đã kiểm chứng | Ngăn Thành tựu, thẻ Lời nhắn; Playwright `keepsakes.spec.ts` với API giả lập |
-| Mobile | chưa làm | Làm sau web |
+| Mobile | đang làm | Ngăn Thành tựu và "Nhìn lại động lực". Kiểm tra trên Expo web với API giả lập; chưa thử với API thật và điện thoại thật. Thẻ Lời nhắn chưa có trên mobile |
 
 ## 10. Câu hỏi mở
 

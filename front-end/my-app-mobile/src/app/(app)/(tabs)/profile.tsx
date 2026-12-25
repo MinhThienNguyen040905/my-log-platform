@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppButton, AppText, PaperCard, Screen, ScreenHeader, StatusView, TAB_EDGES, TextField } from '@/components/ui';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
+import { KeepsakesLink } from '@/features/keepsakes/keepsakes-link';
 import { MascotPicker } from '@/features/mascot/mascot-picker';
 import { getConsents, revokeConsent, updateProfile, type Consent } from '@/features/user/api';
 import { Palette, Spacing } from '@/constants/theme';
@@ -55,6 +56,7 @@ export default function ProfileScreen() {
     onRetry={() => void session.reload()} /></Screen>;
   return <Screen edges={TAB_EDGES}>
     <ScreenHeader eyebrow="TÀI KHOẢN" title="Hồ sơ của bạn." />
+    <View style={styles.keepsakes}><KeepsakesLink /></View>
     <ProfileAvatarCard key={profile.userId} profile={profile} onChange={session.setProfile} disabled={busy} />
     <PaperCard style={styles.card}>
       <TextField label="Tên hiển thị" value={displayName} onChangeText={setDisplayName} maxLength={120} />
@@ -83,5 +85,5 @@ export default function ProfileScreen() {
   </Screen>;
 }
 const styles = StyleSheet.create({
-  card: { gap: Spacing.three, marginBottom: Spacing.four }, consent: { gap: Spacing.two }, actions: { marginBottom: Spacing.four },
+  card: { gap: Spacing.three, marginBottom: Spacing.four }, consent: { gap: Spacing.two }, keepsakes: { marginBottom: Spacing.four }, actions: { marginBottom: Spacing.four },
   error: { color: Palette.danger } });

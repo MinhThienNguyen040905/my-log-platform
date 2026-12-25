@@ -1,5 +1,12 @@
 # Tổng quan trạng thái MyLog mobile — đối chiếu source 2026-12-06
 
+## Hộp lưu giữ — 2026-12-25
+
+- Màn `/keepsakes` (`src/features/keepsakes`) có ba ngăn Thư, Tiến bộ nhỏ, Thành tựu; vào từ tab Tôi và cuối Góc thấu hiểu. Tổng quan hiện thẻ báo khi có thư đến ngày mở. Spec: UC-18, UC-19, UC-33.
+- Sửa lỗi: thêm thói quen hằng ngày từ gợi ý trong màn viết bị máy chủ từ chối (`daysOfWeek` gửi kèm `DAILY`).
+- Kiểm tra: `tsc`, lint, test logic, Expo web với API giả lập ở 360 và 390 px, bundle Android. **Chưa** thử với API thật (cần backend có `V34`–`V37`), điện thoại Android thật và iOS.
+- Còn mở: thẻ Lời nhắn trong Công cụ dịu, làm cùng Chơi dịu.
+
 ## Góc thấu hiểu mới — 2026-12-25
 
 - Note ghim "AI nhận định về bạn" (gỡ, hoàn tác 6 giây, phản hồi, kế hoạch 3 tuần), thói quen 7 ngày và cả tháng (đánh dấu được ngày trước), mục tiêu dạng danh sách. Spec: UC-15 "Góc thấu hiểu mobile", UC-16.

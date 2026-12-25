@@ -25,6 +25,11 @@ export function formatShortDay(value: string): string {
   return `${date.getDate()}/${date.getMonth() + 1}`;
 }
 
+/** "25/11/2026" */
+export function formatFullDate(value: string): string {
+  return value.split('-').map(Number).reverse().join('/');
+}
+
 /** "Tháng 11, 2026" */
 export function formatMonth(value: string | Date): string {
   const date = typeof value === 'string' ? parseLocalDate(value) : value;
