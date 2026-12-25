@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppButton, AppText, Chip, Sheet, TextField } from '@/components/ui';
 import { Palette } from '@/constants/theme';
 import { createGoal, deleteGoal, updateGoal, type Goal } from './api';
-import { confirmDelete } from './confirm';
+import { confirmDelete } from '@/lib/confirm';
 import { GOAL_CATEGORIES, GOAL_STATUSES, type GoalCategory } from './labels';
 
 type Props = { goal: Goal | null; onClose: () => void; onSaved: () => void };

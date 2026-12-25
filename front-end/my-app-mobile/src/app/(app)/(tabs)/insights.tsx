@@ -4,6 +4,7 @@ import { AppText, Screen, TAB_EDGES } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { PatternNotes } from '@/features/insights/pattern-notes';
+import { KeepsakesLink } from '@/features/keepsakes/keepsakes-link';
 import { SelfCareSection } from '@/features/selfcare/self-care-section';
 
 /** Góc thấu hiểu (spec UC-15 mục 7): note ghim để suy ngẫm, rồi thói quen tuần này và mục tiêu. Số liệu nằm ở Tổng quan. */
@@ -20,6 +21,7 @@ export default function InsightsScreen() {
     {userId ? <View key={userId} style={styles.stack}>
       <PatternNotes onPlanStarted={() => setSelfCareVersion((value) => value + 1)} />
       <SelfCareSection key={selfCareVersion} />
+      <KeepsakesLink />
     </View> : null}
   </View></Screen>;
 }

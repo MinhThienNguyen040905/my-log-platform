@@ -2,7 +2,7 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 
-> **Trạng thái spec:** viết theo kế hoạch người dùng đã duyệt ngày 2026-12-25, đã có code trên backend và web. Các mục ghi "đề xuất" là phần còn chờ xác nhận.
+> **Trạng thái spec:** viết theo kế hoạch người dùng đã duyệt ngày 2026-12-25, đã có code trên backend, web và mobile. Các mục ghi "đề xuất" là phần còn chờ xác nhận.
 
 - **Feature:** [Hộp lưu giữ](README.md)
 - **Catalog:** UC-18 trong [`USE_CASE_CATALOG.md`](../../backend/docs/USE_CASE_CATALOG.md) (bổ trợ, spec này được ưu tiên)
@@ -50,7 +50,7 @@ Nhóm `/keepsakes/letters` và `/keepsakes/preferences` trong [README mục 4](R
 ## 7. Giao diện web và mobile
 
 - **Web:** ngăn Thư trong Hộp lưu giữ; thẻ Lời nhắn trong Công cụ dịu; thẻ báo nhỏ trên Tổng quan.
-- **Mobile:** làm sau web.
+- **Mobile:** ngăn Thư trong Hộp lưu giữ, viết và đọc thư trong pop-up; thẻ báo nhỏ trên Tổng quan. Nội dung thư chỉ nằm trong pop-up đang đọc. Mở sớm và xóa đều hỏi lại. Lời nhắn chưa có.
 
 ## 8. Tiêu chí chấp nhận
 
@@ -67,7 +67,7 @@ Nhóm `/keepsakes/letters` và `/keepsakes/preferences` trong [README mục 4](R
 |---|---|---|
 | Backend | đã kiểm chứng | `FutureLetterService`, `KeepsakeController`, `V34` (chưa áp dụng lên database đang cấu hình); `KeepsakeIntegrationTest`, `M7IntegrationTest`, `DataResetIntegrationTest` |
 | Web | đã kiểm chứng | `features/keepsakes`, thẻ Lời nhắn trong `CalmingToolsPanel`; Playwright `keepsakes.spec.ts` với API giả lập |
-| Mobile | chưa làm | Làm sau web |
+| Mobile | đang làm | Ngăn Thư, thẻ báo ở Tổng quan, công tắc thẻ báo. Kiểm tra trên Expo web với API giả lập; chưa thử với API thật và điện thoại thật. Thẻ Lời nhắn chưa có trên mobile |
 
 ## 10. Câu hỏi mở
 

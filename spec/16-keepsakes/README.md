@@ -9,7 +9,7 @@ Nơi người dùng giữ lại những điều của chính mình: thư gửi b
 - **Module backend:** `com.mylog.keepsake`
 - **API gốc:** `/api/v1/keepsakes`
 - **Web:** [`features/keepsakes`](../../front-end/my-app-web/features/keepsakes), trang `/keepsakes`
-- **Mobile:** chưa làm
+- **Mobile:** [`src/features/keepsakes`](../../front-end/my-app-mobile/src/features/keepsakes), màn `/keepsakes`
 - **Migration:** `V34` (thư và tùy chọn thẻ báo), `V35` (tiến bộ nhỏ), `V36` (thành tựu và động lực), `V37` (tiến bộ nhỏ từ nhật ký)
 - **Tài liệu bổ trợ:** [`SELF_COMPASSION_FEATURE_PROPOSALS.md`](../../backend/docs/SELF_COMPASSION_FEATURE_PROPOSALS.md)
 
@@ -20,7 +20,7 @@ Giúp người dùng nhìn lại sự cố gắng của mình bằng những gì
 - **Trong phạm vi:** trang Hộp lưu giữ có ba ngăn (Thư, Tiến bộ nhỏ, Thành tựu); thẻ **Lời nhắn** trong bảng Công cụ dịu.
 - **Ngoài phạm vi:** email và thông báo đẩy; chia sẻ, xếp hạng, so sánh với người khác; điểm thưởng; AI viết hoặc phân tích thư.
 
-**Lối vào:** Tổng quan, Góc thấu hiểu và bảng Công cụ dịu. Từ Công cụ dịu, liên kết "Mở Hộp lưu giữ" mở thẻ trình duyệt mới để không mất bài đang viết.
+**Lối vào:** Tổng quan, Góc thấu hiểu và bảng Công cụ dịu. Từ Công cụ dịu, liên kết "Mở Hộp lưu giữ" mở thẻ trình duyệt mới để không mất bài đang viết. Trên mobile, lối vào là một dòng ở tab Tôi và cuối Góc thấu hiểu, cùng thẻ báo thư ở Tổng quan; Lời nhắn trong Công cụ dịu chưa có.
 
 **Thẻ Lời nhắn** trong Công cụ dịu hiện:
 
@@ -29,7 +29,7 @@ Giúp người dùng nhìn lại sự cố gắng của mình bằng những gì
 - ba thành tựu gần nhất đã được ghi nhận;
 - ngăn chưa có gì thì ẩn. Cả ba đều trống thì hiện một câu giới thiệu và liên kết mở Hộp lưu giữ.
 
-Chuyển ngăn không làm mất nội dung đang viết dở.
+Chuyển ngăn không làm mất nội dung đang viết dở. Trên mobile, thư mới và tiến bộ nhỏ mới viết dở còn được giữ khi đóng pop-up hoặc rời màn, chỉ trong bộ nhớ và mất khi tắt app hoặc đổi tài khoản.
 
 ## 2. Use case
 
@@ -99,9 +99,9 @@ Chuyển ngăn không làm mất nội dung đang viết dở.
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| UC-18 | đang làm | Backend và web xong, gồm thẻ Lời nhắn; mobile chưa làm. `V34` chưa áp dụng lên database đang cấu hình |
-| UC-19 | đang làm | Backend và web xong; phần AI chỉ chạy local, đo một lượt với model thật đạt 8/8, không câu sai trên 22 bài synthetic; mobile chưa làm. `V35`, `V37` chưa áp dụng lên database đang cấu hình |
-| UC-33 | đang làm | Backend và web xong; mobile chưa làm. `V36` chưa áp dụng lên database đang cấu hình |
+| UC-18 | đang làm | Backend và web xong, gồm thẻ Lời nhắn; mobile xong phần ngăn Thư và thẻ báo, chưa có Lời nhắn. `V34` chưa áp dụng lên database đang cấu hình |
+| UC-19 | đang làm | Backend và web xong; phần AI chỉ chạy local, đo một lượt với model thật đạt 8/8, không câu sai trên 22 bài synthetic; mobile xong phần ngăn, chưa có Lời nhắn. `V35`, `V37` chưa áp dụng lên database đang cấu hình |
+| UC-33 | đang làm | Backend và web xong; mobile xong phần ngăn, chưa có Lời nhắn. `V36` chưa áp dụng lên database đang cấu hình |
 
 ## 8. Câu hỏi mở
 

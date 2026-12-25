@@ -2,7 +2,7 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 
-> **Trạng thái spec:** viết theo kế hoạch người dùng đã duyệt ngày 2026-12-25, cả hai giai đoạn đã có code trên backend và web. Giai đoạn 2 đổi theo quyết định của người dùng cùng ngày: AI **hiện thẳng tiến bộ nhỏ**, không phải gợi ý chờ xác nhận. AI chưa được duyệt để chạy ngoài máy local. Các mục ghi "đề xuất" là phần còn chờ xác nhận.
+> **Trạng thái spec:** viết theo kế hoạch người dùng đã duyệt ngày 2026-12-25, cả hai giai đoạn đã có code trên backend, web và mobile. Giai đoạn 2 đổi theo quyết định của người dùng cùng ngày: AI **hiện thẳng tiến bộ nhỏ**, không phải gợi ý chờ xác nhận. AI chưa được duyệt để chạy ngoài máy local. Các mục ghi "đề xuất" là phần còn chờ xác nhận.
 
 - **Feature:** [Hộp lưu giữ](README.md)
 - **Catalog:** UC-19 trong [`USE_CASE_CATALOG.md`](../../backend/docs/USE_CASE_CATALOG.md) (bổ trợ, spec này được ưu tiên)
@@ -61,7 +61,7 @@ Nhóm `/keepsakes/wins` trong [README mục 4](README.md#4-api-contract). Bật/
 ## 7. Giao diện web và mobile
 
 - **Web:** ngăn Tiến bộ nhỏ trong Hộp lưu giữ; thẻ Lời nhắn; công tắc "Hiện tiến bộ nhỏ từ nhật ký" ở đầu danh sách. Cài đặt liệt kê quyền này và cho thu hồi.
-- **Mobile:** làm sau web.
+- **Mobile:** ngăn Tiến bộ nhỏ, ghi và sửa trong pop-up, gắn được với một trong 20 bài gần nhất; cùng công tắc và nhãn "Từ nhật ký" như web. Lời nhắn chưa có.
 
 ## 8. Tiêu chí chấp nhận
 
@@ -78,7 +78,7 @@ Nhóm `/keepsakes/wins` trong [README mục 4](README.md#4-api-contract). Bật/
 |---|---|---|
 | Backend | đã kiểm chứng | Giai đoạn 1: `SmallWinService`, `KeepsakeController`, `V35`; `KeepsakeIntegrationTest`, `M7IntegrationTest`, `DataResetIntegrationTest`. Giai đoạn 2: `JournalWinService`, `SmallWinReadingService`, `V37`; `JournalWinIntegrationTest` với bộ đọc giả, `SmallWinQuotesTest`, `OpenAiSmallWinReaderTest`. Mặc định tắt (`MYLOG_SMALL_WINS_READER_PROVIDER=none`), đo với model thật một lượt (mục 8). `V35`, `V37` chưa áp dụng lên database đang cấu hình |
 | Web | đã kiểm chứng | Ngăn Tiến bộ nhỏ với công tắc và nhãn "Từ nhật ký", thẻ Lời nhắn; Playwright `keepsakes.spec.ts` với API giả lập |
-| Mobile | chưa làm | Làm sau web |
+| Mobile | đang làm | Ngăn Tiến bộ nhỏ với công tắc và nhãn "Từ nhật ký". Kiểm tra trên Expo web với API giả lập; chưa thử với API thật và điện thoại thật. Thẻ Lời nhắn chưa có trên mobile |
 
 ## 10. Câu hỏi mở
 

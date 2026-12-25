@@ -187,7 +187,7 @@ Người dùng duyệt qua bản thử bấm được trong phiên ngày 2026-12
 - **Chạm "Xem câu bạn đã viết"** mở pop-up một trang: câu trích, phản hồi, kế hoạch 3 tuần, theo dõi. "Đúng vậy" lưu rồi mở kế hoạch; "Không hẳn" mở phần chọn lý do.
 - **Thói quen và mục tiêu:** xem [UC-16](../09-selfcare/UC-16-goals-habits.md).
 - Không còn linh vật nói sắc thái ở tab này (giống web); linh vật ở Tổng quan giữ nguyên.
-- Lối vào Hộp lưu giữ chưa có, sẽ thêm khi làm phần đó trên mobile.
+- Cuối trang có lối vào [Hộp lưu giữ](../16-keepsakes/README.md). Khi có thư đến ngày mở, đầu Tổng quan hiện một thẻ nhỏ (UC-18).
 
 
 ## 8. Tiêu chí chấp nhận

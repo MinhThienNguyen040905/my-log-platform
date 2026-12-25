@@ -9,6 +9,7 @@ import { CheckinActions } from '@/features/checkin/checkin-actions';
 import { todayIn } from '@/features/checkin/labels';
 import { PatternInsightsSection } from '@/features/insights/pattern-insights-section';
 import { WeeklyShelf } from '@/features/insights/weekly-shelf';
+import { DueLetterCard } from '@/features/keepsakes/due-letter-card';
 import { MascotPanel } from '@/features/mascot/mascot-panel';
 import { toMascotChoice } from '@/features/mascot/mascots';
 import { getDashboard, type Dashboard } from '@/features/overview/api';
@@ -58,6 +59,7 @@ export default function DashboardScreen() {
       <AppText variant="caption">{formatDay(todayIn(timezone))}{streak ? ` · đã viết ${streak} ngày liên tục` : ''}</AppText>
     </View>
     {userId ? <>
+      <DueLetterCard key={`letter-${userId}`} />
       <CheckinActions timezone={timezone} onSaved={() => void load()} />
       <WeeklyShelf key={`shelf-${userId}`} timezone={timezone} journalDays={journalDays}
         mascot={toMascotChoice(profile?.mascot) === 'off' ? undefined : <MascotPanel mascot={profile?.mascot} />} />
