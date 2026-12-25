@@ -1,7 +1,6 @@
 package com.mylog.user.application;
 
 import com.mylog.identity.application.IdentityService;
-import com.mylog.identity.application.query.SessionSummary;
 import com.mylog.journal.application.JournalAssetService;
 import com.mylog.journal.application.JournalAssetService.StoredFile;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -9,8 +8,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -24,7 +21,6 @@ import java.util.UUID;
 @Service
 @ConditionalOnProperty(prefix = "mylog.identity", name = "enabled", havingValue = "true")
 public class DataResetService {
-    static final Duration RECENT_LOGIN = Duration.ofMinutes(10);
     private final IdentityService identity;
     private final AccountDataReset reset;
     private final JournalAssetService assets;
@@ -37,7 +33,7 @@ public class DataResetService {
     }
 
     public void reset(UUID userId, UUID sessionId, String password) {
-        confirmIdentity(userId, sessionId, password);
+        identity.confirmIdentity(userId, sessionId, password, "data-reset");
         List<StoredFile> files = transactions.execute(status -> {
             reset.lock(userId);
             List<StoredFile> stored = assets.storedFiles(userId);
@@ -45,18 +41,5 @@ public class DataResetService {
             return stored;
         });
         assets.deleteStoredFiles(Objects.requireNonNullElse(files, List.of()));
-    }
-
-    private void confirmIdentity(UUID userId, UUID sessionId, String password) {
-        if (identity.hasPassword(userId)) {
-            try { identity.reauthenticateLimited(userId, password, "data-reset"); }
-            catch (IdentityService.InvalidCredentialsException e) { throw new DataResetDeniedException("PASSWORD_INCORRECT"); }
-            return;
-        }
-        Instant signedIn = identity.sessions(userId).stream()
-                .filter(session -> session.id().equals(sessionId))
-                .map(SessionSummary::createdAt).findFirst().orElse(null);
-        if (signedIn == null || signedIn.isBefore(clock.instant().minus(RECENT_LOGIN)))
-            throw new DataResetDeniedException("RECENT_LOGIN_REQUIRED");
     }
 }

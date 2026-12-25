@@ -38,6 +38,7 @@ const routes: AllowedRoute[] = [
   { methods: ['GET'], pattern: new RegExp(`^exports/${uuid}/file$`), file: true },
   { methods: ['GET', 'POST'], pattern: /^feedback$/ },
   { methods: ['GET'], pattern: new RegExp(`^feedback/${uuid}$`) },
+  { methods: ['POST'], pattern: /^me\/admin-mfa(:verify|\/setup(:confirm)?|\/recovery-codes:regenerate)$/ },
   { methods: ['GET'], pattern: /^admin\/feedback$/ },
   { methods: ['GET'], pattern: /^admin\/dashboard$/ },
   { methods: ['GET'], pattern: /^admin\/users$/ },

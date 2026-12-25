@@ -1,5 +1,6 @@
 package com.mylog.identity.infrastructure;
 
+import com.mylog.identity.application.AdminMfaService;
 import com.mylog.identity.application.IdentityStore;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.convert.converter.Converter;
@@ -18,7 +19,10 @@ import java.util.UUID;
 public final class IdentityAuthenticationConverter implements Converter<Jwt, JwtAuthenticationToken> {
     private final IdentityStore store;
     private final Clock clock;
-    IdentityAuthenticationConverter(IdentityStore store, Clock clock) { this.store = store; this.clock = clock; }
+    private final AdminMfaService adminMfa;
+    IdentityAuthenticationConverter(IdentityStore store, Clock clock, AdminMfaService adminMfa) {
+        this.store = store; this.clock = clock; this.adminMfa = adminMfa;
+    }
 
     @Override public JwtAuthenticationToken convert(Jwt jwt) {
         try {
@@ -30,8 +34,11 @@ public final class IdentityAuthenticationConverter implements Converter<Jwt, Jwt
                     || session.revokedAt() != null || !session.expiresAt().isAfter(clock.instant()))
                 throw new BadCredentialsException("Invalid session");
             var authorities = new ArrayList<SimpleGrantedAuthority>();
-            store.roles(userId).stream().map(role -> new SimpleGrantedAuthority("ROLE_" + role)).forEach(authorities::add);
-            store.permissions(userId).stream().map(SimpleGrantedAuthority::new).forEach(authorities::add);
+            // Every permission is an admin permission (V30). Withholding them here covers all admin endpoints at once (UC-32).
+            boolean locked = adminMfa.locked(userId, sessionId);
+            store.roles(userId).stream().filter(role -> !locked || "USER".equals(role))
+                    .map(role -> new SimpleGrantedAuthority("ROLE_" + role)).forEach(authorities::add);
+            if (!locked) store.permissions(userId).stream().map(SimpleGrantedAuthority::new).forEach(authorities::add);
             return new JwtAuthenticationToken(jwt, authorities, userId.toString());
         } catch (IllegalArgumentException | java.util.NoSuchElementException e) {
             throw new BadCredentialsException("Invalid token subject");

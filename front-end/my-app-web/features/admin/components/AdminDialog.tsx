@@ -32,6 +32,7 @@ export function AdminDialog({ variant, title, subtitle, closeLabel, onClose, chi
   // On the document, because focus can leave the dialog when the button just pressed becomes disabled.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (!dialog.current?.offsetParent) return; // Hidden behind the MFA code screen.
       if (event.key === 'Escape') onClose();
       if (event.key !== 'Tab' || !dialog.current) return;
       const items = [...dialog.current.querySelectorAll<HTMLElement>(FOCUSABLE)];

@@ -396,7 +396,7 @@ Sửa bảng cũ: `entry_pattern_extractions` thêm `entry_valence`, `topics_sto
 
 ## Bổ sung V28 (2026-12-24): mức sử dụng
 
-V28 thêm 1 bảng, thành 59 bảng; hành vi ở [spec 14 UC-31](../../spec/14-admin/UC-31-usage-system-status.md). Chưa áp dụng lên database đang cấu hình; mới kiểm chứng bằng Testcontainers (`UsageMeteringIntegrationTest`).
+V28 thêm 1 bảng, thành 59 bảng; hành vi ở [spec 14 UC-31](../../spec/14-admin/UC-31-usage-system-status.md). Đã áp dụng lên database đang cấu hình ngày 2026-12-24; kiểm chứng bằng Testcontainers (`UsageMeteringIntegrationTest`).
 
 - `api_usage_daily`: số request, lỗi 5xx và lần 429 của mỗi người mỗi ngày UTC, khóa `(user_id, usage_date)`. Không có đường dẫn, IP hay giờ.
 - `ai_usage_records.user_id`: người dùng của lượt gọi AI, điền lại từ job hoặc phân tích; bản ghi cũ không suy ra được giữ `NULL`.
@@ -409,3 +409,12 @@ V30 không thêm bảng: đổi `SYSTEM_ADMIN` thành `ADMIN` với mọi quyề
 V31 không thêm bảng: thêm `replaces_id`, `created_by`, `approved_by` vào `safety_resources` để admin soạn, duyệt và thay thế nguồn hỗ trợ (mục 4.4). Đã áp dụng lên database đang cấu hình ngày 2026-12-24; kiểm chứng bằng Testcontainers (`AdminSafetyResourceIntegrationTest`).
 
 V32 không thêm bảng: thêm `created_by`, `evaluation_ref`, `retired_at` vào `safety_policy_versions` và giới hạn một policy `APPROVED` (mục 4.3). Migration dừng nếu database đã có hơn một policy `APPROVED`. Chưa áp dụng lên database đang cấu hình; mới kiểm chứng bằng Testcontainers (`AdminSafetyPolicyIntegrationTest`).
+
+## Bổ sung V33 (2026-12-25): MFA quản trị
+
+V33 thêm 2 bảng, thành 61 bảng; hành vi ở [spec 14 UC-32](../../spec/14-admin/UC-32-admin-mfa.md). Chưa áp dụng lên database đang cấu hình; mới kiểm chứng bằng Testcontainers (`AdminMfaIntegrationTest`).
+
+- `admin_mfa`: PK `user_id`, cascade theo user. Khóa TOTP đang dùng và khóa chờ xác nhận, cả hai mã hóa bằng `SensitiveDataCipher`; `last_used_step` chặn dùng lại mã. Xóa dòng này là cách gỡ MFA khi admin mất cả điện thoại lẫn mã khôi phục.
+- `admin_mfa_recovery_codes`: hash của mã khôi phục và `used_at`, cascade theo `admin_mfa`.
+- `auth_sessions.mfa_verified_at`: lần phiên này nhập mã gần nhất, có hiệu lực 12 giờ.
+- RLS và grant theo ADR-0008. Không bảng nào có trong bản xuất dữ liệu.

@@ -115,10 +115,18 @@
 .log { display: grid; gap: 10px; }
 .log li { display: grid; gap: 1px; padding-left: 14px; border-left: 3px solid var(--admin-edge); }
 
+.shell[hidden] { display: none; }
+.gate { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; padding: 48px 16px 110px; }
+.gateCard { display: grid; gap: 18px; width: min(480px, 100%); padding: 28px 26px; }
+.gateCard h1 { font-size: 38px; line-height: 1.1; }
+.field .codeInput { font: 600 24px ui-monospace, Consolas, monospace; letter-spacing: 0.3em; }
+.recovery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; padding: 16px; border-radius: 16px; background: var(--color-paper-warm); }
+.recovery code { font: 600 16px ui-monospace, Consolas, monospace; }
+
 .shell :is(a, button, input, select, textarea):focus-visible { outline: 3px solid #8433c4; outline-offset: 2px; }
 
 @media (max-width: 900px) {
-  .shell { display: block; }
+  .shell:not(.gate, [hidden]) { display: block; }
   .nav { z-index: 10; height: auto; flex-direction: row; overflow-x: auto; padding: 8px 16px; }
 }
 /* Below md the app shows a fixed bottom bar. */

@@ -1,5 +1,6 @@
 package com.mylog.identity.infrastructure;
 
+import com.mylog.identity.application.AdminMfaChangedEvent;
 import com.mylog.identity.application.VerificationDelivery;
 import com.mylog.platform.web.DependencyUnavailableException;
 import org.slf4j.Logger;
@@ -105,6 +106,26 @@ final class SmtpVerificationDelivery implements VerificationDelivery {
             sender.send(message);
         } catch (Exception e) {
             log.error("Failed to deliver password change alert email to {}", email, e);
+        }
+    }
+
+    @Override public void sendAdminMfaAlert(String email, AdminMfaChangedEvent.Change change, Instant at) {
+        String what = switch (change) {
+            case ENABLED -> "Xác minh hai lớp vừa được bật cho tài khoản quản trị mylog của bạn";
+            case RESET -> "Ứng dụng tạo mã của tài khoản quản trị mylog vừa được đổi";
+            case RECOVERY_USED -> "Một mã khôi phục vừa được dùng để vào trang quản trị mylog";
+        };
+        try {
+            var message = sender.createMimeMessage();
+            var helper = new MimeMessageHelper(message, false, StandardCharsets.UTF_8.name());
+            helper.setFrom(from, "mylog");
+            helper.setTo(email);
+            helper.setSubject("mylog: thay đổi xác minh hai lớp");
+            helper.setText(what + " vào lúc " + at + " (giờ UTC)."
+                    + "\nNếu không phải bạn, hãy đổi mật khẩu ngay, đăng xuất mọi thiết bị và gỡ xác minh hai lớp trong database để thiết lập lại.");
+            sender.send(message);
+        } catch (Exception e) {
+            log.error("Failed to deliver admin MFA alert email", e);
         }
     }
 

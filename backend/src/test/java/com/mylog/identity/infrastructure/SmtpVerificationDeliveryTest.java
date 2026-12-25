@@ -1,5 +1,6 @@
 package com.mylog.identity.infrastructure;
 
+import com.mylog.identity.application.AdminMfaChangedEvent;
 import jakarta.mail.Multipart;
 import jakarta.mail.Part;
 import jakarta.mail.Session;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mock.env.MockEnvironment;
 
+import java.time.Instant;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -41,6 +43,23 @@ class SmtpVerificationDeliveryTest {
         assertTrue(html.contains("Mở trang xác minh email</a>"));
         assertTrue(html.contains("01234567"));
         verify(sender).send(message);
+    }
+
+    @Test void adminMfaAlertSaysWhatHappenedAndWhatToDo() throws Exception {
+        for (var change : AdminMfaChangedEvent.Change.values()) {
+            JavaMailSender sender = mock(JavaMailSender.class);
+            MimeMessage message = new MimeMessage(Session.getInstance(new Properties()));
+            when(sender.createMimeMessage()).thenReturn(message);
+            new SmtpVerificationDelivery(sender, new MockEnvironment().withProperty("MYLOG_MAIL_FROM", "sender@example.com")
+                    .withProperty("MYLOG_VERIFICATION_URL", "https://example.test/auth/verify-email")
+                    .withProperty("MYLOG_PASSWORD_RESET_URL", "https://example.test/auth/reset-password"))
+                    .sendAdminMfaAlert("recipient@example.com", change, Instant.parse("2026-10-10T03:00:00Z"));
+            message.saveChanges();
+            assertEquals("recipient@example.com", ((InternetAddress) message.getAllRecipients()[0]).getAddress());
+            String text = findPart(message, "text/plain");
+            assertTrue(text.contains("2026-10-10T03:00:00Z") && text.contains("Nếu không phải bạn"), text);
+            verify(sender).send(message);
+        }
     }
 
     private String findPart(Part part, String contentType) throws Exception {

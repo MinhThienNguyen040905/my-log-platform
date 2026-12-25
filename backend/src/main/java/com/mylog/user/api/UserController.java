@@ -1,5 +1,6 @@
 package com.mylog.user.api;
 
+import com.mylog.identity.application.AdminMfaService;
 import com.mylog.identity.application.IdentityService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import com.mylog.platform.security.CurrentUserProvider;
@@ -24,6 +25,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.multipart.MultipartFile;
 import com.mylog.user.application.AvatarImageProcessor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
@@ -39,9 +41,11 @@ public class UserController {
     private final IdentityService identity;
     private final CurrentUserProvider current;
     private final DataResetService dataReset;
+    private final AdminMfaService adminMfa;
     public UserController(UserProfileUseCase profiles, IdentityService identity, CurrentUserProvider current,
-                          DataResetService dataReset) {
+                          DataResetService dataReset, AdminMfaService adminMfa) {
         this.profiles = profiles; this.identity = identity; this.current = current; this.dataReset = dataReset;
+        this.adminMfa = adminMfa;
     }
 
     @GetMapping
@@ -144,8 +148,14 @@ public class UserController {
     private ResponseEntity<ProfileResponse> etag(ProfileView p) {
         List<String> permissions = adminPermissions();
         var plan = identity.plan(user());
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        var mfa = adminMfa.access(user(), authentication.getPrincipal() instanceof Jwt jwt ? sessionId(jwt) : null);
+        // A locked session holds no permission yet, but its owner still needs the link to /admin to unlock it.
+        boolean admin = AdminAccess.canOpenConsole(permissions) || mfa.state() == AdminMfaService.State.SETUP_REQUIRED
+                || mfa.state() == AdminMfaService.State.CODE_REQUIRED;
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).eTag("\"" + p.version() + "\"").body(ProfileResponse.from(p,
-                AdminAccess.canOpenConsole(permissions), permissions, identity.hasPassword(user()),
-                identity.exportEmail(user()), plan.tier(), plan.expiresAt()));
+                admin, permissions, identity.hasPassword(user()),
+                identity.exportEmail(user()), plan.tier(), plan.expiresAt(),
+                mfa.state().name(), mfa.verifiedUntil()));
     }
 }
