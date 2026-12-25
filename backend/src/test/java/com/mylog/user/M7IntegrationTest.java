@@ -55,6 +55,7 @@ class M7IntegrationTest {
     @Autowired ExportService exports;
     @Autowired com.mylog.keepsake.application.FutureLetterService letters;
     @Autowired com.mylog.keepsake.application.SmallWinService wins;
+    @Autowired com.mylog.keepsake.application.AchievementService achievements;
     @Autowired AccountDeletionService deletion;
     @Autowired FeedbackService feedback;
     @Autowired IdentityStore identity;
@@ -89,6 +90,8 @@ class M7IntegrationTest {
         feedback.submit(owner,"OTHER","Nhật ký thử nghiệm 😀");
         letters.create(owner,"Synthetic envelope","Synthetic sealed letter",java.time.LocalDate.of(2030,1,1));
         wins.create(owner,"Synthetic small win",java.time.LocalDate.of(2020,1,1),null);
+        achievements.refresh(owner);
+        achievements.saveMotivation(owner,"Synthetic reason to start",0);
         var deletedEntry=journal.create(owner,new CreateJournalEntryCommand("Retained soft deleted journal",
                 mapper.readTree("{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"A past day\"}]}]}"),
                 null,NOW,"Asia/Ho_Chi_Minh",null,null,null,null,null),
@@ -110,6 +113,7 @@ class M7IntegrationTest {
         assertTrue(csv.contains("Retained soft deleted journal"));
         assertTrue(csv.contains("future_letter") && csv.contains("Synthetic sealed letter"));
         assertTrue(csv.contains("small_win") && csv.contains("Synthetic small win"));
+        assertTrue(csv.contains("FIRST_LETTER") && csv.contains("Synthetic reason to start"));
         mvc.perform(get("/api/v1/exports/{id}/file",request.id())
                 .param("expires",Long.toString(expires)).param("signature",signature))
                 .andExpect(status().isUnauthorized());

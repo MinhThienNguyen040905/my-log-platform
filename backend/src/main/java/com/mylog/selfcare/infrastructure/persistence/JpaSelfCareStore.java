@@ -8,6 +8,7 @@ import com.mylog.selfcare.application.SelfCareStore;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Repository;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -115,6 +116,14 @@ class JpaSelfCareStore implements SelfCareStore {
                         + "and c.localDate between :from and :to order by c.localDate", HabitCompletion.class)
                 .setParameter("user", userId).setParameter("habit", habitId).setParameter("from", from)
                 .setParameter("to", to).getResultList().stream().map(this::completion).toList();
+    }
+    @Override public List<LocalDate> completionDays(UUID userId) {
+        return em.createQuery("select c.localDate from HabitCompletion c where c.userId=:user order by c.localDate", LocalDate.class)
+                .setParameter("user", userId).getResultList();
+    }
+    @Override public Optional<Instant> firstGoalCompletedAt(UUID userId) {
+        return Optional.ofNullable(em.createQuery("select min(g.completedAt) from SelfCareGoal g where g.userId=:user", Instant.class)
+                .setParameter("user", userId).getSingleResult());
     }
     @Override public List<Completion> exportAllCompletions(UUID userId) {
         return em.createQuery("select c from HabitCompletion c where c.userId=:user order by c.localDate",HabitCompletion.class)

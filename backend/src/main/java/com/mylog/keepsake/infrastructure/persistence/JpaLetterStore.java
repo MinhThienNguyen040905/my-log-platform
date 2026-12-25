@@ -41,6 +41,11 @@ class JpaLetterStore implements LetterStore {
                 FutureLetter.class).setParameter("user", userId).getResultList().stream().map(JpaLetterStore::letter).toList();
     }
 
+    @Override public Optional<Instant> firstCreatedAt(UUID userId) {
+        return Optional.ofNullable(em.createQuery("select min(l.createdAt) from FutureLetter l where l.userId=:user", Instant.class)
+                .setParameter("user", userId).getSingleResult());
+    }
+
     @Override public Optional<Letter> find(UUID userId, UUID id) {
         return em.createQuery("select l from FutureLetter l where l.userId=:user and l.id=:id", FutureLetter.class)
                 .setParameter("user", userId).setParameter("id", id).getResultStream().findFirst().map(JpaLetterStore::letter);

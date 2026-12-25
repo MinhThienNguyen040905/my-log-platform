@@ -7,6 +7,7 @@ import jakarta.persistence.EntityManager;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -46,6 +47,11 @@ class JpaWinStore implements WinStore {
                 + " order by w.occurredOn desc, w.id desc", SmallWin.class).setParameter("user", userId);
         if (afterDay != null) query.setParameter("day", afterDay).setParameter("id", afterId);
         return query.setMaxResults(limit).getResultList().stream().map(JpaWinStore::win).toList();
+    }
+
+    @Override public List<Instant> createdTimes(UUID userId) {
+        return em.createQuery("select w.createdAt from SmallWin w where w.userId=:user order by w.createdAt", Instant.class)
+                .setParameter("user", userId).getResultList();
     }
 
     @Override public Optional<Win> find(UUID userId, UUID id) {

@@ -16,6 +16,8 @@ public interface WinStore {
     long count(UUID userId);
     /** Newest day first, starting after the given position; both position values are null for the first page. */
     List<Win> list(UUID userId, LocalDate afterDay, UUID afterId, int limit);
+    /** When each note was written, oldest first. */
+    List<Instant> createdTimes(UUID userId);
     Optional<Win> find(UUID userId, UUID id);
     boolean update(Win win, long expectedVersion);
     boolean delete(UUID userId, UUID id);

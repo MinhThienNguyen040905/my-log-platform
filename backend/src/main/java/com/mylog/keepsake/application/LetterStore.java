@@ -15,6 +15,7 @@ public interface LetterStore {
     void create(Letter letter);
     long count(UUID userId);
     List<Letter> list(UUID userId);
+    Optional<Instant> firstCreatedAt(UUID userId);
     Optional<Letter> find(UUID userId, UUID id);
     boolean update(Letter letter, long expectedVersion);
     /** Keeps the first opening time and leaves the version alone: opening is not an edit. */

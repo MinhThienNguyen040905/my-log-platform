@@ -66,6 +66,13 @@ public class SelfCareService implements SelfCareCompanionQuery {
     @Transactional(readOnly = true)
     public List<GoalView> goals(UUID userId) { return store.goals(userId).stream().map(this::view).toList(); }
 
+    /** One local day per habit completion, oldest first. */
+    @Transactional(readOnly = true)
+    public List<LocalDate> completionDays(UUID userId) { return store.completionDays(userId); }
+
+    @Transactional(readOnly = true)
+    public Optional<Instant> firstGoalCompletedAt(UUID userId) { return store.firstGoalCompletedAt(userId); }
+
     @Transactional(readOnly = true)
     public List<HabitCompletionView> exportCompletions(UUID userId) {
         return store.exportAllCompletions(userId).stream().map(c -> new HabitCompletionView(c.id(),c.habitId(),

@@ -3,18 +3,25 @@ package com.mylog.keepsake.api;
 import com.mylog.keepsake.api.request.CreateLetterRequest;
 import com.mylog.keepsake.api.request.CreateWinRequest;
 import com.mylog.keepsake.api.request.OpenLetterRequest;
+import com.mylog.keepsake.api.request.SaveMotivationRequest;
 import com.mylog.keepsake.api.request.UpdateKeepsakePreferencesRequest;
 import com.mylog.keepsake.api.request.UpdateLetterRequest;
 import com.mylog.keepsake.api.request.UpdateWinRequest;
+import com.mylog.keepsake.api.response.AchievementResponse;
+import com.mylog.keepsake.api.response.AchievementsResponse;
+import com.mylog.keepsake.api.response.EarnedAchievementsResponse;
 import com.mylog.keepsake.api.response.KeepsakePreferencesResponse;
 import com.mylog.keepsake.api.response.LetterResponse;
 import com.mylog.keepsake.api.response.LetterSummaryResponse;
 import com.mylog.keepsake.api.response.LettersResponse;
+import com.mylog.keepsake.api.response.MotivationResponse;
 import com.mylog.keepsake.api.response.WinResponse;
 import com.mylog.keepsake.api.response.WinsResponse;
+import com.mylog.keepsake.application.AchievementService;
 import com.mylog.keepsake.application.FutureLetterService;
 import com.mylog.keepsake.application.SmallWinService;
 import com.mylog.keepsake.application.query.LetterView;
+import com.mylog.keepsake.application.query.MotivationView;
 import com.mylog.keepsake.application.query.WinPage;
 import com.mylog.keepsake.application.query.WinView;
 import com.mylog.platform.security.CurrentUserProvider;
@@ -45,11 +52,14 @@ import java.util.UUID;
 public class KeepsakeController {
     private final FutureLetterService letters;
     private final SmallWinService wins;
+    private final AchievementService achievements;
     private final CurrentUserProvider current;
 
-    public KeepsakeController(FutureLetterService letters, SmallWinService wins, CurrentUserProvider current) {
+    public KeepsakeController(FutureLetterService letters, SmallWinService wins, AchievementService achievements,
+                              CurrentUserProvider current) {
         this.letters = letters;
         this.wins = wins;
+        this.achievements = achievements;
         this.current = current;
     }
 
@@ -116,6 +126,31 @@ public class KeepsakeController {
     public ResponseEntity<Void> deleteWin(@PathVariable UUID id) {
         wins.delete(user(), id);
         return ResponseEntity.noContent().build();
+    }
+
+    /** Read-only list for places that should not use up the "newly earned" announcement. */
+    @GetMapping("/achievements")
+    public EarnedAchievementsResponse achievements() {
+        return new EarnedAchievementsResponse(achievements.list(user()).stream().map(AchievementResponse::from).toList());
+    }
+
+    @PostMapping("/achievements:refresh")
+    public AchievementsResponse refreshAchievements() {
+        return AchievementsResponse.from(achievements.refresh(user()));
+    }
+
+    @GetMapping("/motivation")
+    public ResponseEntity<MotivationResponse> motivation() {
+        MotivationView view = achievements.motivation(user());
+        return ResponseEntity.ok().eTag(etag(view.version())).body(MotivationResponse.from(view));
+    }
+
+    /** The first save uses version 0. */
+    @PutMapping("/motivation")
+    public ResponseEntity<MotivationResponse> saveMotivation(@RequestHeader("If-Match") String ifMatch,
+                                                             @Valid @RequestBody SaveMotivationRequest request) {
+        MotivationView view = achievements.saveMotivation(user(), request.text(), version(ifMatch));
+        return ResponseEntity.ok().eTag(etag(view.version())).body(MotivationResponse.from(view));
     }
 
     @GetMapping("/preferences")

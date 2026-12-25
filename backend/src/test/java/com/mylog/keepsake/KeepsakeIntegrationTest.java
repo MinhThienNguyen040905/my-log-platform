@@ -1,9 +1,12 @@
 package com.mylog.keepsake;
 
 import com.mylog.TestcontainersConfiguration;
+import com.mylog.checkin.application.CheckinService;
+import com.mylog.checkin.application.command.PutCheckinCommand;
 import com.mylog.identity.application.VerificationDelivery;
 import com.mylog.journal.application.JournalService;
 import com.mylog.journal.application.command.CreateJournalEntryCommand;
+import com.mylog.keepsake.application.AchievementService;
 import com.mylog.keepsake.application.FutureLetterService;
 import com.mylog.keepsake.application.SmallWinService;
 import com.mylog.keepsake.application.query.LetterSummaryView;
@@ -11,6 +14,7 @@ import com.mylog.platform.crypto.SensitiveDataCipher;
 import com.mylog.platform.web.ConflictException;
 import com.mylog.platform.web.InvalidRequestException;
 import com.mylog.platform.web.ResourceNotFoundException;
+import com.mylog.selfcare.application.SelfCareService;
 import com.mylog.user.application.UserProfileUseCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,8 +38,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -44,7 +51,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Letters to one's future self (UC-18) and small wins (UC-19). Synthetic text only. */
+/** Letters to one's future self (UC-18), small wins (UC-19) and achievements (UC-33). Synthetic text only. */
 @Import({TestcontainersConfiguration.class, KeepsakeIntegrationTest.FixedClock.class})
 @SpringBootTest(properties = {"mylog.identity.enabled=true", "spring.mail.host=localhost",
         "MYLOG_MAIL_FROM=noreply@mylog.local", "logging.level.root=WARN"})
@@ -63,6 +70,9 @@ class KeepsakeIntegrationTest {
 
     @Autowired FutureLetterService letters;
     @Autowired SmallWinService wins;
+    @Autowired AchievementService achievements;
+    @Autowired CheckinService checkins;
+    @Autowired SelfCareService selfcare;
     @Autowired JournalService journal;
     @Autowired ObjectMapper mapper;
     @Autowired UserProfileUseCase users;
@@ -252,6 +262,87 @@ class KeepsakeIntegrationTest {
                 """, owner);
         assertEquals("WIN_LIMIT_REACHED",
                 assertThrows(ConflictException.class, () -> wins.create(owner, "Quá", TODAY, null)).safeDetail());
+    }
+
+    @Test void achievementsShowOnlyWhatWasEarnedAndAreNeverLost() throws Exception {
+        UUID owner = user();
+        mvc.perform(get("/api/v1/keepsakes/achievements")).andExpect(status().isUnauthorized());
+        mvc.perform(as(owner, post("/api/v1/keepsakes/achievements:refresh"))).andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"earned":[],"newlyEarned":[],"summary":{"firstEntryOn":null,"writingDays":0,"habitCompletions":0,"wins":0}}"""));
+
+        var entry = entry(owner);
+        letters.create(owner, null, "Thư", null);
+        checkins.put(owner, TODAY.minusDays(3), new PutCheckinCommand("Asia/Ho_Chi_Minh", "happy", null, null, null, null, null, null));
+        for (int i = 0; i < 5; i++) wins.create(owner, "Việc " + i, TODAY.minusDays(30), null);
+        assertTrue(achievements.list(owner).isEmpty(), "reading records nothing");
+        mvc.perform(as(owner, post("/api/v1/keepsakes/achievements:refresh"))).andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"earned":[{"code":"FIRST_ENTRY","earnedOn":"2026-10-05"},{"code":"FIRST_LETTER","earnedOn":"2026-10-05"},
+                          {"code":"WINS_5","earnedOn":"2026-10-05"},{"code":"FIRST_CHECKIN","earnedOn":"2026-10-02"}],
+                         "newlyEarned":["FIRST_ENTRY","FIRST_CHECKIN","FIRST_LETTER","WINS_5"],
+                         "summary":{"firstEntryOn":"2026-10-05","writingDays":1,"habitCompletions":0,"wins":5}}"""))
+                .andExpect(content().string(not(containsString("DAYS_7"))));
+        assertTrue(achievements.refresh(owner).newlyEarned().isEmpty(), "announced once");
+
+        journal.delete(owner, entry.id(), entry.version());
+        wins.delete(owner, wins.list(owner, null, 1).items().getFirst().id());
+        var after = achievements.refresh(owner);
+        assertEquals(4, after.earned().size(), "nothing is taken away");
+        assertEquals(0, after.summary().writingDays());
+        assertTrue(achievements.list(user()).isEmpty());
+    }
+
+    @Test void goalsAndHabitsCountInTheProfileTimezone() {
+        UUID owner = user();
+        var goal = selfcare.createGoal(owner, "SLEEP", "Ngủ sớm", null, TODAY.minusDays(20), null);
+        var habit = selfcare.createHabit(owner, goal.id(), "Tắt máy", java.math.BigDecimal.ONE, "times", "DAILY", null);
+        for (int i = 9; i >= 1; i--) jdbc.update("""
+                insert into habit_completions(id,habit_id,user_id,local_date,value,source,created_at,updated_at)
+                values (?,?,?,?,1,'USER',?,?)
+                """, UUID.randomUUID(), habit.id(), owner, java.sql.Date.valueOf(TODAY.minusDays(i)), Timestamp.from(NOW), Timestamp.from(NOW));
+        assertTrue(achievements.refresh(owner).newlyEarned().isEmpty(), "nine are not ten");
+        selfcare.putCompletion(owner, habit.id(), TODAY, java.math.BigDecimal.ONE);
+        selfcare.updateGoal(owner, goal.id(), null, null, "COMPLETED", null, null, goal.version());
+        var view = achievements.refresh(owner);
+        assertEquals(List.of("GOAL_DONE", "HABIT_10"), view.newlyEarned());
+        assertTrue(view.earned().stream().allMatch(item -> item.earnedOn().equals(TODAY)), "the clock still says 4 October in UTC");
+        assertEquals(10, view.summary().habitCompletions());
+    }
+
+    @Test void parallelRefreshesAnnounceEachAchievementOnce() throws Exception {
+        UUID owner = user();
+        entry(owner);
+        letters.create(owner, null, "Thư", null);
+        List<Callable<List<String>>> calls = new ArrayList<>();
+        for (int i = 0; i < 6; i++) calls.add(() -> achievements.refresh(owner).newlyEarned());
+        List<String> announced = new ArrayList<>();
+        try (var pool = Executors.newFixedThreadPool(6)) {
+            for (var result : pool.invokeAll(calls)) announced.addAll(result.get());
+        }
+        assertEquals(List.of("FIRST_ENTRY", "FIRST_LETTER"), announced.stream().sorted().toList());
+        assertEquals(2, achievements.list(owner).size());
+    }
+
+    @Test void motivationIsEncryptedVersionedAndLeavesTheLetterCardAlone() throws Exception {
+        UUID owner = user();
+        String path = "/api/v1/keepsakes/motivation";
+        mvc.perform(as(owner, get(path))).andExpect(status().isOk()).andExpect(jsonPath("$.text").doesNotExist())
+                .andExpect(jsonPath("$.version").value(0));
+        mvc.perform(as(owner, put(path)).header("If-Match", "\"3\"").content("{\"text\":\"Sai bản\"}")).andExpect(status().isConflict());
+        mvc.perform(as(owner, put(path)).header("If-Match", "\"0\"").content("{\"text\":\"Để hiểu mình hơn\"}"))
+                .andExpect(status().isOk()).andExpect(header().string("ETag", "\"1\""));
+        byte[] raw = jdbc.queryForObject("select encrypted_motivation from keepsake_settings where user_id=?", byte[].class, owner);
+        assertFalse(new String(raw, StandardCharsets.UTF_8).contains("hiểu mình"));
+        assertTrue(letters.dueCardEnabled(owner));
+        letters.setDueCardEnabled(owner, false);
+        assertEquals("Để hiểu mình hơn", achievements.motivation(owner).text());
+        assertThrows(ConflictException.class, () -> achievements.saveMotivation(owner, "Trễ", 0));
+        assertThrows(InvalidRequestException.class, () -> achievements.saveMotivation(owner, "a".repeat(501), 1));
+        assertNull(achievements.saveMotivation(owner, "  ", 1).text());
+        assertNull(achievements.motivation(owner).text());
+        assertFalse(letters.dueCardEnabled(owner));
+        assertNull(achievements.motivation(user()).text());
     }
 
     private com.mylog.journal.application.query.JournalEntryView entry(UUID user) throws Exception {

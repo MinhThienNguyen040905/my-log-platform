@@ -50,6 +50,13 @@ class JpaJournalStore implements JournalStore {
                 """, UUID.class).setParameter("userId", userId).setParameter("entryIds", entryIds).getResultList());
     }
 
+    @Override public List<LocalDate> writingDays(UUID userId) {
+        return entityManager.createQuery("""
+                select distinct j.localDate from JournalEntry j
+                where j.userId=:userId and j.deletedAt is null and j.entryStatus='SAVED' order by j.localDate
+                """, LocalDate.class).setParameter("userId", userId).getResultList();
+    }
+
     @Override public List<DailyEntryCountView> dailyCounts(UUID userId, LocalDate from, LocalDate to) {
         // Uses idx_journal_entries_user_date; reads only plaintext columns, never the encrypted payload.
         @SuppressWarnings("unchecked")

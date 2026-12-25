@@ -2,7 +2,7 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 
-> **Trạng thái spec:** viết theo kế hoạch người dùng đã duyệt ngày 2026-12-25, **chưa có code**. Các mục ghi "đề xuất" là phần còn chờ xác nhận.
+> **Trạng thái spec:** viết theo kế hoạch người dùng đã duyệt ngày 2026-12-25, đã có code trên backend và web. Các mục ghi "đề xuất" là phần còn chờ xác nhận.
 
 - **Feature:** [Hộp lưu giữ](README.md)
 - **Catalog:** UC-33 trong [`USE_CASE_CATALOG.md`](../../backend/docs/USE_CASE_CATALOG.md) (bổ trợ, spec này được ưu tiên)
@@ -20,8 +20,9 @@ Người dùng đã đăng nhập.
 
 1. Người dùng mở ngăn Thành tựu trong Hộp lưu giữ.
 2. Hệ thống tính từ dữ liệu đã có, ghi lại những thành tựu mới đạt.
-3. Trang chỉ hiện **những gì đã đạt được**, kèm ngày đạt.
-4. Phần **Nhìn lại động lực** hiện câu "Vì sao mình bắt đầu" do người dùng tự viết, ngày viết bài đầu tiên và các con số cộng dồn: số ngày đã viết, số lần hoàn thành thói quen, số tiến bộ nhỏ.
+3. Trang chỉ hiện **những gì đã đạt được**, kèm ngày đạt. Ngày đạt là ngày chạm ngưỡng (ví dụ ngày viết thứ 7), không phải ngày mở trang.
+4. Phần **Nhìn lại động lực** hiện câu "Vì sao mình bắt đầu" do người dùng tự viết, ngày viết bài đầu tiên và các con số cộng dồn: số ngày đã viết, số lần hoàn thành thói quen, số tiến bộ nhỏ. Con số bằng 0 thì ẩn.
+5. Thẻ Lời nhắn hiện ba thành tựu gần nhất đã được ghi nhận. Mở thẻ này không ghi nhận thêm, để lời chúc mừng không bị mất.
 
 **Danh sách thành tựu**
 
@@ -36,12 +37,16 @@ Người dùng đã đăng nhập.
 ## 4. Luồng phụ và ngoại lệ
 
 - **Lần mở đầu tiên** với dữ liệu cũ: gộp thành một lời chúc mừng, không bật nhiều thông báo.
+- **Mở lại ngăn:** thành tựu đã báo thì không báo lần nữa.
+- **Câu động lực đã sửa ở nơi khác:** giữ chữ đang viết, lưu lần nữa thì dùng bản này.
 - **Chưa đạt gì:** hiện một câu chào và phần động lực, không hiện danh sách còn thiếu.
 - **Xóa bài hoặc nghỉ viết:** thành tựu đã đạt vẫn giữ.
 - **Bắt đầu lại:** xóa toàn bộ thành tựu và câu động lực.
 
 ## 5. Business rule
 
+- Câu "Vì sao mình bắt đầu" tối đa 500 ký tự (đề xuất).
+- Bài, thư, mục tiêu, thói quen hoặc tiến bộ nhỏ đã xóa trước lần tính thì không được tính.
 - Chỉ hiện thành tựu đã đạt, ở mọi nơi. Không có ô khóa, thanh tiến độ hay câu "còn N ngày nữa".
 - Không điểm, không xếp hạng, không so sánh, không cảnh báo "sắp mất chuỗi".
 - Không dựa trên điểm tâm trạng, nội dung bài viết hay kết quả AI.
@@ -50,7 +55,7 @@ Người dùng đã đăng nhập.
 
 ## 6. API liên quan
 
-`/keepsakes/achievements:refresh` và `/keepsakes/motivation` trong [README mục 4](README.md#4-api-contract).
+`/keepsakes/achievements`, `/keepsakes/achievements:refresh` và `/keepsakes/motivation` trong [README mục 4](README.md#4-api-contract).
 
 ## 7. Giao diện web và mobile
 
@@ -59,18 +64,18 @@ Người dùng đã đăng nhập.
 
 ## 8. Tiêu chí chấp nhận
 
-- [ ] Mỗi mã có test ở ngay dưới và đúng ngưỡng, theo múi giờ hồ sơ.
-- [ ] API và giao diện không lộ thành tựu chưa đạt.
-- [ ] Xóa bài không làm mất thành tựu; gọi song song không tạo trùng.
-- [ ] Lần đầu có nhiều thành tựu chỉ hiện một lời chúc mừng.
-- [ ] Có trong export; bị xóa khi xóa tài khoản và "Bắt đầu lại".
+- [x] Mỗi mã có test ở ngay dưới và đúng ngưỡng, theo múi giờ hồ sơ.
+- [x] API và giao diện không lộ thành tựu chưa đạt.
+- [x] Xóa bài không làm mất thành tựu; gọi song song không tạo trùng.
+- [x] Lần đầu có nhiều thành tựu chỉ hiện một lời chúc mừng.
+- [x] Có trong export; bị xóa khi xóa tài khoản và "Bắt đầu lại".
 
 ## 9. Trạng thái triển khai
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | chưa làm | |
-| Web | chưa làm | |
+| Backend | đã kiểm chứng | `Achievement`, `AchievementService`, `KeepsakeController`, `V36` (chưa áp dụng lên database đang cấu hình); `AchievementTest`, `KeepsakeIntegrationTest`, `M7IntegrationTest`, `DataResetIntegrationTest` |
+| Web | đã kiểm chứng | Ngăn Thành tựu, thẻ Lời nhắn; Playwright `keepsakes.spec.ts` với API giả lập |
 | Mobile | chưa làm | Làm sau web |
 
 ## 10. Câu hỏi mở

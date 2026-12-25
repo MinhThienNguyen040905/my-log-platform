@@ -90,6 +90,11 @@ class JpaCheckinStore implements CheckinStore {
                 .setParameter("from", from).setParameter("to", to).getResultList().stream().map(this::view).toList();
     }
 
+    @Override public Optional<LocalDate> firstDay(UUID userId) {
+        return Optional.ofNullable(em.createQuery("select min(c.localDate) from DailyCheckin c where c.userId=:userId", LocalDate.class)
+                .setParameter("userId", userId).getSingleResult());
+    }
+
     @Override public List<CheckinView> exportAll(UUID userId) {
         return em.createQuery("select c from DailyCheckin c where c.userId=:userId order by c.localDate desc", DailyCheckin.class)
                 .setParameter("userId", userId).getResultList().stream().map(this::view).toList();
