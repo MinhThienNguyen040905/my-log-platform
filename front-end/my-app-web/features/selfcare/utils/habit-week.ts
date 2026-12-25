@@ -12,19 +12,15 @@ export function isScheduled(habit: Habit, weekday: number): boolean {
   return habit.frequencyType !== 'WEEKLY' || habit.daysOfWeek.includes(weekday);
 }
 
-/** Habits the backend accepts completions for. */
-export function activeHabits(goals: Goal[]): Habit[] {
-  return goals.filter((goal) => goal.status === 'ACTIVE').flatMap((goal) => goal.habits ?? []).filter((habit) => habit.status === 'ACTIVE');
+/** Every day of the month containing `today`. */
+export function monthOf(today: string): string[] {
+  const [year, month] = today.split('-').map(Number);
+  const count = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return Array.from({ length: count }, (_, i) => `${today.slice(0, 8)}${String(i + 1).padStart(2, '0')}`);
 }
 
-/** HabitTrackerCard keeps per-device ticks that win over the server; drop the one just saved so both screens agree. */
-export function forgetLocalTick(userId: string, habitId: string, date: string): void {
-  try {
-    const key = `mylog_habit_checks_${userId}_${date.slice(0, 7)}`;
-    const ticks = JSON.parse(window.localStorage.getItem(key) ?? '{}') as Record<string, boolean>;
-    delete ticks[`${habitId}:${date}`];
-    window.localStorage.setItem(key, JSON.stringify(ticks));
-  } catch {
-    // Storage may be blocked; the server value is still correct.
-  }
+/** All habits, the ones the backend accepts completions for (habit and goal both ACTIVE) first. */
+export function listHabits(goals: Goal[]): { habit: Habit; trackable: boolean }[] {
+  const rows = goals.flatMap((goal) => (goal.habits ?? []).map((habit) => ({ habit, trackable: goal.status === 'ACTIVE' && habit.status === 'ACTIVE' })));
+  return [...rows.filter((row) => row.trackable), ...rows.filter((row) => !row.trackable)];
 }

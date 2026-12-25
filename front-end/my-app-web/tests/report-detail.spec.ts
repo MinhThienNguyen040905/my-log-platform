@@ -41,14 +41,14 @@ test.describe('reflection reports', () => {
     let creates = 0;
     page.on('request', (r) => { if (r.method() === 'POST' && /\/api\/backend\/reports$/.test(r.url())) creates++; });
     await page.goto('/dashboard?view=weekly');
-    // No button: the tab asks for last week's reflection by itself and stays on /dashboard while it is prepared.
+    // No button: the overview asks for last week's reflection by itself and stays on /dashboard while it is prepared.
     await expect(page.getByRole('button', { name: 'Tạo bản nhìn lại tuần trước' })).toHaveCount(0);
     const latest = page.getByRole('dialog');
     await page.getByRole('button', { name: /^Mở tuần / }).click({ timeout: 30000 });
     await expect(latest.getByText(/Tuần này bạn viết nhật ký 3\/7 ngày/)).toBeVisible({ timeout: 30000 });
     await expect(latest.getByRole('heading', { name: 'Tuần của bạn' })).toBeVisible();
     await expect(latest.getByRole('region', { name: 'Những ngày để nhìn lại' })).toContainText('Mở bài "Synthetic report day 2"');
-    expect(page.url()).toContain('/dashboard?view=weekly&report=');
+    expect(page.url()).toMatch(/\/dashboard\?.*report=/);
 
     // Reopening the tab does not ask again: the week already has its reflection.
     await page.reload();

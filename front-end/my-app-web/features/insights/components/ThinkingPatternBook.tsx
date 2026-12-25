@@ -1,106 +1,27 @@
 'use client';
 
-import { useCallback, useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Check, EyeOff, Info, Power, RefreshCw, TrendingDown, X } from 'lucide-react';
-import { BookDialog } from '@/components/ui/bookshelf/BookDialog';
-import { TitledShelf, titledCover } from '@/components/ui/bookshelf/TitledShelf';
+import { Check, EyeOff, TrendingDown, X } from 'lucide-react';
 import styles from '@/components/ui/bookshelf/bookshelf.module.css';
 import { formatDate, formatDateRange } from '@/lib/date/format-date';
 import { useAppLanguage } from '@/providers/AppLanguageProvider';
-import { getConsents, setConsent } from '@/features/user';
 import {
-  JOURNEY_CONSENT_VERSION, THINKING_PATTERNS_CONSENT, hideThinkingPattern, listThinkingPatterns, refreshThinkingPatterns,
-  sendPatternFeedback, startPatternPlan, type NotReallyReason, type PatternList, type PatternProgress, type ThinkingPattern,
+  hideThinkingPattern, sendPatternFeedback, startPatternPlan, type NotReallyReason, type PatternProgress, type ThinkingPattern,
 } from '../api/thinking-patterns';
 
 const REASONS: NotReallyReason[] = ['NOT_LIKE_ME', 'DONT_WANT_TO_SEE', 'WRONG_QUOTE'];
 const mainButton = `${styles.action} ${styles.main}`;
-/** Starts the second shelf on other covers than the first. */
-const COVER_OFFSET = 3;
 
-/**
- * "Điều mình nhận ra về bạn" (spec/06, spec/15): thinking-habit books plus topic books (a topic that tends to come with
- * heavy or light writing, a good thing that went quiet). Off until the user opts in; users who agreed to the old
- * thinking-only text are asked once more before topic books appear. Every book asks instead of asserting.
- */
-export function ThinkingPatternsShelf({ userId, bookId, onOpen, side }: {
-  userId: string | null; bookId: string | null; onOpen: (id: string | null) => void; side?: ReactNode;
+/** The two pages behind a pinned note: what was noticed and the quotes, then feedback, the plan and its follow-up. */
+export function ThinkingPatternPages({ pattern, userId, askReason = false, onHidden }: {
+  pattern: ThinkingPattern; userId: string | null; askReason?: boolean; onHidden: () => void;
 }) {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const patternsKey = ['thinkingPatterns', userId] as const;
-  const consents = useQuery({ queryKey: ['thinkingPatterns', userId, 'consents'], queryFn: getConsents });
-  const enabled = consents.data?.find((c) => c.type === THINKING_PATTERNS_CONSENT)?.granted === true;
-  const aiEnabled = consents.data?.find((c) => c.type === 'AI_PROCESSING')?.granted === true;
-  const patterns = useQuery({ queryKey: patternsKey, queryFn: listThinkingPatterns, enabled });
-
-  const decide = useMutation({
-    mutationFn: (granted: boolean) => setConsent(THINKING_PATTERNS_CONSENT, JOURNEY_CONSENT_VERSION, granted),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['thinkingPatterns', userId] }),
-  });
-  const refresh = useMutation({
-    mutationFn: refreshThinkingPatterns,
-    onSuccess: (list: PatternList) => queryClient.setQueryData(patternsKey, list),
-  });
-  const items = enabled ? patterns.data?.items ?? [] : [];
-  const askAgain = enabled && patterns.data?.consentScope === 'THINKING_ONLY';
-  const index = items.findIndex((item) => item.id === bookId);
-  const open = items[index];
-  const turnTo = (next?: ThinkingPattern) => next && (() => onOpen(next.id));
-  const close = useCallback(() => onOpen(null), [onOpen]);
-  const retry = (again: () => unknown) => <p role="alert">{t('thinking.loadError')}{' '}
-    <button type="button" className="min-h-11 cursor-pointer underline" onClick={() => void again()}>{t('common.retry')}</button></p>;
-  const enableButton = (idle: string) => <>
-    {decide.isError && <p role="alert" className="font-bold">{t('thinking.enableError')}</p>}
-    <button type="button" onClick={() => decide.mutate(true)} disabled={decide.isPending} className={mainButton}>
-      <Power className="h-4 w-4" aria-hidden="true" />{t(decide.isPending ? 'thinking.enabling' : idle)}
-    </button>
-  </>;
-
-  return <>
-    <TitledShelf id="thinking-patterns-title" title={t('thinking.title')} side={side} onOpen={onOpen} coverOffset={COVER_OFFSET}
-      books={items.map((item) => ({ id: item.id, title: item.name }))}
-      action={enabled && <button type="button" onClick={() => refresh.mutate()} disabled={refresh.isPending} className={styles.action}>
-        <RefreshCw className={`h-4 w-4 ${refresh.isPending ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" />
-        {t(refresh.isPending ? 'thinking.refreshing' : 'thinking.refresh')}
-      </button>}
-      footer={enabled && <div className="flex flex-col items-start gap-2">
-        {refresh.isError && <p role="alert" className="font-bold">{t('thinking.refreshError')}</p>}
-        {askAgain && <div className="flex flex-col items-start gap-2 rounded-xl border-2 border-black bg-white p-4 text-black">
-          <strong>{t('thinking.upgradeTitle')}</strong>
-          <p>{t('thinking.upgradeBody')}</p>
-          {enableButton('thinking.upgrade')}
-        </div>}
-        {items.length > 0 && <p>{t('notes.disclaimer')}</p>}
-        {!askAgain && decide.isError && <p role="alert" className="font-bold">{t('thinking.feedbackError')}</p>}
-        <button type="button" onClick={() => decide.mutate(false)} disabled={decide.isPending} className="min-h-11 cursor-pointer underline disabled:opacity-60">{t('thinking.disable')}</button>
-      </div>}>
-      {consents.isPending ? <p role="status">{t('common.loading')}</p>
-        : consents.isError ? retry(consents.refetch)
-          : !enabled ? <>
-            <strong>{t('thinking.introTitle')}</strong>
-            <p>{t('thinking.introBody')}</p>
-            {!aiEnabled && <p className="flex gap-1.5 text-sm"><Info className="h-4 w-4 shrink-0" aria-hidden="true" />{t('thinking.needsAi')}</p>}
-            {enableButton('thinking.enable')}
-          </>
-            : patterns.isPending ? <p role="status">{t('common.loading')}</p>
-              : patterns.isError ? retry(patterns.refetch)
-                : <><strong>{t('thinking.emptyTitle')}</strong><p>{t('thinking.emptyDescription')}</p></>}
-    </TitledShelf>
-    {open && <BookDialog bookId={open.id} label={open.name} cover={titledCover(index, COVER_OFFSET)} onClose={close}
-      left={{ label: t('insightShelf.previous'), go: turnTo(items[index - 1]) }} right={{ label: t('insightShelf.next'), go: turnTo(items[index + 1]) }}>
-      <PatternPages key={open.id} pattern={open} userId={userId} onHidden={close} />
-    </BookDialog>}
-  </>;
-}
-
-function PatternPages({ pattern, userId, onHidden }: { pattern: ThinkingPattern; userId: string | null; onHidden: () => void }) {
   const { t } = useTranslation();
   const { locale } = useAppLanguage();
   const queryClient = useQueryClient();
-  const [choosingReason, setChoosingReason] = useState(false);
+  const [choosingReason, setChoosingReason] = useState(askReason);
   const refetch = () => queryClient.invalidateQueries({ queryKey: ['thinkingPatterns', userId] });
   const feedback = useMutation({
     mutationFn: ({ value, reason }: { value: 'CONFIRMED' | 'NOT_REALLY'; reason?: NotReallyReason }) =>
@@ -135,7 +56,7 @@ function PatternPages({ pattern, userId, onHidden }: { pattern: ThinkingPattern;
     </div>
     <div className={`${styles.paper} ${styles.page}`}>
       {!confirmed && <>
-        <h3 className={styles.sub}>{t('insightShelf.yourTurn')}</h3>
+        <h3 className={styles.sub}>{t('notes.yourTurn')}</h3>
         {!choosingReason ? <div className={styles.actions}>
           <button type="button" disabled={busy} onClick={() => feedback.mutate({ value: 'CONFIRMED' })} className={mainButton}>
             <Check className="h-4 w-4" aria-hidden="true" />{t('thinking.confirm')}

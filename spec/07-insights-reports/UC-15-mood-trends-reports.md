@@ -85,6 +85,8 @@ Xem bảng API ở [README](README.md#4-api-contract).
 
 ### Quyết định gộp Tổng quan — 2026-12-16
 
+> Trên web, bố cục đã được thay bằng quyết định ngày 2026-12-25 bên dưới; mobile vẫn theo mục này.
+
 Người dùng đã đồng ý triển khai phương án trong phiên làm việc ngày 2026-12-16. Phần này thay thế các mô tả vị trí báo cáo cũ bên dưới; các quy tắc tính toán, consent và phiên bản giữ nguyên.
 
 - Tổng quan có ba góc nhìn: **Gần đây** (mặc định), **Nhìn lại tuần**, **Nhìn lại tháng**. Check-in hôm nay và linh vật nằm trước bộ chọn, không đổi theo kỳ báo cáo.
@@ -125,6 +127,8 @@ Người dùng yêu cầu triển khai riêng Tổng quan để xem và chốt h
 
 ### Kệ sách tuần trên web — 2026-12-24
 
+> Vị trí của kệ, note, thói quen và việc nhỏ đã đổi theo quyết định ngày 2026-12-25 bên dưới.
+
 Người dùng chọn thiết kế qua bản thử và yêu cầu áp dụng vào web. Phạm vi: góc nhìn **Nhìn lại tuần** của `/dashboard`. Góc nhìn tháng, trang in và mobile giữ nguyên. Phần này thay cho ô chọn kỳ và khung báo cáo nằm sẵn trong trang ở góc nhìn tuần.
 
 - **Kệ sách:** mỗi báo cáo tuần (phiên bản mới nhất) là một cuốn, mới nhất bên trái và màu lime. Mỗi kệ là một quý, có nhãn tháng; dưới 1024 px mỗi kệ là một tháng. Tuần thuộc quý/tháng của ngày thứ Hai. Chuyển kệ bằng nút trước/sau hoặc ô chọn kệ. Tuần không có báo cáo thì bỏ qua, không để chỗ trống hay lời nhắc.
@@ -139,17 +143,29 @@ Người dùng chọn thiết kế qua bản thử và yêu cầu áp dụng và
 
 **Trạng thái triển khai:** Web: **đã kiểm chứng** ngày 2026-12-24 bằng TypeScript, ESLint và Playwright với API giả lập trên Chromium desktop/khổ điện thoại (`weekly-bookshelf.spec.ts`, `overview-reports.spec.ts`): chuyển kệ quý/tháng, tải trang cũ, mở/đóng và lật tuần qua kệ khác, bàn phím và trả focus, gỡ note và hoàn tác, note khi chưa bật consent, đánh dấu thói quen, thêm và hoàn thành việc nhỏ. Chưa chạy với backend thật; `report-detail.spec.ts` đã cập nhật nhưng cần backend local. Backend: không đổi. Mobile: chưa làm.
 
-### Tủ sách ở Góc thấu hiểu trên web — 2026-12-25
+### Tổng quan là trang dữ liệu, Góc thấu hiểu để suy ngẫm (web) — 2026-12-25
 
-Người dùng yêu cầu làm theo bản demo kệ sách tuần. Phạm vi: `/insight` trên web; API không đổi, mobile giữ nguyên.
+Người dùng chốt trong phiên ngày 2026-12-25. Phạm vi: `/dashboard` và `/insight` trên web; API không đổi, mobile giữ nguyên. Trên web, phần này **thay** quyết định ba góc nhìn ngày 2026-12-16, bố cục bản thử 2026-12-19, vị trí note/thói quen/việc nhỏ ngày 2026-12-24 và tủ sách hai kệ ở Góc thấu hiểu. Các quy tắc tính toán, consent, polling, availability và xuất báo cáo giữ nguyên.
 
-- **Tủ hai kệ, mỗi nhận định là một cuốn:** kệ "Nhịp của bạn trong 30 ngày" (tối đa 5) và kệ "Điều mình nhận ra về bạn" ([06](../06-thinking-patterns.md), [15](../15-reflection-journey.md), tối đa 3). Cuốn đầu mỗi kệ màu lime; màu và chiều cao sách chỉ để trang trí.
-- **Mở sách:** pop-up hai trang (một cột trên màn hẹp), id nằm trên URL (`book=`), có nút sang cuốn trước/sau trong cùng kệ. Nhịp 30 ngày: nhận định bên trái, căn cứ bên phải. Điều mình nhận ra: nhận xét và câu trích bên trái; phản hồi, kế hoạch 3 tuần và theo dõi bên phải. Ẩn nhận định thì đóng sách và bỏ khỏi kệ.
-- **Trạng thái:** chưa bật consent, mời đồng ý bản mới, đang tải, lỗi và chưa đủ dữ liệu hiện ngay trên kệ tương ứng. Lời nhắc nhận định không phải kết luận tuyệt đối luôn hiện dưới kệ đầu.
-- Linh vật đứng trên kệ đầu (ẩn trên màn hẹp); lối vào Hộp lưu giữ ([16](../16-keepsakes/README.md)) nằm trên kệ thứ hai.
-- **Thói quen và mục tiêu không lên kệ:** hai khung riêng bên dưới tủ, giữ đủ chức năng UC-16.
+**Tổng quan (`/dashboard`)**
 
-**Trạng thái triển khai:** Web: **đã kiểm chứng** ngày 2026-12-25 bằng TypeScript, ESLint và `insight-bookcase.spec.ts` (API giả lập, Chromium desktop/khổ điện thoại). Mobile: chưa làm.
+- **Không còn ba góc nhìn.** Thứ tự: lời chào, ngày và chuỗi ngày viết, nút viết và check-in; kệ sách tuần; số liệu; nhịp 30 ngày; kỷ niệm gần đây; hỗ trợ.
+- **Kệ sách tuần** luôn hiện. Bấm sách mở pop-up như mô tả ngày 2026-12-24. Chưa có cuốn nào vẫn hiện kệ và ghi còn mấy ngày viết nữa thì có cuốn đầu tiên (thay thẻ gợi ý cho người mới). Kỳ tuần vừa kết thúc được tự yêu cầu theo đúng điều kiện cũ, nay ngay khi mở Tổng quan.
+- **Nhìn lại tháng** mở bằng nút trên kệ (`?view=monthly`), có nút quay lại. Link cũ `?view=weekly&report=` mở đúng cuốn sách; `?view=monthly&report=` mở đúng tháng.
+- **Linh vật** đứng cạnh kệ với bong bóng lời thoại, vẫn nói cảm xúc 7 ngày; giữ quy tắc `off`, `calm` và liên kết công cụ dịu.
+- **Khoảng thời gian** là một dropdown 7/30/90 ngày (mặc định 30, lưu ở `range=`), áp dụng cho chỉ số, xu hướng, cảm xúc, sắc thái và chủ đề.
+- **Ẩn phần chưa có dữ liệu:** chỉ số, biểu đồ, cảm xúc, sắc thái, chủ đề, kỷ niệm trống thì không hiện, phần còn lại giãn ra. Thiếu vài chỉ số thì có một dòng gợi ý check-in thêm. Cả khoảng trống nhưng 90 ngày có dữ liệu: giữ dropdown và mời xem khoảng dài hơn. Chưa có dữ liệu nào trong 90 ngày: thay khu số liệu bằng thẻ mời viết. **Đang tải và lỗi không bao giờ bị ẩn**; lỗi có nút thử lại.
+- **Nhịp của bạn trong 30 ngày** chuyển từ Góc thấu hiểu sang, luôn tính 30 ngày. Mỗi nhận định có nút xem căn cứ và ẩn, kèm lời nhắc không phải kết luận tuyệt đối. Khi chưa có nhịp nào thì chỉ còn một dòng với nút Làm mới (việc tính theo lịch mặc định tắt nên không được giấu nút này); người chưa có dữ liệu thì không hiện.
+
+**Góc thấu hiểu (`/insight`)**
+
+- **AI nhận định về bạn:** thẻ "Điều mình nhận ra về bạn" ([06](../06-thinking-patterns.md), [15](../15-reflection-journey.md)) là note ghim, tối đa 3. Bấm ghim để gỡ, hoàn tác trong 6 giây rồi mới gọi `PATCH HIDDEN`. Trên note có "Đúng vậy" (lưu rồi mở kế hoạch 3 tuần), "Không hẳn" (mở phần chọn lý do) và "Xem câu bạn đã viết". Pop-up hai trang giữ câu trích, phản hồi, kế hoạch và theo dõi; id ở `book=`. Bật, tắt, đồng ý bản mới và làm mới nằm tại đây.
+- **Thói quen tuần này** và **Mục tiêu của bạn:** xem [UC-16](../09-selfcare/UC-16-goals-habits.md).
+- Lối vào Hộp lưu giữ ([16](../16-keepsakes/README.md)) ở cuối trang.
+
+**Kiểu dáng chung:** theo bản demo kệ sách tuần: tiêu đề viết tay có vệt lime, khung viền đen dày với bóng cứng, màu theo theme ([UC-04](../02-profile-consent/UC-04-onboarding-profile.md)), mặc định Giấy mực. Màn hẹp xếp một cột, không tràn ngang.
+
+**Trạng thái triển khai:** Web: đã kiểm chứng ngày 2026-12-25 bằng TypeScript, ESLint và Playwright với API giả lập trên Chromium desktop/khổ điện thoại (`overview-reports.spec.ts`, `weekly-bookshelf.spec.ts`, `insight-notes.spec.ts`). `pattern-insights.spec.ts`, `insight-mascot.spec.ts`, `report-detail.spec.ts`, `data-reset.spec.ts` cần backend và Mailpit local: đã cập nhật theo bố cục mới, chưa chạy lại. Mobile: chưa làm.
 
 ## 8. Tiêu chí chấp nhận
 

@@ -56,7 +56,10 @@ Xem bảng API ở [README](README.md#4-api-contract).
 
 ## 7. Giao diện web và mobile
 
-- **Web:** `HabitTrackerCard`, `SelfCareGoalsChecklist` là hai khung riêng dưới tủ sách ở trang Insight (không nằm trên kệ); tạo thói quen từ mẫu trong editor.
+- **Web:** hai khung ở Góc thấu hiểu; tạo thói quen từ mẫu trong editor.
+  - **Thói quen tuần này** (`WeeklyHabitCard`): mỗi thói quen một hàng 7 ngày; đánh dấu được các ngày đến lịch từ thứ Hai tới hôm nay. Sửa, xóa tại hàng; thói quen tạm dừng/lưu trữ vẫn hiện để sửa nhưng không đánh dấu được. Thêm nhanh: gõ tên rồi mở pop-up tạo. Chưa có thói quen thì gợi ý vài mẫu.
+  - **Xem cả tháng** (`HabitMonthTable`): bảng các ngày trong tháng, đánh dấu được ngày đến lịch đã qua. Cả hai bảng đọc và ghi cùng dữ liệu máy chủ; web không còn lưu dấu riêng trên trình duyệt.
+  - **Mục tiêu của bạn** (`SelfCareGoalsChecklist`): danh sách tick, tiến độ, thêm nhanh (nhóm mặc định `CUSTOM`, đổi được khi nhập), sửa và xóa.
 - **Mobile:** trong tab **Góc thấu hiểu** (như `InsightView` của web):
   - **Thẻ theo dõi thói quen:** mỗi thói quen hiện 7 ngày của tuần, chạm để đánh dấu hoặc bỏ đánh dấu hôm nay, kèm chuỗi ngày.
   - **Mục tiêu:** danh sách theo nhóm; nút "Thêm mục tiêu" mở **pop-up** (nhóm, tên, mô tả); sửa và xóa mục tiêu.
@@ -69,7 +72,7 @@ Xem bảng API ở [README](README.md#4-api-contract).
 - [x] Chuỗi ngày hằng tuần bỏ qua ngày không đến lịch; chuỗi hằng ngày dừng ở ngày bỏ lỡ (`HabitScheduleTest`).
 - [x] Liên hệ tâm trạng cần 7 mẫu mỗi nhóm và không nói nguyên nhân (`HabitMoodAssociationTest`).
 - [x] Mobile: tạo mục tiêu và thói quen (`e2e-expo-web.mjs`).
-- [ ] Playwright web cho mục tiêu và thói quen.
+- [x] Playwright web cho mục tiêu và thói quen với API giả lập (`insight-notes.spec.ts`, `selfcare-and-missing-features.spec.ts`).
 
 ## 9. Trạng thái triển khai
 

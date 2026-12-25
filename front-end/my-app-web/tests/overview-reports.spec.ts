@@ -13,10 +13,10 @@ const snapshot = (id = ID, type = 'WEEKLY', from = '2026-12-07', to = '2026-12-1
   evidence: [], entryTitles: {}, createdAt: '2026-12-14T00:00:00Z', completedAt: '2026-12-14T00:00:01Z',
 });
 
-async function setup(page: Page, options: { enabled?: boolean; pending?: boolean; empty?: boolean; availabilityError?: boolean } = {}) {
+async function setup(page: Page, options: { enabled?: boolean; pending?: boolean; empty?: boolean; availabilityError?: boolean; dashboard?: (range: string) => object | null; mascot?: string; insights?: object[] } = {}) {
   const profile = { userId: '00000000-0000-7000-8000-000000000001', email: 'overview@example.test',
     displayName: 'Synthetic', penName: 'Synthetic', locale: 'vi', timezone: 'Asia/Ho_Chi_Minh',
-    onboardingCompletedAt: '2026-12-01T00:00:00Z', onboardingGoals: [], mascot: 'off', version: 1 };
+    onboardingCompletedAt: '2026-12-01T00:00:00Z', onboardingGoals: [], mascot: options.mascot ?? 'off', version: 1 };
   await page.context().addCookies([{ name: 'mylog_refresh', value: 'synthetic-overview-session', url: test.info().project.use.baseURL as string }]);
   await page.clock.install({ time: new Date('2026-12-16T12:00:00Z') });
   await page.route('**/api/auth/session', (route) => route.fulfill({ json: profile }));
@@ -27,11 +27,15 @@ async function setup(page: Page, options: { enabled?: boolean; pending?: boolean
     const request = route.request();
     const url = new URL(request.url());
     const path = url.pathname.replace('/api/backend/', '');
+    const extra = path === 'dashboard' ? options.dashboard?.(url.searchParams.get('range') ?? '') : {};
+    if (extra === null) return route.fulfill({ status: 500, json: {} });
     if (path === 'dashboard') return route.fulfill({ json: {
       range: url.searchParams.get('range'), timezone: profile.timezone, from: '2026-11-17', to: '2026-12-16',
       timeline: [1, 2, 3].map((day) => ({ date: `2026-12-0${day}`, journalCount: 1, moodScore: 9, stressScore: 2, energyScore: 8, sleepMinutes: 480 })),
-      topMoods: [], topEmotions: [], topTopics: [], journalEntryCount: 3, currentJournalStreak: 0, longestJournalStreak: 3, moodSampleSize: 3,
+      topMoods: [], topEmotions: [], topTopics: [], journalEntryCount: 3, currentJournalStreak: 0, longestJournalStreak: 3, moodSampleSize: 3, ...extra,
     } });
+    if (path === 'insights/mascot') return route.fulfill({ json: { mood: 'happy', moodCount: 2, entryCount: 3, from: '2026-12-10', to: '2026-12-16', calm: false } });
+    if (path === 'insights') return route.fulfill({ json: { items: options.insights ?? [], nextCursor: null } });
     if (path === 'reports/availability') return options.availabilityError
       ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: { enabled: options.enabled ?? true } });
     if (path === 'reports/regeneration') return route.fulfill({ json: { available: true, availableFrom: '2026-12-16' } });
@@ -56,21 +60,17 @@ async function setup(page: Page, options: { enabled?: boolean; pending?: boolean
   return calls;
 }
 
-test('overview switches recent/week/month without duplicate metrics and preserves the selected period on reload', async ({ page }) => {
+test('overview shows the shelf and the numbers together, and keeps the open book on reload', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const calls = await setup(page);
   await page.goto('/dashboard');
-  await expect(page.getByRole('button', { name: 'Gần đây', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'Kệ sách của bạn' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Xu hướng', exact: true })).toBeVisible();
   await expect(page.getByText('9,0', { exact: false }).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.screenshot({ path: test.info().outputPath('overview-recent.png'), fullPage: true });
-  await page.getByRole('button', { name: '7 ngày gần nhất', exact: true }).click();
+  await page.getByLabel('Khoảng thời gian').selectOption('7d');
   await expect(page).toHaveURL(/range=7d/);
-  await page.getByRole('button', { name: 'Nhìn lại tuần', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Kệ sách của bạn' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Xu hướng', exact: true })).toHaveCount(0);
   await expect(page.getByTestId('checkin-open')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: /^Mở tuần 7/ }).click();
@@ -87,9 +87,12 @@ test('overview switches recent/week/month without duplicate metrics and preserve
   await page.getByRole('button', { name: 'Nhìn lại tháng', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Tháng của bạn' })).toBeVisible();
   await expect(page.getByText(`Synthetic reflection ${OLD}`)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Kệ sách của bạn' })).toHaveCount(0);
   expect(calls.creates).toBe(0);
   expect(errors).toEqual([]);
-  await page.screenshot({ path: test.info().outputPath('overview-monthly.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Về Tổng quan' }).click();
+  await expect(page.getByRole('heading', { name: 'Kệ sách của bạn' })).toBeVisible();
+  await expect(page).not.toHaveURL(/view=/);
 });
 
 test('disabled reports keep saved snapshots readable and disable regeneration', async ({ page }) => {
@@ -140,14 +143,13 @@ test('disabled generation with no saved report does not enqueue anything', async
   expect(calls.creates).toBe(0);
 });
 
-test('leaving the report view stops its polling', async ({ page }) => {
+test('closing the book stops its polling', async ({ page }) => {
   const calls = await setup(page, { pending: true });
   await page.goto(`/dashboard?view=weekly&report=${ID}`);
   await expect(page.getByText('Nhìn lại tuần qua cùng MyLog', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Đóng sách' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Gần đây', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Xu hướng', exact: true })).toBeVisible();
+  await expect(page).not.toHaveURL(/report=/);
   const before = calls.details;
   await page.clock.fastForward(20_000);
   expect(calls.details).toBe(before);
@@ -175,4 +177,65 @@ test('old detail links return to their exact period in Overview', async ({ page 
   await page.getByRole('link', { name: '← Về Tổng quan' }).click();
   await expect(page).toHaveURL(new RegExp(`view=weekly&report=${OLD}`));
   await expect(page.getByText(`Synthetic reflection ${OLD}`)).toBeVisible();
+});
+
+const day = (date: string, scores: object = {}) => ({ date, journalCount: 1, moodScore: null, stressScore: null, energyScore: null, sleepMinutes: null, ...scores });
+
+test('a full overview fits the screen, with the mascot speaking beside the shelf', async ({ page }) => {
+  await setup(page, { mascot: 'cat',
+    dashboard: () => ({ timeline: Array.from({ length: 28 }, (_, i) => day(`2026-12-${String(i + 1).padStart(2, '0')}`, { moodScore: 5 + (i % 4), stressScore: 6 - (i % 3), energyScore: 6, sleepMinutes: 400 })).slice(0, 16),
+      topMoods: [{ code: 'happy', count: 6, averageScore: 8 }, { code: 'sad', count: 2, averageScore: 3 }], topEmotions: [{ code: 'CALM', count: 5, averageScore: 0.8 }], topTopics: [{ code: 'WORK', count: 4, averageScore: 0.9 }] }),
+    insights: [{ id: 'insight-1', type: 'WEEKDAY_PATTERN', from: '2026-11-16', to: '2026-12-15', timezone: 'Asia/Ho_Chi_Minh', direction: 'UP', strength: 0.5, sampleSize: 26,
+      algorithmVersion: 'pattern-30d-v1', generatedBy: 'STATISTICAL', narrative: 'Synthetic Monday', evidence: [{ source: 'CHECKIN', date: '2026-12-07', metric: 'STRESS_SCORE', value: 7 }] }] });
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('mascot-card')).toContainText('7 ngày qua bạn thường thấy: vui · 2/3 bài');
+  const rhythm = page.getByRole('region', { name: 'Nhịp của bạn trong 30 ngày' });
+  await expect(rhythm.getByText('Synthetic Monday')).toBeVisible();
+  await expect(rhythm.getByText('Lời nhắn nhỏ:')).toBeVisible();
+  await rhythm.getByRole('button', { name: 'Xem căn cứ' }).click();
+  await expect(rhythm.getByRole('img', { name: '2026-12-07: 7' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: test.info().outputPath('overview.png'), fullPage: true });
+});
+
+test('parts without data are left out and missing measures get one hint', async ({ page }) => {
+  await setup(page, { dashboard: () => ({ timeline: [day('2026-12-14', { moodScore: 7 }), day('2026-12-15', { moodScore: 8 })] }) });
+  await page.goto('/dashboard');
+  await expect(page.getByRole('heading', { name: 'Xu hướng', exact: true })).toBeVisible();
+  await expect(page.getByText('Check-in thêm stress, năng lượng, giấc ngủ để xem ở đây.')).toBeVisible();
+  for (const name of ['Phổ cảm xúc', 'Sắc thái trong bài viết', 'Chủ đề nổi bật']) await expect(page.getByRole('heading', { name })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Cả hai' })).toHaveCount(0);
+  // No rhythm yet: one line, but the only way to compute it stays reachable.
+  await expect(page.getByRole('region', { name: 'Nhịp của bạn trong 30 ngày' }).getByRole('button', { name: 'Làm mới' })).toBeVisible();
+});
+
+test('an empty range keeps the dropdown and offers a longer one', async ({ page }) => {
+  await setup(page, { dashboard: (range) => ({ timeline: range === '7d' ? [] : [day('2026-12-01', { moodScore: 7 })] }) });
+  await page.goto('/dashboard?range=7d');
+  await expect(page.getByText('Chưa có dữ liệu trong 7 ngày gần nhất.')).toBeVisible();
+  await page.getByRole('button', { name: 'Xem 30 ngày' }).click();
+  await expect(page.getByLabel('Khoảng thời gian')).toHaveValue('30d');
+  await expect(page.getByRole('heading', { name: 'Xu hướng', exact: true })).toBeVisible();
+});
+
+test('a new user sees an invitation and an explained shelf instead of empty tables', async ({ page }) => {
+  await setup(page, { empty: true, dashboard: () => ({ timeline: [] }) });
+  await page.goto('/dashboard');
+  await expect(page.getByRole('heading', { name: 'Số liệu của bạn sẽ hiện ở đây' })).toBeVisible();
+  await expect(page.getByTestId('insight-unlock-hint')).toHaveText('Viết thêm 3 ngày nữa là có cuốn sách tuần đầu tiên.');
+  await expect(page.getByLabel('Khoảng thời gian')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Nhịp của bạn trong 30 ngày' })).toHaveCount(0);
+});
+
+test('a loading error is shown, never hidden as "no data"', async ({ page }) => {
+  let broken = true;
+  await setup(page, { dashboard: () => broken ? null : {} });
+  await page.goto('/dashboard');
+  const alert = page.getByRole('alert').filter({ hasText: 'Không thể tải chỉ số.' });
+  await expect(alert).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'Số liệu của bạn sẽ hiện ở đây' })).toHaveCount(0);
+  broken = false;
+  await alert.getByRole('button').click();
+  await expect(page.getByRole('heading', { name: 'Xu hướng', exact: true })).toBeVisible();
 });
