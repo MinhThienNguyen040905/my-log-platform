@@ -383,7 +383,7 @@ Bảng vòng đời avatar Cloudinary thuộc module user: `id` UUIDv7, `user_id
 
 ## Bổ sung V25 (2026-12-13): hành trình "Điều mình nhận ra"
 
-V25 thêm 6 bảng, thành 58 bảng; thiết kế ở [spec 15 §7.2](../../spec/15-reflection-journey.md). Chưa áp dụng lên database đang cấu hình; mới kiểm chứng bằng Testcontainers (`ReflectionJourneySchemaIntegrationTest`).
+V25 thêm 6 bảng, thành 58 bảng; thiết kế ở [spec 15 §7.2](../../spec/15-reflection-journey.md). Đã áp dụng lên database đang cấu hình; kiểm chứng bằng Testcontainers (`ReflectionJourneySchemaIntegrationTest`).
 
 - `topic_groups`: nhóm chủ đề lưu bền của một người, tên mã hóa; chỉ gộp (`MERGED` + `merged_into_id`), không tách.
 - `entry_topic_signals`: một chủ đề của một bài (vị trí, `valence`, chủ đề mã hóa, câu trích mã hóa có thể trống, `subject_hmac` để so trùng, nhóm gốc và nhóm hiện tại, `embedding vector(1024)`).
@@ -408,11 +408,11 @@ V30 không thêm bảng: đổi `SYSTEM_ADMIN` thành `ADMIN` với mọi quyề
 
 V31 không thêm bảng: thêm `replaces_id`, `created_by`, `approved_by` vào `safety_resources` để admin soạn, duyệt và thay thế nguồn hỗ trợ (mục 4.4). Đã áp dụng lên database đang cấu hình ngày 2026-12-24; kiểm chứng bằng Testcontainers (`AdminSafetyResourceIntegrationTest`).
 
-V32 không thêm bảng: thêm `created_by`, `evaluation_ref`, `retired_at` vào `safety_policy_versions` và giới hạn một policy `APPROVED` (mục 4.3). Migration dừng nếu database đã có hơn một policy `APPROVED`. Chưa áp dụng lên database đang cấu hình; mới kiểm chứng bằng Testcontainers (`AdminSafetyPolicyIntegrationTest`).
+V32 không thêm bảng: thêm `created_by`, `evaluation_ref`, `retired_at` vào `safety_policy_versions` và giới hạn một policy `APPROVED` (mục 4.3). Migration dừng nếu database đã có hơn một policy `APPROVED`. Đã áp dụng lên database đang cấu hình ngày 2026-12-25; kiểm chứng bằng Testcontainers (`AdminSafetyPolicyIntegrationTest`).
 
 ## Bổ sung V33 (2026-12-25): MFA quản trị
 
-V33 thêm 2 bảng, thành 61 bảng; hành vi ở [spec 14 UC-32](../../spec/14-admin/UC-32-admin-mfa.md). Chưa áp dụng lên database đang cấu hình; mới kiểm chứng bằng Testcontainers (`AdminMfaIntegrationTest`).
+V33 thêm 2 bảng, thành 61 bảng; hành vi ở [spec 14 UC-32](../../spec/14-admin/UC-32-admin-mfa.md). Đã áp dụng lên database đang cấu hình ngày 2026-12-25; kiểm chứng bằng Testcontainers (`AdminMfaIntegrationTest`).
 
 - `admin_mfa`: PK `user_id`, cascade theo user. Khóa TOTP đang dùng và khóa chờ xác nhận, cả hai mã hóa bằng `SensitiveDataCipher`; `last_used_step` chặn dùng lại mã. Xóa dòng này là cách gỡ MFA khi admin mất cả điện thoại lẫn mã khôi phục.
 - `admin_mfa_recovery_codes`: hash của mã khôi phục và `used_at`, cascade theo `admin_mfa`.
