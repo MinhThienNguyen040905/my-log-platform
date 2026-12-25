@@ -103,8 +103,8 @@ Làm trong `/admin` khi phiên đã được mở, và phải nhập thêm một
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đã kiểm chứng | `AdminMfaService`, `AdminMfaController`, `V33` (chưa áp dụng lên database đang cấu hình); `AdminMfaIntegrationTest`, `TotpTest` |
-| Web | đã kiểm chứng | `admin-console.spec.ts` (Playwright, API mock); QR vẽ bằng `qrcode.react`. Chưa thử với điện thoại thật và backend thật |
+| Backend | đã kiểm chứng | `AdminMfaService`, `AdminMfaController`, `V33` (đã áp dụng lên database đang cấu hình ngày 2026-12-25); `AdminMfaIntegrationTest`, `TotpTest` |
+| Web | đã kiểm chứng | `admin-console.spec.ts` (Playwright, API mock); QR vẽ bằng `qrcode.react`. Thiết lập lần đầu đã thử tay với điện thoại và backend thật ngày 2026-12-25; các luồng khác chưa thử tay |
 | Mobile | không áp dụng | |
 
 ## 10. Câu hỏi mở

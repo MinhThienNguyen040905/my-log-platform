@@ -166,7 +166,7 @@ Mọi endpoint dưới `/api/v1/admin/safety`, cần `safety:manage`; thiếu đ
 |---|---|---|
 | Backend, nguồn hỗ trợ | đã kiểm chứng | `AdminSafetyResourceController`, `V31` (đã áp dụng lên database đang cấu hình ngày 2026-12-24) |
 | Web, nguồn hỗ trợ | đã kiểm chứng | Trang `/admin/safety`, API mock; chưa thử với backend thật |
-| Backend, policy | đã kiểm chứng | `AdminSafetyPolicyController`, `V32` (chưa áp dụng lên database đang cấu hình); test dùng classifier giả lập |
+| Backend, policy | đã kiểm chứng | `AdminSafetyPolicyController`, `V32` (đã áp dụng lên database đang cấu hình ngày 2026-12-25); test dùng classifier giả lập |
 | Web, policy | đã kiểm chứng | Trang `/admin/safety`, API mock; chưa thử với backend và classifier thật |
 | Mobile | không áp dụng | Chỉ dành cho quản trị trên web |
 | Nội dung | chưa có | Chưa có nguồn hỗ trợ hay policy nào được duyệt |

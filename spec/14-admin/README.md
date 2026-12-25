@@ -143,7 +143,7 @@ Trang `/admin` không phải "có hoặc không": mỗi phần chỉ hiện khi 
 
 Bản mẫu giao diện: [`artifacts/admin-mockup/index.html`](../../artifacts/admin-mockup/index.html) (dữ liệu giả, chỉ để tham khảo bố cục).
 
-- **Một admin, một vai trò.** Chỉ có một người quản trị với một vai trò `ADMIN` có mọi quyền ở mục 3; bỏ các vai trò quản trị khác. Endpoint vẫn kiểm từng quyền như trước. **Đã làm** (`V30`, đã áp dụng lên database đang cấu hình ngày 2026-12-24; chưa gán vai trò `ADMIN` cho tài khoản nào).
+- **Một admin, một vai trò.** Chỉ có một người quản trị với một vai trò `ADMIN` có mọi quyền ở mục 3; bỏ các vai trò quản trị khác. Endpoint vẫn kiểm từng quyền như trước. **Đã làm** (`V30`, đã áp dụng lên database đang cấu hình ngày 2026-12-24; đã gán cho đúng một tài khoản ngày 2026-12-25).
 - **Admin được tự duyệt** nội dung do mình soạn (UC-27, UC-28), kèm bước xác nhận đã kiểm tra và ghi audit. **Đã làm.**
 - **Tìm tài khoản bằng email chính xác**, chỉ trả về tài khoản khớp, không trả email, có ghi audit. **Đã làm** (UC-24).
 - **Đo mức sử dụng API** theo từng người dùng (request, lượt AI, token, chi phí ước tính), hiển thị theo UUID, lưu 90 ngày, xóa khi xóa tài khoản hoặc "Bắt đầu lại"; không lưu nội dung, IP hay đường dẫn chi tiết. Admin mở số liệu của một người thì ghi audit. **Đã làm** (UC-31).
@@ -154,7 +154,7 @@ Bản mẫu giao diện: [`artifacts/admin-mockup/index.html`](../../artifacts/a
 - Giai đoạn 3: **đã làm** ngày 2026-12-24, chi tiết ở UC-31. `V28` đã áp dụng lên database đang cấu hình ngày 2026-12-24.
 - Giai đoạn 4: **đã làm** ngày 2026-12-24, chi tiết ở UC-24 và UC-25. `V29` đã áp dụng lên database đang cấu hình ngày 2026-12-24.
 - Giai đoạn 5: **đã làm** ngày 2026-12-24, chi tiết ở UC-27 ([11-knowledge](../11-knowledge.md)). Không có migration mới.
-- Giai đoạn 6: spec [UC-28](UC-28-safety-resources-rules.md) đã xác nhận ngày 2026-12-24. Phần nguồn hỗ trợ (6a) và phần policy (6b) **đã làm**; `V31` đã áp dụng lên database đang cấu hình ngày 2026-12-24, `V32` thì chưa.
+- Giai đoạn 6: spec [UC-28](UC-28-safety-resources-rules.md) đã xác nhận ngày 2026-12-24. Phần nguồn hỗ trợ (6a) và phần policy (6b) **đã làm**; `V31` đã áp dụng lên database đang cấu hình ngày 2026-12-24, `V32` ngày 2026-12-25.
 
 ## 8. Câu hỏi mở
 

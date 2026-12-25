@@ -7,14 +7,13 @@ import { useAdminAccess } from '../hooks/useAdminAccess';
 import { useAdminJobs } from '../hooks/useAdminJobs';
 import { useSafetyStatus } from '../hooks/useSafetyContent';
 import { POLICY_STATE_TEXT } from '../utils/safety-policies';
-import { ADMIN_SECTIONS } from '../utils/sections';
 import styles from '../styles/admin.module.css';
 import { AdminDashboardMetrics } from './AdminDashboardMetrics';
 import { AdminError, AdminPage } from './AdminPage';
 import { AdminSystemStatus } from './AdminSystemStatus';
 
 export function AdminOverviewView() {
-  const { userId, has, sections } = useAdminAccess();
+  const { userId, has } = useAdminAccess();
   const canSeeMetrics = has('admin:dashboard');
   const canSeeJobs = has('jobs:read');
   const metrics = useQuery({ queryKey: ['admin', userId, 'dashboard'], queryFn: fetchAdminDashboard, enabled: canSeeMetrics });
@@ -87,18 +86,6 @@ export function AdminOverviewView() {
       {canSeeMetrics && (metrics.isError
         ? <AdminError error={metrics.error} />
         : <AdminDashboardMetrics data={metrics.data ?? null} />)}
-
-      <section className={styles.panel}>
-        <div className={styles.panelHead}><h2>Đi tới</h2></div>
-        <div className={styles.cards}>
-          {sections.filter((section) => section.href !== ADMIN_SECTIONS.overview.href).map((section) => (
-            <Link key={section.href} href={section.href} className={styles.card}>
-              <b>{section.label}</b>
-              <span className={styles.note}>{section.description}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
     </AdminPage>
   );
 }
