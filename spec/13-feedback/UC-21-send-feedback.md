@@ -74,7 +74,7 @@ Người dùng đã đăng nhập, gửi và xem góp ý của chính mình.
 |---|---|---|
 | Backend | đã kiểm chứng | `M7IntegrationTest`, gồm giới hạn 10/giờ |
 | Web | đã kiểm chứng | Playwright KT-04 với API giả lập |
-| Mobile | đang làm | 2026-12-02: mới qua `tsc`, lint, bundle Android; chưa gọi API thật |
+| Mobile | đang làm | Gửi và xem lại góp ý: Expo web với API giả lập ở 360 và 390 px (2026-12-25); chưa thử điện thoại thật và API thật từ UI |
 
 ## 10. Câu hỏi mở
 

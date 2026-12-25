@@ -1,5 +1,12 @@
 # Tổng quan trạng thái MyLog mobile — đối chiếu source 2026-12-06
 
+## Rà lỗi — 2026-12-25
+
+- **Bài viết:** không còn mất bản nháp khi mở bài lúc mất mạng, khi rời màn ngay sau khi gõ, khi phiên hết hạn, hoặc với bài dài và emoji. Bài sửa ở cả web và mobile thì cho xem và chọn bản muốn giữ. Quy tắc thuần ở `src/features/journal/draft-rules.ts`. Spec: UC-08, UC-10.
+- **Cài đặt:** tách thành từng thẻ trong `src/features/user`; tên quyền bằng tiếng Việt; gõ sai mật khẩu khi tải bản xuất không còn làm đăng xuất. Spec: UC-05, UC-06, UC-22, UC-29.
+- **Dễ đọc:** nhãn tab không bị cắt, tiêu đề dừng phóng to sớm hơn chữ thường, lỗi được Android đọc lên.
+- Kiểm tra: `tsc`, lint, test logic, Expo web với API giả lập ở 360 và 390 px (gồm giả lập chữ to 1,5 lần), bundle Android. **Chưa** thử trên điện thoại thật, TalkBack, API thật và iOS; `e2e-expo-web.mjs` đã đổi theo nhãn mới nhưng chưa chạy.
+
 ## Màu giao diện — 2026-12-25
 
 - Chọn Giấy mực, Vườn rêu hoặc Trời đêm ở tab Tôi; lưu vào hồ sơ và dùng chung với web. Màu đổi theo theme lấy từ `useTheme()` (`src/providers/ThemeProvider.tsx`), màu cố định ở `Palette`. Spec: UC-04.

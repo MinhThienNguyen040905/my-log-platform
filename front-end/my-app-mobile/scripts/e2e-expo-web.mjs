@@ -101,10 +101,10 @@ try {
   const saveResponse = await profileSave;
   if (!saveResponse.ok()) throw new Error(`Profile save returned HTTP ${saveResponse.status()}`);
 
-  await visibleButton('Phiên và quyền dữ liệu').click();
-  await page.getByText('Phiên và quyền dữ liệu.').waitFor();
+  await visibleButton('Cài đặt, quyền riêng tư và góp ý').click();
+  await page.getByText('Tài khoản và dữ liệu.').waitFor();
   await visibleButton('Tạo bản CSV').click();
-  await page.getByText('CSV ·', { exact: false }).waitFor({ timeout: 15000 });
+  await page.getByText('Bản CSV', { exact: false }).last().waitFor({ timeout: 15000 });
   await visibleButton('Quay lại').click();
   step('settings-and-export-screen');
 

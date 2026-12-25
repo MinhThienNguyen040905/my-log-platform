@@ -83,6 +83,12 @@ Người dùng đã đăng nhập, là chủ bài viết.
 
 - **Web:** sửa trong editor; nhãn qua `AddTopicModal`; yêu thích và xóa trong danh sách/chi tiết.
 - **Mobile:** chi tiết bài `(app)/journal-entry/[id].tsx` có yêu thích, sửa, xóa trên thanh trên cùng. Thứ tự: ngày → tiêu đề → tâm trạng → **nhãn đã gắn** (chỉ hiển thị, lấy từ `tags` của bài) → nội dung (không khung giấy) → mục thu gọn "MyLog nhận ra trong bài này" ([05-ai-analysis](../05-ai-analysis.md)). **Không tạo hay gắn nhãn ở chi tiết bài**; gắn/gỡ nhãn chỉ trong editor ([UC-08](UC-08-write-save-entry.md)).
+- **Xung đột sửa trên mobile (2026-12-25):** bài đã được sửa ở nơi khác (biết khi mở lại bản nháp, hoặc `409` khi lưu) thì hiện thông báo và pop-up "Chọn bản muốn giữ", cho đọc bản kia rồi chọn:
+  - **Giữ bản đang viết:** chưa gửi gì; khi bấm Lưu, bản đang viết thay bản kia.
+  - **Dùng bản ở trên:** hỏi lại rồi bỏ bản đang viết.
+  - Chỉ `rowVersion` đổi còn `contentVersion` giữ nguyên (ví dụ đánh dấu yêu thích) thì lưu tiếp với phiên bản mới, không hỏi.
+  - Bài đã bị xóa ở nơi khác: giữ bản đang viết và cho "Lưu thành trang mới".
+  - Lưu xong quay về trang chi tiết đang mở; trang này tải lại mỗi lần hiện, và mở màn hỗ trợ an toàn nếu bản mới có nguy cơ cao.
 - **Bắt đầu lại:** web `StartOverCard` (tab Dữ liệu của cài đặt); mobile `features/user/start-over-card.tsx` ở cuối màn Cài đặt, xác nhận trong pop-up `Sheet`.
 
 ## 8. Tiêu chí chấp nhận
@@ -100,7 +106,7 @@ Người dùng đã đăng nhập, là chủ bài viết.
 |---|---|---|
 | Backend | đã kiểm chứng | `JournalCheckinIntegrationTest`, `JournalTagControllerTest` |
 | Web | xong | |
-| Mobile | xong | Chưa thử xung đột sửa đồng thời trên thiết bị thật. Bắt đầu lại: đang làm (2026-12-02, mới qua `tsc`, lint, bundle Android; chưa gọi API thật) |
+| Mobile | xong | Xung đột sửa và bắt đầu lại: Expo web với API giả lập ở 360 và 390 px (2026-12-25); chưa thử điện thoại thật và API thật từ UI |
 
 ## 10. Câu hỏi mở
 

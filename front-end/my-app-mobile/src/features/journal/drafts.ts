@@ -1,8 +1,10 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { documentText } from './api';
+import { chunkText, MAX_CHUNKS } from './draft-rules';
 
 /** `body` là văn bản thuần (đếm ký tự, kiểm tra rỗng); `doc` là nội dung TipTap đầy đủ khi có. */
-export type JournalDraft = { title: string; body: string; moodCode: string; key: string; version?: number; tagIds?: string[];
+export type JournalDraft = { title: string; body: string; moodCode: string; key: string; version?: number; contentVersion?: number; tagIds?: string[];
   doc?: import('./content').TipTapNode };
 const prefix = 'mylog.journal.draft.';
 const indexKey = `${prefix}index`;
@@ -24,10 +26,13 @@ export async function readDraft(userId: string, entryId: string): Promise<Journa
   const [slot, value] = pointer.split(':');
   const count = Number(value);
   if (!['a', 'b'].includes(slot)) return null;
-  if (!Number.isInteger(count) || count < 1 || count > 100) return null;
+  if (!Number.isInteger(count) || count < 1 || count > MAX_CHUNKS) return null;
   let raw = '';
   for (let i = 0; i < count; i++) raw += await storage.read(`${id}.${slot}.${i}`) ?? '';
-  try { return JSON.parse(raw) as JournalDraft; } catch { return null; }
+  try {
+    const draft = JSON.parse(raw) as JournalDraft;
+    return draft.doc ? { ...draft, body: documentText(draft.doc) } : draft;
+  } catch { return null; }
 }
 export async function writeDraft(userId: string, entryId: string, draft: JournalDraft) {
   const id = name(userId, entryId);
@@ -40,9 +45,9 @@ async function writeDraftNow(id: string, draft: JournalDraft) {
   const [oldSlot, oldCountValue] = pointer?.split(':') ?? [];
   const nextSlot = oldSlot === 'a' ? 'b' : 'a';
   const oldCount = Number(oldCountValue) || 0;
-  const raw = JSON.stringify(draft);
-  const chunks = raw.match(/[\s\S]{1,500}/g) ?? [];
-  if (chunks.length > 100) throw new Error('Bản nháp vượt quá dung lượng lưu cục bộ.');
+  // Có `doc` thì không lưu thêm `body`: cùng một nội dung hai lần làm bài dài vượt giới hạn.
+  const chunks = chunkText(JSON.stringify(draft.doc ? { ...draft, body: '' } : draft));
+  if (chunks.length > MAX_CHUNKS) throw new Error('Bản nháp vượt quá dung lượng lưu cục bộ.');
   const known = await keys();
   if (!known.includes(id)) await storage.write(indexKey, JSON.stringify([...known, id]));
   await storage.write(`${id}.${nextSlot}.count`, String(chunks.length));
@@ -69,6 +74,17 @@ export async function clearUserDrafts(userId: string) {
   const own = `${prefix}${userId}.`;
   for (const key of await keys()) {
     if (key.startsWith(own)) await removeDraft(userId, key.slice(own.length));
+  }
+}
+/** Còn bài viết dở của người dùng này trên máy không (hỏi lại trước khi đăng xuất). */
+export async function hasDrafts(userId: string): Promise<boolean> {
+  return (await keys()).some((key) => key.startsWith(`${prefix}${userId}.`));
+}
+/** Người khác đăng nhập trên máy này: xóa bản nháp của các tài khoản trước. */
+export async function clearOtherDrafts(userId: string) {
+  for (const key of await keys()) {
+    const [owner, ...entry] = key.slice(prefix.length).split('.');
+    if (owner !== userId) await removeDraft(owner, entry.join('.'));
   }
 }
 export async function clearDrafts() {

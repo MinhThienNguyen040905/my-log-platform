@@ -41,7 +41,7 @@ Reconciled with backend controllers and mobile API modules on 2026-12-06; no API
 | `GET /journal-entries` | Optional `from`, `to`, `tag`, `favorite`, `cursor`, `limit` | `200` `{items, nextCursor}` | `limit` 1–100 per backend README. |
 | `GET /journal-entries/{id}` | — | `200` detail and `ETag` | Detail contains `contentJson`, `rowVersion`, status and safety fields. |
 | `POST /journal-entries` | `Idempotency-Key`; `contentJson`, `timezone`, optional title, time, mood and metrics | `201` detail and `ETag` | JSON must match backend allowlist. |
-| `PATCH /journal-entries/{id}` | `If-Match` plus changed fields | `200` detail and `ETag` | Conflict is reported to the user. |
+| `PATCH /journal-entries/{id}` | `If-Match` plus changed fields | `200` detail and `ETag` | Sends `tagIds` with the content. On `409` the client compares `contentVersion`, then lets the user choose which version to keep. |
 | `DELETE /journal-entries/{id}` | `If-Match` | `204` | Version required. |
 | `PUT/DELETE /journal-entries/{id}/favorite` | — | `200` detail and `ETag` | Toggle favorite. |
 | `GET/POST /journal-tags` | POST `{name, color?}` | `200` list / `201` tag | Tag metadata. |
@@ -68,7 +68,7 @@ Additional journal calls present in source: `/journal-entries/search`, `/journal
 | `POST /self-care/goals/{id}/habits` | `{title,targetValue,unit,frequencyType,daysOfWeek?,toolCode?}` | `201` habit | UI supports DAILY/WEEKLY; send `daysOfWeek` only for WEEKLY (DAILY with days is `400`); goal/habit PATCH sends If-Match, DELETE calls also exist. |
 | `PUT/DELETE /self-care/habits/{id}/completions/{localDate}` | PUT `{value}` | `200`/`204` | Uses the habit's timezone for the local date; days before `createdOn` are `400`. |
 | `POST /exports`, `GET /exports/{id}` | POST `{format: CSV\|PDF}` | `202`/`200` export status | Last export ID is kept per user. |
-| `POST /exports/{id}:authorize-download` | `{password}` | `200` short-lived signed relative URL | Password is used only for reauthentication. |
+| `POST /exports/{id}:authorize-download` | `{password}` | `200` short-lived signed relative URL | Password is used only for reauthentication. A wrong password currently returns `401`; the client shows an error and keeps the session. |
 | `GET /exports/{id}/file` | Signed `expires`, `signature` plus bearer token | `200` file | File is shared from temporary cache on native and removed after sharing. |
 
 The account deletion API exists on the backend but is not exposed in mobile yet. It needs a reviewed request/status/cancel flow because requesting deletion disables the account before the scheduled purge.

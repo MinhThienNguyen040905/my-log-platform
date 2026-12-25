@@ -4,7 +4,7 @@ import { ApiError, refreshSession, clearSession, setSessionClearedListener } fro
 import { getProfile, type Profile } from '@/features/user/api';
 import { login, logout } from '@/features/auth/api';
 import { signInWithGoogle } from '@/features/auth/google-sign-in';
-import { clearDrafts } from '@/features/journal/drafts';
+import { clearDrafts, clearOtherDrafts } from '@/features/journal/drafts';
 
 type SessionState = { status: 'loading' | 'guest' | 'authenticated' | 'error'; profile: Profile | null; error: string | null };
 type SessionContextValue = SessionState & {
@@ -15,10 +15,18 @@ type SessionContextValue = SessionState & {
 };
 const SessionContext = createContext<SessionContextValue | null>(null);
 
+/** Hồ sơ của người vừa đăng nhập; bản nháp của tài khoản khác trên máy này bị xóa. */
+async function openProfile(): Promise<Profile> {
+  const profile = await getProfile();
+  await clearOtherDrafts(profile.userId).catch(() => {});
+  return profile;
+}
+
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<SessionState>({ status: 'loading', profile: null, error: null });
   useEffect(() => {
-    setSessionClearedListener(() => { void clearDrafts(); setState({ status: 'guest', profile: null, error: null }); });
+    // Phiên hết hạn hoặc bị thu hồi từ máy khác: giữ bài viết dở (theo người dùng, trong SecureStore) để đăng nhập lại còn thấy.
+    setSessionClearedListener(() => { setState({ status: 'guest', profile: null, error: null }); });
     return () => setSessionClearedListener(null);
   }, []);
   const reload = useCallback(async () => {
@@ -56,13 +64,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = async (email: string, password: string) => {
     await login(email, password);
-    const profile = await getProfile();
+    const profile = await openProfile();
     setState({ status: 'authenticated', profile, error: null });
     return profile;
   };
   const signInGoogle = async () => {
     if (!(await signInWithGoogle())) return null;
-    const profile = await getProfile();
+    const profile = await openProfile();
     setState({ status: 'authenticated', profile, error: null });
     return profile;
   };

@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { apiRequest, jsonBody } from '@/lib/api/client';
+import { ApiError, apiRequest, jsonBody } from '@/lib/api/client';
 
 export type DataExport = { id: string; format: 'CSV' | 'PDF'; status: string;
   createdAt: string; completedAt: string | null; expiresAt: string | null };
@@ -19,6 +19,23 @@ export async function forgetExport(userId: string) {
   else await SecureStore.deleteItemAsync(exportKey(userId));
 }
 
+/** Hết hạn theo giờ máy chủ báo, kể cả khi trạng thái chưa kịp cập nhật. */
+export function exportStage(item: DataExport, now = Date.now()): 'working' | 'ready' | 'failed' | 'expired' {
+  if (item.status === 'FAILED') return 'failed';
+  if (item.status === 'EXPIRED' || (item.expiresAt && Date.parse(item.expiresAt) <= now)) return 'expired';
+  return item.status === 'READY' ? 'ready' : 'working';
+}
+export function exportErrorMessage(cause: unknown, step: 'create' | 'check' | 'download'): string {
+  if (cause instanceof ApiError) {
+    if (cause.detail === 'RECENT_LOGIN_REQUIRED') return 'Vì lý do an toàn, hãy đăng xuất, đăng nhập lại rồi tải trong vòng 10 phút.';
+    if (step === 'download' && (cause.status === 401 || cause.detail === 'PASSWORD_INCORRECT')) return 'Mật khẩu không đúng.';
+    if (step === 'create' && cause.status === 409) return 'Bạn đang có một bản xuất tạo từ nơi khác. Hãy tải bản đó ở nơi đã tạo, hoặc thử lại sau 24 giờ.';
+    if (step === 'create' && cause.status === 429) return 'Bạn chỉ tạo được 3 bản xuất trong 24 giờ. Vui lòng thử lại sau.';
+    if (cause.status === 404) return 'Bản xuất này không còn nữa. Hãy tạo bản mới.';
+  }
+  return cause instanceof Error ? cause.message : 'Chưa xuất được dữ liệu. Vui lòng thử lại.';
+}
+
 export async function requestExport(format: 'CSV' | 'PDF'): Promise<DataExport> {
   return (await apiRequest('/exports', { method: 'POST', ...jsonBody({ format }) })).json() as Promise<DataExport>;
 }
@@ -27,7 +44,7 @@ export async function getExport(id: string): Promise<DataExport> {
 }
 export async function downloadExport(item: DataExport, password: string) {
   const grant = await (await apiRequest(`/exports/${encodeURIComponent(item.id)}:authorize-download`,
-    { method: 'POST', ...jsonBody({ password }) })).json() as DownloadGrant;
+    { method: 'POST', ...jsonBody({ password }) }, true, true)).json() as DownloadGrant;
   const expected = `/api/v1/exports/${encodeURIComponent(item.id)}/file`;
   const signed = new URL(grant.url, 'https://mylog.invalid');
   if (signed.pathname !== expected || !signed.searchParams.has('expires') || !signed.searchParams.has('signature')) {

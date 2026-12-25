@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { AppButton, AppText, Chip, IconButton, Screen, StatusView } from '@/components/ui';
 import { moodInfo } from '@/constants/labels';
@@ -24,12 +24,20 @@ export default function JournalDetailScreen() {
   const [entry, setEntry] = useState<JournalEntry | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const load = (entryId: string) => getEntry(entryId).then(setEntry);
-  useEffect(() => { if (!id) return; let active = true;
-    void getEntry(id).then((value) => { if (active) setEntry(value); })
-      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : 'Không thể tải trang.'); });
-    return () => { active = false; };
+  const contentVersion = useRef<number | null>(null);
+  const load = useCallback(async (active: () => boolean = () => true) => {
+    if (!id) return;
+    try {
+      const value = await getEntry(id);
+      if (!active()) return;
+      // Vừa sửa xong quay lại: bản mới có nguy cơ cao thì mở màn hỗ trợ ngay như khi lưu bài mới.
+      if (contentVersion.current !== null && contentVersion.current !== value.contentVersion && needsSafetySupport(value.riskLevel)) setSafetyOpen(true);
+      contentVersion.current = value.contentVersion;
+      setEntry(value); setError(null);
+    } catch (cause) { if (active()) setError(cause instanceof Error ? cause.message : 'Không thể tải trang.'); }
   }, [id]);
+  // Tải lại mỗi lần quay về màn này để không hiện bản cũ sau khi sửa.
+  useFocusEffect(useCallback(() => { let active = true; void load(() => active); return () => { active = false; }; }, [load]));
   const close = () => (router.canGoBack() ? router.back() : router.replace('/journal'));
   const toggleFavorite = async () => { if (!entry) return; setBusy(true); setError(null);
     try { setEntry(await favoriteEntry(entry.id, !entry.favorite)); tapFeedback(); }
@@ -47,8 +55,7 @@ export default function JournalDetailScreen() {
   if (!entry) return <Screen>
     <View style={styles.bar}><IconButton icon="arrow-back" label="Quay lại" onPress={close} /></View>
     <StatusView icon={error ? 'alert-circle-outline' : 'hourglass-outline'} title={error || 'Đang tải trang'}
-      onRetry={error && id ? () => { setError(null); void load(id).catch((cause) =>
-        setError(cause instanceof Error ? cause.message : 'Không thể tải trang.')); } : undefined} />
+      onRetry={error && id ? () => { setError(null); void load(); } : undefined} />
   </Screen>;
 
   const mood = moodInfo(entry.moodCode);
@@ -77,9 +84,9 @@ export default function JournalDetailScreen() {
       </View> : null}
     </View>
     {error ? <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}
-    <View style={styles.body}><RichDocument doc={entry.contentJson} /></View>
+    <View style={styles.body}><RichDocument key={entry.contentVersion} doc={entry.contentJson} /></View>
     {risky ? <AppButton title="Xem hỗ trợ an toàn" variant="secondary" onPress={() => setSafetyOpen(true)} /> : null}
-    <AnalysisCard entryId={entry.id} initialStatus={entry.analysisStatus} showSafety={risky} onSafety={() => setSafetyOpen(true)} />
+    <AnalysisCard key={entry.contentVersion} entryId={entry.id} initialStatus={entry.analysisStatus} showSafety={risky} onSafety={() => setSafetyOpen(true)} />
     <SafetySupportModal visible={safetyOpen} onClose={() => setSafetyOpen(false)} onGoHome={() => router.replace('/journal')} />
   </Screen>;
 }

@@ -59,9 +59,9 @@ Người dùng đã đăng nhập.
 - **Web:** `app/(app)/journal-editor` (`JournalEditor`, `JournalTipTapEditor`, `JournalMoodBar`, `MoodBattery`, công cụ bình tĩnh). Bản nháp giữ trong `localStorage` (chỉ là tiện ích giao diện). `LegacyJournalImport` chuyển bài cũ từ trình duyệt lên backend.
   - **Chèn emoji (2026-12-01):** nút **Emoji** trên thanh công cụ (`JournalToolRail`) mở hộp chọn emoji theo nhóm (Cảm xúc, Trời, Ăn uống, Hoạt động, Ký hiệu; `EmojiPickerModal`), chạm để chèn tại con trỏ; Esc hoặc nút đóng để tắt. Emoji là ký tự trong `text`, không cần node hay contract mới. Bộ emoji lọc gọn, không có emoji gắn với tự hại hay bạo lực.
 - **Mobile:** `(app)/journal-editor.tsx`; bản nháp theo user trong SecureStore. Mở từ nút "+" nổi ở tab Nhật ký. Thanh trên cùng có nút quay lại, trạng thái bản nháp ("Đã lưu nháp trên máy · HH:mm") và nút Lưu. Thứ tự từ trên xuống:
-  1. **Thanh pin tâm trạng** như `MoodBattery` của web: 5 mức theo thứ tự web `very-bad` (Rất tệ), `sad` (Buồn), `angry` (Tức giận), `neutral` (Bình thường), `happy` (Vui); chạm hoặc kéo để chọn, chạm lại mức đang chọn để bỏ; luôn hiện nhãn chữ của mức đang chọn (cùng dòng với "Cảm xúc hôm nay") và đọc được bằng screen reader. Thanh cao 22 (vùng chạm vẫn ≥ 44). Bài cũ có mã `calm`/`anxious` (mobile từng gửi) vẫn hiển thị nhãn.
+  1. **Thanh pin tâm trạng** như `MoodBattery` của web: 5 mức theo thứ tự web `very-bad` (Rất tệ), `sad` (Buồn), `angry` (Tức giận), `neutral` (Bình thường), `happy` (Vui); chạm hoặc kéo để chọn, chạm lại mức đang chọn để bỏ (bài đã lưu kèm tâm trạng thì chỉ đổi được sang mức khác, vì API sửa bài coi `moodCode` không gửi là giữ nguyên); luôn hiện nhãn chữ của mức đang chọn (cùng dòng với "Cảm xúc hôm nay") và đọc được bằng screen reader. Thanh cao 22 (vùng chạm vẫn ≥ 44). Bài cũ có mã `calm`/`anxious` (mobile từng gửi) vẫn hiển thị nhãn.
   2. Tiêu đề (không bắt buộc).
-  3. **Nhãn:** chỉ hiện các nhãn **đã gắn vào bài** (chip có ✕ để gỡ khỏi bài; không xóa nhãn khỏi tài khoản) và nút "+ Nhãn". Bấm "+ Nhãn" mở ô nhập: khi gõ, gợi ý nhãn có sẵn khớp chữ đang gõ và lựa chọn tạo nhãn mới. Không liệt kê sẵn toàn bộ nhãn. Bài mới gửi `tagIds`, bài đang sửa gắn/bỏ qua API nhãn khi lưu. Gắn nhãn chỉ ở editor (chi tiết bài chỉ hiển thị).
+  3. **Nhãn:** chỉ hiện các nhãn **đã gắn vào bài** (chip có ✕ để gỡ khỏi bài; không xóa nhãn khỏi tài khoản) và nút "+ Nhãn". Bấm "+ Nhãn" mở ô nhập: khi gõ, gợi ý nhãn có sẵn khớp chữ đang gõ và lựa chọn tạo nhãn mới. Không liệt kê sẵn toàn bộ nhãn. Bài mới và bài đang sửa đều gửi `tagIds` cùng nội dung trong một lần lưu. Gắn nhãn chỉ ở editor (chi tiết bài chỉ hiển thị).
   4. **Vùng viết không khung viền**, viết thẳng trên nền trang.
   - **Nút công cụ nổi:** vòng tròn nhỏ ở góc phải dưới, nằm trên thanh định dạng và trên bàn phím (không che vùng TipTap). Chạm để bung 2 lựa chọn **Công cụ dịu** và **Hỏi AI** (trợ lý tự vấn, [UC-07](UC-07-writing-suggestions.md)); chạm lần nữa để thu lại. Ẩn khi bài chỉ xem được.
   - **Emoji:** app mobile **không có bảng chọn emoji** (kể cả bản Expo web) — dùng emoji của bàn phím; bảng chọn emoji chỉ có ở web (`my-app-web`, xem trên). Emoji gõ từ bàn phím là ký tự trong `text`, web hiển thị bình thường.
@@ -70,6 +70,12 @@ Người dùng đã đăng nhập.
     - Trước khi gửi, nội dung qua `prepareContent` giống web (bỏ thuộc tính thừa như `orderedList.attrs`; khối/kiểu chữ không hỗ trợ thì báo lỗi rõ, không gửi).
     - **Bài có câu gợi mở của companion (`promptQuestion`) chỉ xem được, không sửa trên mobile** (nút Lưu tắt, có thông báo) vì editor mobile chưa giữ được node này; sửa trên web. Ảnh trong bài chèn và sửa được trên native theo [UC-11](UC-11-entry-images.md); bản Expo web vẫn chỉ xem bài có ảnh.
     - Bản nháp lưu cả `contentJson` để không mất định dạng.
+  - **Bản nháp và mất mạng (2026-12-25):**
+    - Chỉ giữ nháp khi bài khác bản trên máy chủ (hoặc khác trang trống). Lưu nửa giây sau khi ngừng gõ, và lưu ngay khi rời màn hoặc chuyển sang app khác.
+    - Mở bài lúc mất mạng: có bản nháp thì viết tiếp trên bản nháp; không có thì báo lỗi kèm "Thử lại", không mở trang trống.
+    - Lưu lúc mất mạng: giữ bài trên máy và báo bấm Lưu lại khi có mạng. App không tự gửi lại.
+    - Lần tạo bài mất câu trả lời giữa chừng: lần lưu sau gửi lại đúng yêu cầu cũ với cùng `Idempotency-Key`, rồi mới sửa theo bản đang viết, nên không thành hai bài. Không còn yêu cầu cũ (đã tắt app) mà gặp `409`: báo bài có thể đã được lưu và cho "Lưu thành trang mới".
+    - Phiên hết hạn hoặc bị thu hồi từ máy khác: bản nháp được giữ, đăng nhập lại cùng tài khoản thì còn. Tự đăng xuất thì xóa nháp, có hỏi trước nếu còn bài dở. Tài khoản khác đăng nhập trên máy thì nháp của tài khoản trước bị xóa.
     - Bản Expo web (chỉ để phát triển/kiểm thử) dùng ô văn bản thuần; bài có định dạng mở ở chế độ chỉ đọc trên bản này.
   - Chi tiết bài (`(app)/journal-entry/[id].tsx`) hiển thị `contentJson` bằng component native, nằm thẳng trên nền (không khung giấy): đề mục, đậm/nghiêng/gạch chân/gạch ngang/code/highlight, danh sách, trích dẫn, ảnh (`expo-image`). Xem [UC-10 mục 7](UC-10-edit-favorite-delete.md).
   - Công cụ bình tĩnh và trợ lý tự vấn: xem [UC-07 mục 7](UC-07-writing-suggestions.md#7-giao-diện-web-và-mobile).
@@ -87,7 +93,7 @@ Người dùng đã đăng nhập.
 |---|---|---|
 | Backend | đã kiểm chứng | `JournalCheckinIntegrationTest`, `TipTapContentTest` |
 | Web | đã kiểm chứng | Playwright mục 8 |
-| Mobile | đang làm | Thanh pin, nhãn trong editor, vùng viết không khung, TipTap (tentap) và hiển thị rich text đã có; kiểm tra tay trên Android emulator (Expo Go SDK 57): gõ, đậm, đề mục, hai loại danh sách, trích dẫn, kéo thanh pin, mở bài cũ; 57 lần `prepareContent` trên JSON tentap không bị từ chối. Chưa thử iOS, chưa lưu thật từ editor mới; ảnh đã thử tay trên Android emulator (2026-12-03) |
+| Mobile | đang làm | Bản nháp, mất mạng và gửi lại: Expo web với API giả lập ở 360 và 390 px (2026-12-25); chưa thử điện thoại thật và API thật từ UI. Thanh pin, nhãn trong editor, vùng viết không khung, TipTap (tentap) và hiển thị rich text đã có; kiểm tra tay trên Android emulator (Expo Go SDK 57): gõ, đậm, đề mục, hai loại danh sách, trích dẫn, kéo thanh pin, mở bài cũ; 57 lần `prepareContent` trên JSON tentap không bị từ chối. Chưa thử iOS, chưa lưu thật từ editor mới; ảnh đã thử tay trên Android emulator (2026-12-03) |
 
 ## 10. Câu hỏi mở
 

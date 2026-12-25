@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppText } from '@/components/ui';
 import { Palette } from '@/constants/theme';
 import { tapFeedback } from '@/lib/haptics';
 import { useTheme } from '@/providers/ThemeProvider';
@@ -27,19 +28,20 @@ export default function TabsLayout() {
     tabBarStyle: [styles.bar, { height: 74 + insets.bottom, paddingBottom: insets.bottom + 8 }],
     tabBarLabelPosition: 'below-icon',
     tabBarItemStyle: styles.item,
-    tabBarLabelStyle: styles.label,
     sceneStyle: { backgroundColor: theme.canvas },
   }} screenListeners={{ tabPress: () => tapFeedback() }}>
     {TABS.map((tab) => <Tabs.Screen key={tab.name} name={tab.name} options={{
       title: tab.title,
       tabBarAccessibilityLabel: `Tab ${tab.title}`,
+      // Tự co cho vừa một dòng: "Góc thấu hiểu" bị cắt ở màn hẹp hoặc khi máy đặt chữ to.
+      tabBarLabel: ({ color }) => <AppText style={[styles.label, { color }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{tab.title}</AppText>,
       tabBarIcon: ({ focused, color, size }) => <Ionicons name={focused ? tab.activeIcon : tab.icon} size={size - 2} color={color} />,
     }} />)}
   </Tabs>;
 }
 
 const styles = StyleSheet.create({
-  bar: { backgroundColor: Palette.surface, borderTopWidth: 2, borderTopColor: Palette.ink, paddingTop: 8, paddingHorizontal: 6 },
-  item: { borderRadius: 14, marginHorizontal: 3, overflow: 'hidden', justifyContent: 'center' },
-  label: { fontSize: 12, lineHeight: 16, fontWeight: '700', marginTop: 2 },
+  bar: { backgroundColor: Palette.surface, borderTopWidth: 2, borderTopColor: Palette.ink, paddingTop: 8, paddingHorizontal: 4 },
+  item: { borderRadius: 14, marginHorizontal: 1, overflow: 'hidden', justifyContent: 'center' },
+  label: { alignSelf: 'stretch', textAlign: 'center', fontSize: 11.5, lineHeight: 16, fontWeight: '700', marginTop: 2 },
 });

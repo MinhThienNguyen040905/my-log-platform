@@ -10,7 +10,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, a
   return <View style={styles.track} accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel}>
     {options.map((option) => {
       const selected = option.value === value;
-      return <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ selected }}
+      return <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ selected, checked: selected }}
         accessibilityLabel={option.label} style={[styles.segment, selected && styles.selected]}
         onPress={() => { if (!selected) { tapFeedback(); onChange(option.value); } }}>
         <AppText style={[styles.label, selected && styles.selectedLabel]}>{option.label}</AppText>

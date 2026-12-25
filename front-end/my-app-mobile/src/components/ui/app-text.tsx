@@ -2,8 +2,13 @@ import { StyleSheet, Text, type TextProps } from 'react-native';
 import { Fonts, HandFont, Palette } from '@/constants/theme';
 
 type Variant = 'display' | 'title' | 'heading' | 'body' | 'reading' | 'eyebrow' | 'caption' | 'hand' | 'handLarge';
+/** Chữ đọc phóng to không giới hạn theo cỡ chữ của máy; tiêu đề vốn đã to nên dừng sớm hơn để không vỡ dòng. */
+const MAX_SCALE: Partial<Record<Variant, number>> = { display: 1.4, handLarge: 1.4, hand: 1.5, title: 1.6, heading: 1.8 };
+
+/** Lỗi (`alert`) được Android đọc lên ngay khi xuất hiện. */
 export function AppText({ variant = 'body', style, ...props }: TextProps & { variant?: Variant }) {
-  return <Text {...props} style={[styles.base, styles[variant], style]} />;
+  return <Text maxFontSizeMultiplier={MAX_SCALE[variant]} accessibilityLiveRegion={props.accessibilityRole === 'alert' ? 'assertive' : undefined}
+    {...props} style={[styles.base, styles[variant], style]} />;
 }
 
 const styles = StyleSheet.create({

@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two, minHeight: 48,
     paddingHorizontal: Spacing.three, borderWidth: 2, borderColor: Palette.ink, borderRadius: Radius.control,
     backgroundColor: Palette.surface },
-  searchInput: { flex: 1, fontSize: 16, color: Palette.ink, paddingVertical: Spacing.two },
+  searchInput: { flex: 1, minWidth: 0, fontSize: 16, color: Palette.ink, paddingVertical: Spacing.two },
   divider: { width: 2, alignSelf: 'stretch', marginVertical: 10, backgroundColor: Palette.muted },
   calendarButton: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   calendarActive: { backgroundColor: Palette.accent },

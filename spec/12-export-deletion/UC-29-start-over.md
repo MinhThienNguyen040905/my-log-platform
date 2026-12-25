@@ -71,7 +71,7 @@ Người dùng đã đăng nhập, tài khoản `ACTIVE`.
 |---|---|---|
 | Backend | đang làm | Luồng chính đã kiểm chứng; hàng đợi xóa file và xóa hồ sơ chưa làm |
 | Web | đã kiểm chứng | `data-reset.spec.ts` |
-| Mobile | đang làm | Có UI/API và dọn bản nháp theo user; ghi nhận 2026-12-02 mới qua tsc/lint/bundle, chưa kiểm chứng API thật từ UI. Đối chiếu source 2026-12-06; chưa coi là nghiệm thu luồng |
+| Mobile | đang làm | Có UI/API, dọn bản nháp nhật ký và thư/tiến bộ đang viết dở. Expo web với API giả lập ở 360 và 390 px (2026-12-25); chưa thử điện thoại thật và API thật từ UI |
 
 ## 10. Câu hỏi mở
 
