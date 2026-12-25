@@ -166,29 +166,37 @@ Các nhãn trạng thái trong catalog bên dưới là ảnh chụp ngày 2026-
 
 **Hiện trạng:** Có API/nền quản lý nội dung và nguồn safety; nguồn hỗ trợ thật hiện cần được xác minh, duyệt và nhập vào hệ thống.
 
-### UC-18 — Viết lời nhắn cho chính mình trong tương lai
+### UC-18 — Viết thư cho chính mình trong tương lai
 
-**Mục tiêu:** Chuẩn bị một lời động viên do chính mình viết để xem lại lúc khó khăn.
+**Mục tiêu:** Để lại lời nhắn do chính mình viết và đọc lại sau.
 
-**Luồng dự kiến:** Khi cảm thấy ổn, người dùng viết và chọn lưu lời nhắn → về sau có thể tự mở lại hoặc cho phép ứng dụng gợi ý xem lại khi phù hợp. Người dùng có quyền sửa, xóa và tắt nhắc lại.
+**Luồng dự kiến:** Viết thư → chọn ngày mở hoặc mở lúc nào cũng được → đến ngày có thẻ báo nhỏ trong ứng dụng, tắt được. Không gửi email, không mời đọc vì điểm tâm trạng thấp.
 
-**Hiện trạng:** Dự kiến. Không tự gửi chỉ vì một chỉ số cảm xúc thấp; cần quyền chọn rõ ràng và tránh dùng trong tình huống khủng hoảng thay cho hỗ trợ an toàn.
+**Hiện trạng:** Đã có [spec](../../spec/16-keepsakes/UC-18-future-self-letter.md), chưa có code.
 
-### UC-19 — Xem lại những tiến bộ nhỏ
+### UC-19 — Lưu và xem lại những tiến bộ nhỏ
 
-**Mục tiêu:** Nhớ lại các việc tích cực nhỏ mà mình từng ghi nhận.
+**Mục tiêu:** Nhớ lại các việc nhỏ có ý nghĩa mà mình từng ghi nhận.
 
-**Luồng dự kiến:** Người dùng lưu hoặc xác nhận một “điểm sáng” từ nhật ký → xem chúng trong một bộ sưu tập riêng → sửa/xóa mục bất kỳ. Việc trích xuất tự động chỉ diễn ra khi có sự đồng ý phù hợp.
+**Luồng dự kiến:** Tự ghi, sửa, xóa trong Hộp lưu giữ. Gợi ý từ nhật ký làm sau, mặc định tắt và chỉ lưu khi người dùng xác nhận.
 
-**Hiện trạng:** Dự kiến.
+**Hiện trạng:** Đã có [spec](../../spec/16-keepsakes/UC-19-small-progress.md), chưa có code.
 
-### UC-20 — Tạo bản tóm tắt mang đến buổi tham vấn
+### UC-33 — Xem thành tựu và nhìn lại động lực
 
-**Mục tiêu:** Tự chuẩn bị thông tin muốn chia sẻ với chuyên gia.
+**Mục tiêu:** Ghi nhận sự cố gắng của người dùng.
 
-**Luồng dự kiến:** Người dùng chọn thời gian và loại dữ liệu → xem trước bản tóm tắt trung tính về giấc ngủ, năng lượng và chủ đề lặp lại → tải xuống hoặc chủ động chia sẻ. Mặc định không kèm nguyên văn nhật ký nhạy cảm; chuyên gia không có quyền truy cập tài khoản qua tính năng này.
+**Luồng dự kiến:** Mở ngăn Thành tựu → chỉ thấy những gì đã đạt được, cùng câu "Vì sao mình bắt đầu" tự viết. Không điểm, không xếp hạng, không mất thành tựu.
 
-**Hiện trạng:** Dự kiến. Chức năng export dữ liệu cá nhân hiện có không đồng nghĩa đã có bản handout này.
+**Hiện trạng:** Đã có [spec](../../spec/16-keepsakes/UC-33-achievements.md), chưa có code.
+
+### UC-34 — Chơi dịu
+
+**Mục tiêu:** Nghỉ tay một chút khi đang viết.
+
+**Luồng dự kiến:** Mở Công cụ dịu → chọn bong bóng hoặc cục tức. Không lưu gì.
+
+**Hiện trạng:** Đã có [spec](../../spec/09-selfcare/UC-34-calm-play.md), chưa có code.
 
 ## E. Người dùng: phản hồi và quyền đối với dữ liệu
 

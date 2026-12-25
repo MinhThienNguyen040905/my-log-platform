@@ -828,8 +828,7 @@ Task sẵn sàng phát triển khi:
 
 ### P2 — Sau MVP
 
-- Đề xuất: thư do người dùng viết để tự đọc lại vào ngày khó khăn; lời mời xem tùy chọn, không kích hoạt cứng từ điểm năng lượng và không thay thế safety flow.
-- Đề xuất: bản chuẩn bị buổi tham vấn một trang; chọn mục, xem trước, xuất chủ động, không tự chia sẻ hoặc diễn đạt như chẩn đoán.
+- Đề xuất: thư do người dùng viết để tự đọc lại vào ngày khó khăn; thẻ báo khi đến ngày, tắt được, không dựa trên điểm năng lượng và không thay thế safety flow.
 - OAuth/social login nếu local auth đã đủ demo.
 - SSE thay polling.
 - Advanced correlation.
