@@ -100,7 +100,7 @@ Chuyển ngăn không làm mất nội dung đang viết dở.
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
 | UC-18 | đang làm | Backend và web xong, gồm thẻ Lời nhắn; mobile chưa làm. `V34` chưa áp dụng lên database đang cấu hình |
-| UC-19 | đang làm | Backend và web xong; phần AI chỉ chạy local, chưa đo với model thật; mobile chưa làm. `V35`, `V37` chưa áp dụng lên database đang cấu hình |
+| UC-19 | đang làm | Backend và web xong; phần AI chỉ chạy local, đo một lượt với model thật đạt 8/8, không câu sai trên 22 bài synthetic; mobile chưa làm. `V35`, `V37` chưa áp dụng lên database đang cấu hình |
 | UC-33 | đang làm | Backend và web xong; mobile chưa làm. `V36` chưa áp dụng lên database đang cấu hình |
 
 ## 8. Câu hỏi mở

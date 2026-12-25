@@ -180,7 +180,7 @@ Các nhãn trạng thái trong catalog bên dưới là ảnh chụp ngày 2026-
 
 **Luồng dự kiến:** Tự ghi, sửa, xóa trong Hộp lưu giữ. Nếu người dùng bật, AI hiện thẳng tối đa một câu nguyên văn từ mỗi bài; sửa hoặc xóa được.
 
-**Hiện trạng:** Có backend và web theo [spec](../../spec/16-keepsakes/UC-19-small-progress.md). Phần từ nhật ký mặc định tắt, chỉ chạy local, chưa đo với model thật; mobile chưa làm.
+**Hiện trạng:** Có backend và web theo [spec](../../spec/16-keepsakes/UC-19-small-progress.md). Phần từ nhật ký mặc định tắt, chỉ chạy local, mới đo một lượt trên 22 bài synthetic; mobile chưa làm.
 
 ### UC-33 — Xem thành tựu và nhìn lại động lực
 
