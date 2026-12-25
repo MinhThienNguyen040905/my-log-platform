@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from './app-text';
 import { IconButton } from './icon-button';
 import { Palette, Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/providers/ThemeProvider';
 
 type Props = {
   visible: boolean; title: string; onClose: () => void; children: ReactNode;
@@ -16,13 +17,14 @@ type Props = {
 /** Pop-up dạng bottom sheet: chạm nền tối hoặc nút đóng để tắt, tránh bàn phím khi có ô nhập. */
 export function Sheet({ visible, title, onClose, children, full, onBack }: Props) {
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
   return <Modal visible={visible} transparent animationType="slide" onRequestClose={onBack ?? onClose} statusBarTranslucent>
     {/* Android (edge-to-edge, Modal statusBarTranslucent) không tự co cửa sổ khi mở bàn phím: cần padding cả hai nền tảng. */}
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       {/* Nền tối chỉ để chạm ra ngoài; screen reader dùng nút đóng trong sheet. */}
       <Pressable style={[StyleSheet.absoluteFill, styles.backdrop]} onPress={onClose}
         accessible={false} importantForAccessibility="no" accessibilityElementsHidden />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + Spacing.three }, full && [styles.full, { paddingTop: insets.top + Spacing.two }]]} accessibilityViewIsModal>
+      <View style={[styles.sheet, { backgroundColor: theme.canvas, paddingBottom: insets.bottom + Spacing.three }, full && [styles.full, { paddingTop: insets.top + Spacing.two }]]} accessibilityViewIsModal>
         {full ? null : <View style={styles.handle} />}
         <View style={styles.header}>
           <AppText variant="title" accessibilityRole="header" style={styles.title}>{title}</AppText>
@@ -37,7 +39,7 @@ export function Sheet({ visible, title, onClose, children, full, onBack }: Props
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { backgroundColor: 'rgba(17,17,17,0.45)' },
-  sheet: { maxHeight: '90%', backgroundColor: Palette.canvas, borderTopLeftRadius: Radius.card + 6, borderTopRightRadius: Radius.card + 6,
+  sheet: { maxHeight: '90%', borderTopLeftRadius: Radius.card + 6, borderTopRightRadius: Radius.card + 6,
     borderWidth: 2, borderBottomWidth: 0, borderColor: Palette.ink, paddingTop: Spacing.two },
   full: { flex: 1, maxHeight: '100%', borderWidth: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
   grow: { flexGrow: 1 },

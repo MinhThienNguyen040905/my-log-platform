@@ -21,7 +21,7 @@ Reconciled with backend controllers and mobile API modules on 2026-12-06; no API
 
 | Operation | Request | Success | Notes |
 | --- | --- | --- | --- |
-| `GET /me` | — | `200` profile and `ETag` | Includes userId, names/goals, timezone/locale, mascot, onboardingCompletedAt, version, email, canChangePassword, isAdmin/adminPermissions, plan/planExpiresAt. Admin fields are for the web console. `plan` is the plan in force (`FREE`/`PRO`, admin-granted, label only, spec UC-30); `planExpiresAt` is set only while Pro has an end date. Shown on the account settings screen. |
+| `GET /me` | — | `200` profile and `ETag` | Includes userId, names/goals, timezone/locale, mascot, theme, onboardingCompletedAt, version, email, canChangePassword, isAdmin/adminPermissions, plan/planExpiresAt. Admin fields are for the web console. `plan` is the plan in force (`FREE`/`PRO`, admin-granted, label only, spec UC-30); `planExpiresAt` is set only while Pro has an end date. Shown on the account settings screen. |
 | `PATCH /me` | Profile fields plus `If-Match` version | `200` updated profile/ETag | Handle version conflict without silent overwrite. |
 | `POST /me/onboarding:complete` | `If-Match` version | `200` updated profile/ETag | No JSON body. |
 | `GET /me/consents` | — | `200` consent array | Each item has type, document version, granted state and time. |

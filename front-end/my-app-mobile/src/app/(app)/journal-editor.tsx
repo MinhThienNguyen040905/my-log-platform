@@ -19,6 +19,7 @@ import { useEditorAssist } from '@/features/companion/editor-assist';
 import { MoodBattery } from '@/features/journal/mood-battery';
 import { TagPicker } from '@/features/journal/tag-picker';
 import { needsSafetySupport } from '@/features/safety/api';
+import { useTheme } from '@/providers/ThemeProvider';
 
 function newKey() { return `mobile-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
 function fromEntry(entry: JournalEntry): JournalDraft {
@@ -29,6 +30,7 @@ function fromEntry(entry: JournalEntry): JournalDraft {
 
 export default function JournalEditorScreen() {
   const session = useProtectedProfile();
+  const theme = useTheme();
   const userId = session.profile?.userId;
   const { id } = useLocalSearchParams<{ id?: string }>();
   const draftId = id || 'new';
@@ -171,8 +173,8 @@ export default function JournalEditorScreen() {
       onPickImage={Platform.OS === 'web' ? undefined : chooseImage} imageBusy={uploading}
       onChange={(doc) => change({ doc, body: documentText(doc) })}
       header={<>
-        {blocker ? <View style={styles.banner} accessibilityRole="alert"><AppText>{blocker}</AppText></View> : null}
-        {conflict ? <View style={styles.banner} accessibilityRole="alert">
+        {blocker ? <View style={[styles.banner, { backgroundColor: theme.paper }]} accessibilityRole="alert"><AppText>{blocker}</AppText></View> : null}
+        {conflict ? <View style={[styles.banner, { backgroundColor: theme.paper }]} accessibilityRole="alert">
           <AppText>Trang trên máy chủ đã thay đổi. Bản nháp của bạn vẫn được giữ.</AppText>
           <AppButton title="Tải phiên bản mới" variant="secondary" onPress={confirmReload} /></View> : null}
         {error ? <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}
@@ -193,10 +195,10 @@ export default function JournalEditorScreen() {
 }
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two,
-    borderBottomWidth: 2, borderBottomColor: Palette.ink, backgroundColor: Palette.canvas },
+    borderBottomWidth: 2, borderBottomColor: Palette.ink },
   barText: { flex: 1 },
   save: { minHeight: 44, paddingHorizontal: Spacing.three - 4 },
-  banner: { gap: Spacing.two, padding: Spacing.three, borderRadius: 14, borderWidth: 2, borderColor: Palette.ink, backgroundColor: Palette.paper },
+  banner: { gap: Spacing.two, padding: Spacing.three, borderRadius: 14, borderWidth: 2, borderColor: Palette.ink },
   title: { fontSize: 26, lineHeight: 32, fontWeight: '800', color: Palette.ink, paddingVertical: Spacing.two },
   rule: { height: 2, backgroundColor: Palette.muted, borderRadius: 1 },
   count: { textAlign: 'right' },

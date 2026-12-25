@@ -2,7 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { AppButton, AppText, Screen, ScreenHeader, StatusView } from '@/components/ui';
-import { Palette, Radius, Shelf, Spacing } from '@/constants/theme';
+import { Palette, Radius, Spacing } from '@/constants/theme';
 import { ApiError } from '@/lib/api/client';
 import { formatShortDay } from '@/lib/date';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
@@ -130,4 +130,4 @@ const styles = StyleSheet.create({ stack: { gap: Spacing.three, paddingBottom: S
   exports: { flexDirection: 'row', gap: Spacing.two }, flex: { flex: 1 },
   // Trang sách: gáy bên trái, giấy kem.
   page: { padding: Spacing.three, borderWidth: 2, borderLeftWidth: 8, borderColor: Palette.ink, borderRadius: Radius.card,
-    borderTopLeftRadius: 6, borderBottomLeftRadius: 6, backgroundColor: Shelf.page } });
+    borderTopLeftRadius: 6, borderBottomLeftRadius: 6, backgroundColor: Palette.page } });

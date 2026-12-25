@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppButton, AppText, PaperCard } from '@/components/ui';
-import { Palette, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { loadApprovedSafetyResources, phoneLink, type ApprovedSafetyResource } from './api';
+import { useTheme } from '@/providers/ThemeProvider';
 
 type Props = { visible: boolean; onClose: () => void; onGoHome?: () => void };
 
@@ -11,6 +12,7 @@ type Props = { visible: boolean; onClose: () => void; onGoHome?: () => void };
  * duyệt; khi chưa có nguồn nào thì chỉ có lời nhắc chung, không có số điện thoại nào.
  */
 export function SafetySupportModal({ visible, onClose, onGoHome }: Props) {
+  const theme = useTheme();
   const [resources, setResources] = useState<ApprovedSafetyResource[]>([]);
   useEffect(() => {
     if (!visible) return;
@@ -21,7 +23,7 @@ export function SafetySupportModal({ visible, onClose, onGoHome }: Props) {
   }, [visible]);
 
   return <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-    <ScrollView contentContainerStyle={styles.container} accessibilityViewIsModal>
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: theme.canvas }]} accessibilityViewIsModal>
       <View style={styles.header}>
         <AppText variant="eyebrow">HỖ TRỢ AN TOÀN</AppText>
         <AppText variant="display" accessibilityRole="header">Bạn không phải đơn độc lúc này.</AppText>
@@ -64,7 +66,7 @@ export function SafetySupportModal({ visible, onClose, onGoHome }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: Spacing.four, paddingTop: Spacing.six, gap: Spacing.four, backgroundColor: Palette.canvas, flexGrow: 1 },
+  container: { padding: Spacing.four, paddingTop: Spacing.six, gap: Spacing.four, flexGrow: 1 },
   header: { gap: Spacing.three },
   card: { gap: Spacing.two },
   list: { gap: Spacing.three },

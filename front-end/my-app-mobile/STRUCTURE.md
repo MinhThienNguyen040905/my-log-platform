@@ -33,7 +33,7 @@ my-app-mobile/
 │   ├── lib/
 │   │   ├── api/                   Backend HTTP client and error handling
 │   │   └── storage/               Secure tokens and local drafts
-│   ├── constants/                 Design tokens (`theme.ts`) and Vietnamese labels/colours for backend codes (`labels.ts`)
+│   ├── constants/                 Fixed design tokens (`theme.ts`), the three colour themes (`themes.ts`) and Vietnamese labels/colours for backend codes (`labels.ts`)
 │   └── types/                     Types used across features only
 ├── assets/                        Fonts, icons, and images
 └── skills/mylog-mobile-design/    Agent instructions for mobile UI work

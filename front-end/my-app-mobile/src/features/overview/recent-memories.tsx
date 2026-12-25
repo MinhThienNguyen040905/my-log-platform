@@ -7,9 +7,11 @@ import { moodInfo } from '@/constants/labels';
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import { listEntries, type JournalSummary } from '@/features/journal/api';
 import { formatDay } from '@/lib/date';
+import { useTheme } from '@/providers/ThemeProvider';
 
 /** Bốn bài gần nhất. Chưa có bài nào thì không hiện gì. */
 export function RecentMemories() {
+  const theme = useTheme();
   const [entries, setEntries] = useState<JournalSummary[]>([]);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -33,7 +35,7 @@ export function RecentMemories() {
       const mood = moodInfo(entry.moodCode);
       return <Pressable key={entry.id} accessibilityRole="button"
         onPress={() => router.push({ pathname: '/journal-entry/[id]', params: { id: entry.id } })}
-        style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+        style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.paper }]}>
         <View style={styles.flex}>
           <AppText style={styles.bold} numberOfLines={2}>{entry.title?.trim() || 'Bài không có tiêu đề'}</AppText>
           <AppText variant="caption">{formatDay(entry.localDate)}{mood ? ` · ${mood.label}` : ''}</AppText>
@@ -48,7 +50,6 @@ const styles = StyleSheet.create({
   stack: { gap: Spacing.two },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 60, paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three, borderWidth: 2, borderColor: Palette.ink, borderRadius: Radius.control, backgroundColor: Palette.surface },
-  pressed: { backgroundColor: Palette.paper },
   flex: { flex: 1 },
   bold: { fontWeight: '700' },
 });

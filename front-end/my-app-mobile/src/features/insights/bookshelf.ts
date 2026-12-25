@@ -18,7 +18,7 @@ export function groupByMonth(reports: Report[]): ShelfMonth[] {
   return [...months.values()];
 }
 
-/** Vị trí màu gáy trong `Shelf.covers`, cố định cho mỗi tuần. Chỉ để trang trí, không nói tuần tốt hay xấu. */
+/** Vị trí màu gáy trong `covers` của theme, cố định cho mỗi tuần. Chỉ để trang trí, không nói tuần tốt hay xấu. */
 export function coverIndex(from: string): number {
   const week = Math.floor(Date.parse(`${from}T00:00:00Z`) / WEEK_MS);
   return ((week % COVER_COUNT) + COVER_COUNT) % COVER_COUNT;

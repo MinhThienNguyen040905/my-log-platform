@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppButton, AppText, Sheet } from '@/components/ui';
-import { Palette, Shelf, Spacing } from '@/constants/theme';
+import { Palette, Spacing } from '@/constants/theme';
 import { SafetySupportModal } from '@/features/safety/safety-support-modal';
 import { confirmDelete } from '@/lib/confirm';
 import { formatFullDate, toLocalDate } from '@/lib/date';
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   error: { color: Palette.danger },
   link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   linkText: { fontWeight: '700', textDecorationLine: 'underline' },
-  paper: { padding: Spacing.three, borderWidth: 2, borderColor: Palette.ink, borderRadius: 4, backgroundColor: Shelf.page },
+  paper: { padding: Spacing.three, borderWidth: 2, borderColor: Palette.ink, borderRadius: 4, backgroundColor: Palette.page },
   text: { fontSize: 21, lineHeight: 32 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   small: { minHeight: 44, paddingHorizontal: Spacing.three - 4 },

@@ -176,7 +176,7 @@ Người dùng duyệt qua bản thử bấm được trong phiên ngày 2026-12
 - **Chạm sách** mở màn `/report/[id]`: nội dung trên trang sách, nút sang kỳ cũ hơn/mới hơn (trong các kỳ của trang đầu danh sách), CSV, PDF và tạo lại. Nút quay lại của điện thoại trở về kệ.
 - **Nhìn lại tháng** là màn riêng `/monthly`, mở bằng nút "Xem tháng" trên kệ; tham số `report` giữ tháng đang xem.
 - **Khoảng thời gian** là ba nút 7/30/90 ngày (mặc định 30, tham số `range`) thay cho dropdown.
-- Tiêu đề dùng chữ viết tay Patrick Hand đóng kèm app; màu theo theme Giấy mực. Chọn theme trên mobile chưa có.
+- Tiêu đề dùng chữ viết tay Patrick Hand đóng kèm app; màu theo theme người dùng chọn ở tab Tôi ([UC-04](../02-profile-consent/UC-04-onboarding-profile.md)).
 - Góc thấu hiểu trên mobile không còn "Nhịp của bạn trong 30 ngày"; bố cục mới xem mục dưới.
 
 ### Góc thấu hiểu mobile — 2026-12-25
