@@ -2,7 +2,7 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 
-> **Trạng thái spec:** viết theo kế hoạch người dùng đã duyệt ngày 2026-12-25, UC-18, phần tự ghi của UC-19 và UC-33 đã có code trên backend và web; gợi ý AI của UC-19 **chưa có code**. Các mục ghi "đề xuất" là phần còn chờ xác nhận.
+> **Trạng thái spec:** viết theo kế hoạch người dùng đã duyệt ngày 2026-12-25, UC-18, UC-19 và UC-33 đã có code trên backend và web; phần AI của UC-19 chỉ chạy ở máy local. Các mục ghi "đề xuất" là phần còn chờ xác nhận.
 
 Nơi người dùng giữ lại những điều của chính mình: thư gửi bản thân tương lai, tiến bộ nhỏ và thành tựu đã đạt được.
 
@@ -10,7 +10,7 @@ Nơi người dùng giữ lại những điều của chính mình: thư gửi b
 - **API gốc:** `/api/v1/keepsakes`
 - **Web:** [`features/keepsakes`](../../front-end/my-app-web/features/keepsakes), trang `/keepsakes`
 - **Mobile:** chưa làm
-- **Migration:** `V34` (thư và tùy chọn thẻ báo), `V35` (tiến bộ nhỏ), `V36` (thành tựu và động lực)
+- **Migration:** `V34` (thư và tùy chọn thẻ báo), `V35` (tiến bộ nhỏ), `V36` (thành tựu và động lực), `V37` (tiến bộ nhỏ từ nhật ký)
 - **Tài liệu bổ trợ:** [`SELF_COMPASSION_FEATURE_PROPOSALS.md`](../../backend/docs/SELF_COMPASSION_FEATURE_PROPOSALS.md)
 
 ## 1. Mục tiêu và phạm vi
@@ -72,19 +72,19 @@ Chuyển ngăn không làm mất nội dung đang viết dở.
 - `showDueCard` = thư `READY` có đặt ngày, chưa bị đóng thẻ và người dùng chưa tắt thẻ báo.
 - `PATCH` với `anytime: true` bỏ ngày mở. `body` trong phản hồi chỉ khác `null` khi thư đã mở.
 - Mã chi tiết của lỗi `409` nằm trong trường `detail`, còn `code` là `CONFLICT`.
-- **Win:** `{id, text, occurredOn, journalEntryId, version}`. `journalEntryId` là `null` khi không gắn bài hoặc bài đã bị xóa. `unlinkEntry: true` gỡ liên kết. Trường phân biệt mục tự ghi và mục từ gợi ý AI thêm cùng giai đoạn 2.
+- **Win:** `{id, text, occurredOn, journalEntryId, version}`. `journalEntryId` là `null` khi không gắn bài hoặc bài đã bị xóa. `unlinkEntry: true` gỡ liên kết. `source` là `USER`, hoặc `JOURNAL` khi là câu AI lấy từ bài và người dùng chưa sửa; sửa thì thành `USER`.
 - **Achievement:** `{code, earnedOn}`, với `earnedOn` là ngày đạt ngưỡng, không phải ngày ghi nhận. `newlyEarned` chỉ nêu mỗi mã một lần. API không trả mục chưa đạt, ngưỡng tiếp theo hay phần trăm tiến độ.
 - **summary:** `{firstEntryOn, writingDays, habitCompletions, wins}`, tính từ dữ liệu hiện còn.
 - **Motivation:** `text` là `null` khi chưa viết; `version` bắt đầu từ 0; gửi `text` rỗng để xóa câu.
-
-API cho gợi ý bằng AI của UC-19 được thiết kế ở giai đoạn 2.
+- **Preferences:** phản hồi có thêm `journalWinsAvailable`: máy chủ có đọc được tiến bộ nhỏ từ nhật ký hay không.
 
 ## 5. Dữ liệu
 
 | Bảng | Vai trò |
 |---|---|
 | `future_letters` | Thư: tiêu đề và nội dung mã hóa, `open_on`, `opened_at`, `due_card_dismissed`, `row_version` (`V34`) |
-| `small_wins` | Tiến bộ nhỏ: nội dung mã hóa, `occurred_on`, `journal_entry_id` (rỗng được), `row_version` (`V35`) |
+| `small_wins` | Tiến bộ nhỏ: nội dung mã hóa, `occurred_on`, `journal_entry_id` (rỗng được), `row_version` (`V35`); `source`, `source_version` (`V37`) |
+| `small_win_readings` | Bài và phiên bản đã đọc để tìm tiến bộ nhỏ, số lần thử, đã đóng hay chưa; không chứa nội dung (`V37`) |
 | `user_achievements` | Mã thành tựu, ngày đạt; mỗi mã một dòng cho mỗi người dùng (`V36`) |
 | `keepsake_settings` | Lựa chọn hiện thẻ thư đến ngày (`V34`); câu "Vì sao mình bắt đầu" mã hóa và phiên bản của nó (`V36`) |
 
@@ -92,7 +92,7 @@ API cho gợi ý bằng AI của UC-19 được thiết kế ở giai đoạn 2.
 
 - Nội dung người dùng viết được mã hóa, có trong file export, bị xóa khi xóa tài khoản và khi "Bắt đầu lại". Mỗi PR thêm bảng phải cập nhật [12-export-deletion](../12-export-deletion/README.md) cùng lúc.
 - Không ghi log nội dung thư, tiến bộ nhỏ hoặc động lực.
-- Thư và phần nhập thủ công không cần consent AI. Gợi ý tiến bộ nhỏ có consent riêng, mặc định tắt.
+- Thư và phần nhập thủ công không cần consent AI. Tiến bộ nhỏ từ nhật ký có consent riêng, mặc định tắt.
 - Nguồn hỗ trợ khi thư có dấu hiệu nguy cơ lấy từ nội dung đã duyệt ([UC-17](../08-safety/UC-17-approved-resources.md)), không do AI tạo.
 
 ## 7. Trạng thái triển khai
@@ -100,7 +100,7 @@ API cho gợi ý bằng AI của UC-19 được thiết kế ở giai đoạn 2.
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
 | UC-18 | đang làm | Backend và web xong, gồm thẻ Lời nhắn; mobile chưa làm. `V34` chưa áp dụng lên database đang cấu hình |
-| UC-19 | đang làm | Tự ghi: backend và web xong; gợi ý AI và mobile chưa làm. `V35` chưa áp dụng lên database đang cấu hình |
+| UC-19 | đang làm | Backend và web xong; phần AI chỉ chạy local, chưa đo với model thật; mobile chưa làm. `V35`, `V37` chưa áp dụng lên database đang cấu hình |
 | UC-33 | đang làm | Backend và web xong; mobile chưa làm. `V36` chưa áp dụng lên database đang cấu hình |
 
 ## 8. Câu hỏi mở

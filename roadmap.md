@@ -113,7 +113,7 @@ GĐ3 Phân tích AI bất đồng bộ
 **Spec:** [09-selfcare](spec/09-selfcare/README.md), [10-companion](spec/10-companion.md).
 
 - **Đã có:** mục tiêu, thói quen DAILY/WEEKLY, hoàn thành, streak; công cụ giúp bình tĩnh; thư gửi bản thân tương lai (UC-18, V34), tiến bộ nhỏ tự ghi (UC-19, V35) và thành tựu (UC-33, V36) trên web; Chơi dịu (UC-34) trên web; companion gợi ý khi viết và gợi ý thói quen (V21) trên web/mobile, mặc định tắt trong cấu hình được commit.
-- **Còn mở:** policy và nội dung được duyệt để giữ mục tiêu trong phạm vi wellness (không thành kế hoạch điều trị); duyệt provider cho companion; gợi ý tiến bộ nhỏ từ nhật ký (UC-19) đã có spec, chưa có code ([16-keepsakes](spec/16-keepsakes/README.md)).
+- **Còn mở:** policy và nội dung được duyệt để giữ mục tiêu trong phạm vi wellness (không thành kế hoạch điều trị); duyệt provider cho companion; tiến bộ nhỏ từ nhật ký (UC-19, V37) đã có code nhưng mặc định tắt, chờ đo với model thật và duyệt provider ([16-keepsakes](spec/16-keepsakes/README.md)).
 
 ### GĐ6 — Kho kiến thức, RAG, quản trị (M6) 🟡
 

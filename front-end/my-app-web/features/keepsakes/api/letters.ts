@@ -31,8 +31,8 @@ export async function dismissLetterCard(id: string): Promise<void> {
   await apiResponse(`${letterPath(id)}:dismiss-card`, { method: 'POST', ...apiJsonBody({}) });
 }
 
-export type KeepsakePreferences = { letterDueCard: boolean };
+export type KeepsakePreferences = { letterDueCard: boolean; journalWinsAvailable: boolean };
 export function getKeepsakePreferences(): Promise<KeepsakePreferences> { return apiJson('keepsakes/preferences'); }
-export function saveKeepsakePreferences(input: KeepsakePreferences): Promise<KeepsakePreferences> {
+export function saveKeepsakePreferences(input: Pick<KeepsakePreferences, 'letterDueCard'>): Promise<KeepsakePreferences> {
   return apiJson('keepsakes/preferences', { method: 'PUT', ...apiJsonBody(input) });
 }

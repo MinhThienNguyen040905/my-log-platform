@@ -4,10 +4,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useWins } from '../hooks/useWins';
 import { PLAIN_BUTTON } from './Confirm';
+import { JournalWinsSwitch } from './JournalWinsSwitch';
 import { WinForm } from './WinForm';
 import { WinItem } from './WinItem';
 
-/** Small wins compartment (UC-19): notes the user writes themselves. No totals, streaks or scores. */
+/** Small wins compartment (UC-19): notes the user writes, and sentences found in the journal when they switched that on. No totals, streaks or scores. */
 export function WinsBox({ today }: { today: string }) {
   const { t } = useTranslation();
   const { wins, create, update, remove } = useWins();
@@ -25,6 +26,7 @@ export function WinsBox({ today }: { today: string }) {
 
       <section aria-labelledby="keepsake-wins" className="flex flex-col gap-4">
         <h2 id="keepsake-wins" className="font-space text-xl font-extrabold sm:text-2xl">{t('keepsakes.wins.list')}</h2>
+        <JournalWinsSwitch />
         {wins.isPending && <p>{t('common.loading')}</p>}
         {wins.isError && <p role="alert" className="text-sm text-red-700">{t('keepsakes.wins.errors.load')}{' '}
           <button type="button" className="underline cursor-pointer" onClick={() => void wins.refetch()}>{t('common.retry')}</button></p>}

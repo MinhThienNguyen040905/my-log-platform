@@ -27,6 +27,9 @@ mylog:
       provider: ${mylog.patterns.extractor:none}
     grouping:
       provider: ${mylog.patterns.extractor:none}
+  small-wins:
+    reader:
+      provider: none
   writing-suggestions:
     enabled: false
   companion:

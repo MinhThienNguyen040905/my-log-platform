@@ -26,7 +26,7 @@ Người dùng đã đăng nhập.
 ## 4. Luồng phụ và ngoại lệ
 
 - `type` không thuộc danh sách hoặc `documentVersion` rỗng/dài hơn 40 ký tự: `400`.
-- Loại chưa từng có quyết định (ví dụ `THINKING_PATTERNS`) không xuất hiện trong `GET /me/consents` và được coi là **tắt**.
+- Loại chưa từng có quyết định (ví dụ `THINKING_PATTERNS`, `SMALL_WINS`) không xuất hiện trong `GET /me/consents` và được coi là **tắt**.
 
 ## 5. Business rule
 
@@ -38,6 +38,7 @@ Người dùng đã đăng nhập.
 | `PRIVACY` | đồng ý (bắt buộc khi đăng ký) | — |
 | `AI_PROCESSING` | tắt | Phân tích nhật ký (`AnalysisJobHandler`, `AnalysisRetryService`), viết lại narrative insight (`NarrativeRewriter`), companion (`WritingSuggestionService`) |
 | `THINKING_PATTERNS` | không có dòng (= tắt) | Nhận diện kiểu suy nghĩ (`PatternExtractionService`) |
+| `SMALL_WINS` | không có dòng (= tắt) | Hiện tiến bộ nhỏ từ nhật ký (`JournalWinService`, [UC-19](../16-keepsakes/UC-19-small-progress.md)) |
 | `ANALYTICS` | tắt | chưa có |
 | `MODEL_TRAINING` | tắt | chưa có |
 

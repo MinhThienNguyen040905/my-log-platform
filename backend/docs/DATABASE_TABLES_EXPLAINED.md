@@ -441,3 +441,11 @@ V36 thêm 1 bảng, thành 65 bảng; hành vi ở [spec 16 UC-33](../../spec/16
 - `user_achievements`: PK `(user_id, code)` nên tính lại hoặc gọi song song không tạo trùng; `earned_on` là ngày đạt ngưỡng. Không có dòng nào cho thành tựu chưa đạt.
 - `keepsake_settings` thêm câu "Vì sao mình bắt đầu" mã hóa và `motivation_version` dùng cho `If-Match`.
 - Cascade theo user, bị xóa khi "Bắt đầu lại", có trong bản xuất dữ liệu; bảng mới có RLS và grant theo ADR-0008.
+
+## Bổ sung V37 (2026-12-25): Tiến bộ nhỏ từ nhật ký
+
+V37 thêm 1 bảng, thành 66 bảng; hành vi ở [spec 16 UC-19](../../spec/16-keepsakes/UC-19-small-progress.md). **Chưa áp dụng lên database đang cấu hình**; kiểm chứng bằng Testcontainers (`JournalWinIntegrationTest`).
+
+- `small_wins` thêm `source` (`USER`/`JOURNAL`) và `source_version`. Dòng `JOURNAL` chỉ được trả ra khi bài còn đúng phiên bản đó, safety còn cho phép và người dùng còn đồng ý; job dọn xóa các dòng không còn thỏa. Mỗi bài tối đa một dòng `JOURNAL`.
+- `small_win_readings`: PK là `journal_entry_id`, giữ phiên bản đã đọc, số lần thử và trạng thái `READING`/`DONE`/`CLOSED`. `CLOSED` nghĩa là người dùng đã sửa hoặc xóa câu tìm được nên không đọc lại bài. Không chứa nội dung.
+- `user_consents` nhận thêm loại `SMALL_WINS`.

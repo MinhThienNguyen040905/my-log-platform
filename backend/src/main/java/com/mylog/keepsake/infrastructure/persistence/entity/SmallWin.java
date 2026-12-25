@@ -22,5 +22,7 @@ public class SmallWin {
     @Column(name = "journal_entry_id") public UUID journalEntryId;
     @Column(name = "created_at", nullable = false) public Instant createdAt;
     @Column(name = "updated_at", nullable = false) public Instant updatedAt;
+    @Column(nullable = false) public String source;
+    @Column(name = "source_version") public Integer sourceVersion;
     @Column(name = "row_version", nullable = false) public long rowVersion;
 }
