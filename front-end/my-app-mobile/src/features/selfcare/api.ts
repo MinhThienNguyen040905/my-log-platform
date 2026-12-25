@@ -7,11 +7,15 @@ export type Habit = {
   id: string; goalId: string; title: string; targetValue: number; unit: string;
   frequencyType: FrequencyType | string; daysOfWeek: number[] | null; timezone: string; toolCode?: HabitToolCode | null;
   status: string; version: number; streak: number; completionCount?: number; completedDates: string[];
+  /** Ngày đầu tiên nhận đánh dấu; backend cũ không trả. */
+  createdOn?: string | null;
+  moodAssociation?: { interpretation?: string | null } | null;
 };
 export type Goal = {
   id: string; category: string; title: string; description: string | null; status: string; version: number; habits: Habit[];
 };
 export type GoalInput = { category: string; title: string; description?: string | null };
+/** `daysOfWeek` chỉ gửi khi `WEEKLY`: backend từ chối thói quen `DAILY` có kèm ngày. */
 export type HabitInput = { title: string; targetValue: number; unit: string; frequencyType: FrequencyType; daysOfWeek?: number[]; toolCode?: HabitToolCode | null };
 
 const goalPath = (id: string) => `/self-care/goals/${encodeURIComponent(id)}`;
@@ -24,7 +28,7 @@ export async function listGoals(): Promise<Goal[]> {
 export async function createGoal(input: GoalInput): Promise<Goal> {
   return (await apiRequest('/self-care/goals', { method: 'POST', ...jsonBody(input) })).json() as Promise<Goal>;
 }
-export async function updateGoal(goal: Goal, input: Partial<Omit<GoalInput, 'category'>>): Promise<Goal> {
+export async function updateGoal(goal: Goal, input: Partial<Omit<GoalInput, 'category'>> & { status?: string }): Promise<Goal> {
   return (await apiRequest(goalPath(goal.id), { method: 'PATCH', headers: ifMatch(goal.version), ...jsonBody(input) })).json() as Promise<Goal>;
 }
 export async function deleteGoal(goalId: string) {
@@ -33,7 +37,7 @@ export async function deleteGoal(goalId: string) {
 export async function createHabit(goalId: string, input: HabitInput): Promise<Habit> {
   return (await apiRequest(`${goalPath(goalId)}/habits`, { method: 'POST', ...jsonBody(input) })).json() as Promise<Habit>;
 }
-export async function updateHabit(habit: Habit, input: Partial<Omit<HabitInput, 'toolCode'>> & { toolCode?: HabitToolCode | '' }): Promise<Habit> {
+export async function updateHabit(habit: Habit, input: Partial<Omit<HabitInput, 'toolCode'>> & { toolCode?: HabitToolCode | ''; status?: string }): Promise<Habit> {
   return (await apiRequest(habitPath(habit.id), { method: 'PATCH', headers: ifMatch(habit.version), ...jsonBody(input) })).json() as Promise<Habit>;
 }
 export async function deleteHabit(habitId: string) {

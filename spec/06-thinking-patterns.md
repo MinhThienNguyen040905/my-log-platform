@@ -9,7 +9,7 @@ Nhận ra các kiểu suy nghĩ và thói quen lặp lại trong nhật ký 30 n
 - **Module backend:** `com.mylog.analysis` (trích tín hiệu từ từng bài), `com.mylog.insight` (tạo thẻ, phản hồi, kế hoạch)
 - **API gốc:** `/api/v1/patterns`
 - **Web:** [`features/insights`](../front-end/my-app-web/features/insights) (`ThinkingPatternNotes.tsx`, `ThinkingPatternBook.tsx`, `api/thinking-patterns.ts`)
-- **Mobile:** [`src/features/insights`](../front-end/my-app-mobile/src/features/insights) (`thinking-patterns-section.tsx`, `thinking-patterns.ts`), mục "Điều mình nhận ra" trong tab Góc thấu hiểu
+- **Mobile:** [`src/features/insights`](../front-end/my-app-mobile/src/features/insights) (`pattern-notes.tsx`, `pattern-sheet.tsx`, `thinking-patterns.ts`), note ghim "AI nhận định về bạn" trong tab Góc thấu hiểu
 - **Migration:** `V22` (trong [`db/migration`](../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** [`THINKING_PATTERN_RECOGNITION_PLAN.md`](../backend/docs/THINKING_PATTERN_RECOGNITION_PLAN.md), [`THINKING_PATTERN_LABELING_GUIDE.md`](../backend/docs/THINKING_PATTERN_LABELING_GUIDE.md)
 
@@ -91,7 +91,7 @@ Chưa có UC trong catalog. Đề xuất bổ sung UC mới khi tính năng đư
 |---|---|---|
 | Backend | đã kiểm chứng | Điều kiện "cách nhau ≥ 7 ngày" thay "≥ 2 tuần ISO" từ 2026-12-12 (`ThinkingPatternRules.MIN_SPAN_DAYS`). `ThinkingPatternRulesTest`, `ThinkingPatternIntegrationTest`, `ThinkingPatternSchemaIntegrationTest`, `ThinkingPatternTextsTest`, `PatternExtractionIntegrationTest`, `PatternSignalValidatorTest`, `FakePatternExtractorTest`, `OpenAiPatternExtractorTest` |
 | Web | xong | Từ 2026-12-25 là note ghim ở Góc thấu hiểu ([UC-15](07-insights-reports/UC-15-mood-trends-reports.md)): bật/tắt consent, phản hồi, gỡ có hoàn tác, câu trích và kế hoạch trong pop-up; `insight-notes.spec.ts` (API giả lập) |
-| Mobile | xong | Mục "Điều mình nhận ra" tương ứng phần cùng tên của web: bật/tắt consent `THINKING_PATTERNS`, làm mới, thẻ có câu trích, "Đúng vậy"/"Không hẳn" (kèm lý do), ẩn, các bước 3 tuần và bắt đầu kế hoạch (phần mục tiêu tải lại). 2026-12-03, Android emulator với backend local (extractor `fake`, tài khoản synthetic riêng có câu cài sẵn): thẻ, câu trích, "Đúng vậy", bắt đầu kế hoạch, tắt rồi bật lại consent. Chưa thử "Không hẳn" và "Ẩn kiểu này" trên UI; chưa chạy iOS |
+| Mobile | xong | Từ 2026-12-25 là note ghim như web ([UC-15](07-insights-reports/UC-15-mood-trends-reports.md)), gỡ có hoàn tác; đã thử "Đúng vậy", gỡ, hoàn tác, kế hoạch và bật/tắt consent trên Expo web với API giả lập. Bản trước đó: bật/tắt consent `THINKING_PATTERNS`, làm mới, thẻ có câu trích, "Đúng vậy"/"Không hẳn" (kèm lý do), ẩn, các bước 3 tuần và bắt đầu kế hoạch (phần mục tiêu tải lại). 2026-12-03, Android emulator với backend local (extractor `fake`, tài khoản synthetic riêng có câu cài sẵn): thẻ, câu trích, "Đúng vậy", bắt đầu kế hoạch, tắt rồi bật lại consent. Chưa thử "Không hẳn" và "Ẩn kiểu này" trên UI; chưa chạy iOS |
 
 ## 8. Câu hỏi mở
 

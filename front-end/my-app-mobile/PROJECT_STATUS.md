@@ -1,5 +1,11 @@
 # Tổng quan trạng thái MyLog mobile — đối chiếu source 2026-12-06
 
+## Góc thấu hiểu mới — 2026-12-25
+
+- Note ghim "AI nhận định về bạn" (gỡ, hoàn tác 6 giây, phản hồi, kế hoạch 3 tuần), thói quen 7 ngày và cả tháng (đánh dấu được ngày trước), mục tiêu dạng danh sách. Spec: UC-15 "Góc thấu hiểu mobile", UC-16.
+- Sửa lỗi có sẵn: tạo hoặc sửa thói quen "Mỗi ngày" bị backend từ chối vì gửi kèm `daysOfWeek`; mô tả mục tiêu có xuống dòng cũng bị từ chối.
+- Kiểm tra: TypeScript, lint, 11 test logic, bundle Android, Playwright trên Expo web với API giả lập. Chưa thử trên điện thoại hoặc iOS; chưa chạy lại `e2e-expo-web.mjs`.
+
 ## Tổng quan mới — 2026-12-25
 
 - Thay bố cục ba góc nhìn: kệ sách tuần, số liệu 7/30/90 ngày (ẩn phần chưa có dữ liệu), nhịp 30 ngày, Kệ ký ức. Nhìn lại tháng ở `/monthly`; đọc, sang kỳ khác, CSV/PDF và tạo lại ở `/report/[id]`. Spec: UC-15, mục "Tổng quan mobile".

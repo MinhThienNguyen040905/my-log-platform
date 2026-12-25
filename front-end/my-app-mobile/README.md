@@ -1,6 +1,6 @@
 # MyLog mobile
 
-Tổng quan có kệ sách tuần, số liệu 7/30/90 ngày (`range` trong tham số route), nhịp 30 ngày và các bài gần đây. Chạm sách mở `/report/[id]` (đọc, sang kỳ khác, CSV/PDF, tạo lại); nhìn lại tháng ở `/monthly`. Góc thấu hiểu giữ kiểu suy nghĩ/hành trình và tự chăm sóc. Client đọc `/reports/availability` trước khi tạo/poll, ngừng hỏi lại khi rời màn hoặc sau 2 phút; khi chức năng tắt vẫn đọc bản cũ.
+Tổng quan có kệ sách tuần, số liệu 7/30/90 ngày (`range` trong tham số route), nhịp 30 ngày và các bài gần đây. Chạm sách mở `/report/[id]` (đọc, sang kỳ khác, CSV/PDF, tạo lại); nhìn lại tháng ở `/monthly`. Góc thấu hiểu có note ghim "AI nhận định về bạn" (gỡ được, có hoàn tác), thói quen tuần này và cả tháng, mục tiêu. Client đọc `/reports/availability` trước khi tạo/poll, ngừng hỏi lại khi rời màn hoặc sau 2 phút; khi chức năng tắt vẫn đọc bản cũ.
 
 Kiểm tra trước khi mở PR: `npm run typecheck`, `npm run lint`, `npm test`, `npx expo export --platform android`. GitHub chạy đúng các lệnh này (`.github/workflows/mobile-ci.yml`).
 

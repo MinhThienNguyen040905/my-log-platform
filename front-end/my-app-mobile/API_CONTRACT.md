@@ -65,8 +65,8 @@ Additional journal calls present in source: `/journal-entries/search`, `/journal
 
 2026-12-16: `POST /reports` and `POST /reports/{id}:regenerate` return `503 REPORTS_UNAVAILABLE` without enqueue/quota consumption when report processing is disabled. Overview owns the weekly shelf, monthly reports open at `/monthly`, and a report opens at `/report/[id]`; the insight tab keeps thinking patterns and self-care.
 | `GET/POST /self-care/goals` | POST `{category,title}` | `200` list / `201` goal | Category is one of `SLEEP`, `MINDFULNESS`, `EXERCISE`, `SOCIAL`, `CUSTOM`. |
-| `POST /self-care/goals/{id}/habits` | `{title,targetValue,unit,frequencyType,daysOfWeek?,toolCode?}` | `201` habit | UI supports DAILY/WEEKLY; goal/habit PATCH sends If-Match, DELETE calls also exist. |
-| `PUT/DELETE /self-care/habits/{id}/completions/{localDate}` | PUT `{value}` | `200`/`204` | Uses profile timezone for the local date. |
+| `POST /self-care/goals/{id}/habits` | `{title,targetValue,unit,frequencyType,daysOfWeek?,toolCode?}` | `201` habit | UI supports DAILY/WEEKLY; send `daysOfWeek` only for WEEKLY (DAILY with days is `400`); goal/habit PATCH sends If-Match, DELETE calls also exist. |
+| `PUT/DELETE /self-care/habits/{id}/completions/{localDate}` | PUT `{value}` | `200`/`204` | Uses the habit's timezone for the local date; days before `createdOn` are `400`. |
 | `POST /exports`, `GET /exports/{id}` | POST `{format: CSV\|PDF}` | `202`/`200` export status | Last export ID is kept per user. |
 | `POST /exports/{id}:authorize-download` | `{password}` | `200` short-lived signed relative URL | Password is used only for reauthentication. |
 | `GET /exports/{id}/file` | Signed `expires`, `signature` plus bearer token | `200` file | File is shared from temporary cache on native and removed after sharing. |
