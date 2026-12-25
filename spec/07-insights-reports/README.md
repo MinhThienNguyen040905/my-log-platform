@@ -9,7 +9,7 @@ Dashboard, xu hướng cảm xúc, nhận định (insight) có bằng chứng, 
 - **Module backend:** `com.mylog.insight`, `com.mylog.reporting`
 - **API gốc:** `/api/v1/dashboard`, `/api/v1/insights`, `/api/v1/reports`
 - **Web:** [`features/dashboard`](../../front-end/my-app-web/features/dashboard), [`features/insights`](../../front-end/my-app-web/features/insights), [`features/reporting`](../../front-end/my-app-web/features/reporting)
-- **Mobile:** [`src/features/overview`](../../front-end/my-app-mobile/src/features/overview), [`src/features/insights`](../../front-end/my-app-mobile/src/features/insights), màn hình `(app)/(tabs)/dashboard.tsx`, `(app)/(tabs)/insights.tsx`, `(app)/report/[id].tsx`
+- **Mobile:** [`src/features/overview`](../../front-end/my-app-mobile/src/features/overview), [`src/features/insights`](../../front-end/my-app-mobile/src/features/insights), màn hình `(app)/(tabs)/dashboard.tsx`, `(app)/(tabs)/insights.tsx`, `(app)/monthly.tsx`, `(app)/report/[id].tsx`
 - **Migration:** `V9` (trong [`db/migration`](../../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** [`AI_ANALYSIS_GUIDE.md`](../../backend/docs/AI_ANALYSIS_GUIDE.md)
 
@@ -85,7 +85,7 @@ Thiết kế thử Tổng quan web ngày 2026-12-19: giấy kem nét vẽ tay, c
 |---|---|---|
 | Backend | đã kiểm chứng | UC-15. Worker báo cáo và làm mới insight theo lịch mặc định **tắt** (`MYLOG_REPORTS_ENABLED`, `MYLOG_INSIGHTS_REFRESH_ENABLED`). 2026-12-10: `NarrativeRewriter` dùng chung `mylog.ai.*` nên giờ gọi Cloudflare Workers AI (xem [05-ai-analysis](../05-ai-analysis.md)); schema gửi đi có thứ tự trường cố định và nhận tên model `@cf/...` (`InsightNarrativeTest`). Chưa gọi thật narrative qua Cloudflare |
 | Web | đã kiểm chứng | UC-15 |
-| Mobile | xong | UC-15: Tổng quan gộp số liệu gần đây và bản nhìn lại tuần/tháng; Góc thấu hiểu giữ nhịp 30 ngày có căn cứ, kiểu suy nghĩ/hành trình và tự chăm sóc. Đợt gộp 2026-12-16: TypeScript/lint và bundle Android đạt, chưa thử bố cục mới trên native/iOS. Các kiểm chứng lịch sử xem UC-15. |
+| Mobile | đang làm | UC-15: Tổng quan mới có kệ sách tuần, số liệu và nhịp 30 ngày (2026-12-25); Góc thấu hiểu còn bố cục cũ, giữ kiểu suy nghĩ/hành trình và tự chăm sóc. Chưa thử bố cục mới trên thiết bị/iOS. Các kiểm chứng lịch sử xem UC-15. |
 
 ## 8. Câu hỏi mở
 

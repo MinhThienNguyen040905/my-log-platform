@@ -1,5 +1,13 @@
 # Tổng quan trạng thái MyLog mobile — đối chiếu source 2026-12-06
 
+## Tổng quan mới — 2026-12-25
+
+- Thay bố cục ba góc nhìn: kệ sách tuần, số liệu 7/30/90 ngày (ẩn phần chưa có dữ liệu), nhịp 30 ngày, Kệ ký ức. Nhìn lại tháng ở `/monthly`; đọc, sang kỳ khác, CSV/PDF và tạo lại ở `/report/[id]`. Spec: UC-15, mục "Tổng quan mobile".
+- Kiểm tra availability trước khi tạo/poll; worker tắt vẫn đọc bản cũ; dừng polling khi rời màn hoặc sau 2 phút.
+- Tiêu đề dùng Patrick Hand (`assets/fonts`, giấy phép OFL), không thêm thư viện.
+- Có kiểm tra tự động trên GitHub cho mobile (kiểu dữ liệu, lint, test logic, bundle Android).
+- Tổng quan mới 2026-12-25: đạt TypeScript, lint, 5 test logic (`tests/reports.test.mjs`), bundle Android; Playwright trên Expo web với API giả lập ở khổ 360/390 cho đủ dữ liệu, thiếu chỉ số, người mới, khoảng trống, đang chuẩn bị, chức năng tắt và lỗi mạng. Chưa thử trên điện thoại hoặc iOS.
+
 Đợt cập nhật này chỉ đối chiếu source, không chạy lại typecheck/lint/bundle/API hoặc emulator. Các kết quả 2026-12-01–03 dưới đây được giữ từ ghi nhận cũ; không phải kết quả mới. [Tiến độ toàn dự án](../../backend/docs/PROJECT_STATUS.md) phân biệt code, kiểm chứng và phần còn thiếu. Backend hiện dùng dịch vụ online; Compose/Mailpit chỉ phục vụ môi trường local tùy chọn hoặc test riêng.
 
 ## Phạm vi triển khai

@@ -1,11 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Slider from '@react-native-community/slider';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppButton, AppText, Chip, Sheet, TextField } from '@/components/ui';
 import { moodInfo } from '@/constants/labels';
-import { Palette, Radius, Spacing } from '@/constants/theme';
+import { Palette, Spacing } from '@/constants/theme';
 import { MoodBattery } from '@/features/journal/mood-battery';
 import { successFeedback } from '@/lib/haptics';
 import { getCheckin, saveCheckin, type Checkin } from './api';
@@ -15,8 +15,8 @@ type Props = { timezone: string; onSaved?: () => void };
 
 const hours = (minutes: number | null) => (minutes === null ? null : Math.round((minutes / 60) * 10) / 10);
 
-/** Thẻ "Check-in hôm nay" ở tab Tổng quan (spec 04-checkin mục 7). */
-export function CheckinCard({ timezone, onSaved }: Props) {
+/** Nút check-in và nút viết ở đầu tab Tổng quan (spec 04-checkin mục 7). */
+export function CheckinActions({ timezone, onSaved }: Props) {
   const today = todayIn(timezone);
   const [checkin, setCheckin] = useState<Checkin | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
@@ -28,29 +28,19 @@ export function CheckinCard({ timezone, onSaved }: Props) {
   useFocusEffect(load);
 
   const mood = moodInfo(checkin?.moodCode);
-  const activities = (checkin?.activities ?? []).map((activity) => ACTIVITY_LABELS[activity.code] ?? activity.code);
-  return <View style={styles.card}>
-    <View style={styles.head}>
-      <View style={styles.icon}><Ionicons name="checkmark-done" size={20} color={Palette.ink} /></View>
-      <View style={styles.flex}>
-        <AppText variant="heading">Check-in hôm nay</AppText>
-        <AppText variant="caption">{checkin ? 'Bạn đã check-in hôm nay.' : 'Vài giây ghi lại cảm xúc, áp lực, năng lượng và giấc ngủ của bạn.'}</AppText>
-      </View>
-    </View>
+  const summary = checkin ? [mood?.label, checkin.stressScore !== null ? `áp lực ${checkin.stressScore}/10` : null,
+    checkin.energyScore !== null ? `năng lượng ${checkin.energyScore}/10` : null,
+    checkin.sleepMinutes !== null ? `ngủ ${hours(checkin.sleepMinutes)} giờ` : null,
+    ...checkin.activities.map((activity) => ACTIVITY_LABELS[activity.code] ?? activity.code)].filter(Boolean).join(' · ') : '';
+  // Mỗi ngày một việc chính: check-in trước, xong thì tới viết (như web).
+  const write = <AppButton key="write" title="Viết nhật ký" variant={checkin ? 'primary' : 'secondary'} style={styles.action}
+    onPress={() => router.push('/journal-editor')} />;
+  const check = <AppButton key="check" title={checkin ? 'Sửa check-in' : 'Check-in'} variant={checkin ? 'secondary' : 'primary'}
+    style={styles.action} disabled={checkin === undefined && !error} onPress={() => setOpen((value) => value + 1)} />;
+  return <View style={styles.wrap}>
+    <View style={styles.actions}>{checkin ? [write, check] : [check, write]}</View>
+    {checkin ? <AppText variant="caption"><AppText variant="caption" style={styles.done}>Đã check-in hôm nay: </AppText>{summary}</AppText> : null}
     {error ? <AppText variant="caption" accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}
-    {checkin ? <View style={styles.summary}>
-      <View style={styles.row}>
-        {mood ? <Chip label={mood.label} dotColor={mood.color} /> : null}
-        {checkin.stressScore !== null ? <Chip label={`Áp lực ${checkin.stressScore}/10`} /> : null}
-        {checkin.energyScore !== null ? <Chip label={`Năng lượng ${checkin.energyScore}/10`} /> : null}
-        {checkin.sleepMinutes !== null ? <Chip label={`Ngủ ${hours(checkin.sleepMinutes)} giờ`} /> : null}
-      </View>
-      {activities.length ? <AppText variant="caption">Hoạt động: {activities.join(', ')}</AppText> : null}
-    </View> : null}
-    {checkin !== undefined || error
-      ? <AppButton title={checkin ? 'Sửa check-in' : 'Check-in ngay'} variant={checkin ? 'secondary' : 'primary'}
-        onPress={() => setOpen((value) => value + 1)} />
-      : <AppText variant="caption">Đang tải…</AppText>}
     {/* Gắn lại mỗi lần mở để form khởi tạo từ check-in mới nhất. */}
     {open ? <CheckinSheet key={open} checkin={checkin ?? null} localDate={today} timezone={timezone}
       onClose={() => setOpen(0)} onSaved={(saved) => { setCheckin(saved); setOpen(0); successFeedback(); onSaved?.(); }} /> : null}
@@ -122,14 +112,10 @@ function Score({ label, icon, value, min, max, suffix, color, onChange }: ScoreP
 }
 
 const styles = StyleSheet.create({
-  card: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.card, borderWidth: 2, borderColor: Palette.ink,
-    backgroundColor: Palette.surface, marginRight: 4,
-    shadowColor: Palette.ink, shadowOffset: { width: 4, height: 4 }, shadowOpacity: 1, shadowRadius: 0, elevation: 4 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  icon: { width: 40, height: 40, borderRadius: 12, backgroundColor: Palette.accent, borderWidth: 2, borderColor: Palette.ink,
-    alignItems: 'center', justifyContent: 'center' },
-  flex: { flex: 1 },
-  summary: { gap: Spacing.one },
+  wrap: { gap: Spacing.two },
+  actions: { flexDirection: 'row', gap: Spacing.two },
+  action: { flex: 1 },
+  done: { color: Palette.ink, fontWeight: '700' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   group: { gap: Spacing.two },
   score: { gap: 2 },

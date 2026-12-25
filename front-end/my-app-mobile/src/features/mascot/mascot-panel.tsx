@@ -13,10 +13,8 @@ import { MASCOT_NAMES, MOOD_WORDS, mascotMessage, toMascotChoice, toMascotExpres
 type Tone = { code: string; count: number };
 type Props = {
   mascot: string | null | undefined;
-  /** overview: số liệu của người dùng; insight: điều AI nhận ra trong lời viết (spec UC-15 mục 7). */
+  /** overview: bong bóng lời thoại trên kệ sách, nói số liệu 7 ngày; insight: điều AI nhận ra trong lời viết (spec UC-15). */
   variant: 'overview' | 'insight';
-  /** Chuỗi ngày viết hiện tại (tab Tổng quan, từ dashboard). */
-  streak?: number;
 };
 
 /** Sắc thái AI → biểu cảm linh vật; quy tắc `calm` vẫn áp dụng. */
@@ -35,7 +33,7 @@ function insightMessage(name: string, tones: Tone[]): string {
 /**
  * Linh vật đã chọn (ẩn khi hồ sơ chọn `off`). Biểu cảm theo `GET /insights/mascot`; lời nhắn khác nhau theo tab.
  */
-export function MascotPanel({ mascot, variant, streak }: Props) {
+export function MascotPanel({ mascot, variant }: Props) {
   const choice = toMascotChoice(mascot);
   const [data, setData] = useState<MascotMoodSummary | null>(null);
   const [tones, setTones] = useState<Tone[] | null>(null);
@@ -60,37 +58,48 @@ export function MascotPanel({ mascot, variant, streak }: Props) {
     : variant === 'insight' ? (calm && toneExpression === 'angry' ? 'normal' : toneExpression)
     : toMascotExpression(mood, calm);
 
+  if (variant === 'overview') return <View style={styles.shelf}>
+    <View style={styles.bubble}>
+      {error ? <Pressable accessibilityRole="button" onPress={load} hitSlop={8}>
+        <AppText variant="caption" accessibilityRole="alert">Chưa tải được dữ liệu. <AppText variant="caption" style={styles.link}>Thử lại</AppText></AppText>
+      </Pressable> : !ready ? <AppText variant="caption">Đang tải…</AppText> : <>
+        {data!.mood ? <AppText style={styles.bold}>7 ngày qua bạn chọn nhiều nhất “{MOOD_WORDS[mood]}” ({data!.moodCount}/{data!.entryCount} bài).</AppText> : null}
+        <AppText style={styles.speech}>{mascotMessage(mood, calm, name)}</AppText>
+        {calm || mood === 'very-bad' ? <Pressable accessibilityRole="link" style={styles.write} onPress={() => router.push('/journal-editor')}>
+          <AppText style={[styles.speech, styles.link]}>Mở trang viết, có công cụ dịu</AppText>
+        </Pressable> : null}
+      </>}
+    </View>
+    <MascotView id={choice} mood={expression} size={88} label={`Linh vật ${name} đang ${MOOD_WORDS[data ? mood : 'idle']}`} />
+  </View>;
+
   return <View style={styles.card}>
     <MascotView id={choice} mood={expression} size={120}
-      label={`Linh vật ${name}${variant === 'overview' ? ` đang ${MOOD_WORDS[data ? mood : 'idle']}` : ''}`} />
+      label={`Linh vật ${name}`} />
     <View style={styles.text}>
       <AppText variant="heading" style={styles.center}>
-        {variant === 'overview' ? `${name} cùng bạn nhìn lại 7 ngày` : `${name} kể điều MyLog nhận ra`}</AppText>
+        {`${name} kể điều MyLog nhận ra`}</AppText>
       {error ? <Pressable accessibilityRole="button" onPress={load}>
         <AppText variant="caption" accessibilityRole="alert">Chưa tải được dữ liệu. <AppText variant="caption" style={styles.link}>Thử lại</AppText></AppText>
       </Pressable> : null}
       {!ready && !error ? <AppText variant="caption">Đang tải…</AppText> : null}
-      {ready && variant === 'overview' ? <>
-        <AppText variant="caption" style={styles.facts}>
-          {`7 ngày qua: ${data!.entryCount} bài`}{data!.mood ? ` · bạn chọn nhiều nhất “${MOOD_WORDS[mood]}” (${data!.moodCount} bài)` : ''}
-          {streak ? ` · chuỗi ${streak} ngày viết` : ''}
-        </AppText>
-        <AppText style={styles.center}>{mascotMessage(mood, calm, name)}</AppText>
-      </> : null}
-      {ready && variant === 'insight' ? <>
+      {ready ? <>
         {tones!.length ? <AppText variant="caption" style={styles.facts}>
           Sắc thái nổi bật trong lời viết 30 ngày: {tones!.slice(0, 3).map((tone) => emotionInfo(tone.code).label).join(', ')}
         </AppText> : null}
         <AppText style={styles.center}>{insightMessage(name, tones!)}</AppText>
       </> : null}
-      {ready && variant === 'overview' && (calm || mood === 'very-bad') ? <Pressable accessibilityRole="link" onPress={() => router.push('/journal-editor')}>
-        <AppText style={styles.link}>Mở trang viết →</AppText>
-      </Pressable> : null}
     </View>
   </View>;
 }
 
 const styles = StyleSheet.create({
+  shelf: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
+  bubble: { flex: 1, gap: Spacing.one, padding: Spacing.two + 4, marginBottom: Spacing.three, borderWidth: 2, borderColor: Palette.ink,
+    borderRadius: Radius.control, borderBottomRightRadius: 2, backgroundColor: Palette.surface },
+  speech: { fontSize: 14, lineHeight: 21 },
+  bold: { fontSize: 14, lineHeight: 21, fontWeight: '700' },
+  write: { minHeight: 44, justifyContent: 'center' },
   card: { alignItems: 'center', gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.card, borderWidth: 2,
     borderColor: Palette.ink, backgroundColor: Palette.surface, borderStyle: 'dashed' },
   text: { alignItems: 'center', gap: Spacing.one, maxWidth: 360 },

@@ -1,4 +1,4 @@
-import type { Report, ReportType } from '@/features/overview/api';
+import type { Report } from '@/features/overview/api';
 
 /** Logic hiển thị báo cáo, giữ khớp `my-app-web/features/reporting/utils/report-highlights.ts`. */
 export type Trend = 'up' | 'down' | 'same';
@@ -53,16 +53,20 @@ export function latestPerPeriod(reports: Report[]): Report[] {
   return reports.filter((report) => latest.get(`${report.type}|${report.from}|${report.to}`) === report);
 }
 
-const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-/** Ngày đầu của kỳ vừa kết thúc (thứ Hai tuần trước hoặc mùng 1 tháng trước), khớp `ReportPeriod` của backend. */
-export function lastFinishedPeriodStart(type: ReportType, today: Date = new Date()): string {
-  if (type === 'MONTHLY') return isoDay(new Date(today.getFullYear(), today.getMonth() - 1, 1));
-  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
-  monday.setDate(monday.getDate() - 7);
-  return isoDay(monday);
+/** Một bản cho mỗi kỳ, kỳ gần nhất trước. */
+export function newestFirst(reports: Report[]): Report[] {
+  return latestPerPeriod(reports).sort((a, b) => b.from.localeCompare(a.from));
 }
 
+/** First day of the last finished period in the profile timezone (backend remains authoritative). */
+export function lastFinishedPeriodStart(type: 'WEEKLY' | 'MONTHLY', today: Date = new Date(), timezone = 'Asia/Ho_Chi_Minh'): string {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: timezone, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(today);
+  const part = (name: string) => Number(parts.find((item) => item.type === name)?.value);
+  const date = new Date(Date.UTC(part('year'), part('month') - 1, part('day')));
+  if (type === 'MONTHLY') date.setUTCMonth(date.getUTCMonth() - 1, 1);
+  else date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7) - 7);
+  return date.toISOString().slice(0, 10);
+}
 /** Số có tối đa một chữ số thập phân, dấu phẩy kiểu Việt Nam (spec UC-15 mục 5). */
 export function formatScore(value: number | null): string {
   if (value === null) return '–';
