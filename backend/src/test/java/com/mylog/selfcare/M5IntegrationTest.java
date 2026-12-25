@@ -66,6 +66,9 @@ class M5IntegrationTest {
         var habit = service.createHabit(owner, goal.id(), "Thiền 5 phút", BigDecimal.valueOf(5),
                 "minutes", "DAILY", null);
         assertEquals("Asia/Ho_Chi_Minh", habit.timezone());
+        LocalDate createdOn = habit.createdOn();
+        assertThrows(InvalidRequestException.class,
+                () -> service.putCompletion(owner, habit.id(), createdOn.minusDays(1), BigDecimal.valueOf(5)));
         assertThrows(ResourceNotFoundException.class,
                 () -> service.putCompletion(stranger, habit.id(), LocalDate.of(2026, 10, 5), BigDecimal.valueOf(5)));
         assertThrows(org.springframework.dao.DataIntegrityViolationException.class, () -> jdbc.update("""
@@ -86,7 +89,8 @@ class M5IntegrationTest {
                 () -> service.updateGoal(owner, goal.id(), "Stale", null, null, null, null, 0));
         mvc.perform(get("/api/v1/self-care/goals")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/self-care/goals").with(jwt().jwt(j -> j.subject(owner.toString()))))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[0].habits[0].streak").value(1));
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].habits[0].streak").value(1))
+                .andExpect(jsonPath("$[0].habits[0].createdOn").value(createdOn.toString()));
         mvc.perform(patch("/api/v1/self-care/goals/{id}", goal.id())
                 .with(jwt().jwt(j -> j.subject(stranger.toString())))
                 .header("If-Match", "\"1\"").contentType("application/json").content("{\"status\":\"PAUSED\"}"))

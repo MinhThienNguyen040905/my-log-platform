@@ -8,7 +8,7 @@ import { useAppLanguage } from '@/providers/AppLanguageProvider';
 import type { Habit } from '../api/self-care';
 import { HABIT_STATUS_LABELS } from '../constants/habit-options';
 import { getHabitTodayDate, useSelfCareGoals } from '../hooks/useSelfCareGoals';
-import { isScheduled, listHabits, weekOf } from '../utils/habit-week';
+import { canTick, listHabits, weekOf } from '../utils/habit-week';
 import { CreateHabitFromTemplateModal, type HabitTemplatePreset } from './CreateHabitFromTemplateModal';
 import { HabitEditForm } from './HabitEditForm';
 import { HabitMonthTable } from './HabitMonthTable';
@@ -86,9 +86,9 @@ export function WeeklyHabitCard() {
             <button type="button" className={iconButton} disabled={mutating} aria-label={t('habitWeek.remove', { title: habit.title })} onClick={() => setPendingDelete(habit)}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
           </div>
           {trackable && <div className="grid grid-cols-7 gap-1.5">
-            {week.map((date, i) => {
+            {week.map((date) => {
               const checked = habit.completedDates.includes(date);
-              const open = date <= today && (checked || isScheduled(habit, i + 1));
+              const open = canTick(habit, date, today);
               return <button key={date} type="button" aria-pressed={checked} aria-label={`${habit.title}, ${dayName(date, 'long')}`}
                 disabled={!open || saving !== null} onClick={() => void toggle(habit, date)}
                 className={`flex h-12 min-w-0 items-center justify-center rounded-[10px] border-2 text-[13px] font-bold transition-[background-color,transform] duration-200 motion-reduce:transition-none ${

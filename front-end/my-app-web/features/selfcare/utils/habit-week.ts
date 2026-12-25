@@ -8,8 +8,15 @@ export function weekOf(today: string): string[] {
 }
 
 /** `weekday`: 1 = Monday … 7 = Sunday, as in the API. */
-export function isScheduled(habit: Habit, weekday: number): boolean {
+function isScheduled(habit: Habit, weekday: number): boolean {
   return habit.frequencyType !== 'WEEKLY' || habit.daysOfWeek.includes(weekday);
+}
+
+/** Whether the backend accepts a change on `date`: scheduled, not in the future, not before the habit existed. A ticked day can always be unticked. */
+export function canTick(habit: Habit, date: string, today: string): boolean {
+  if (date > today) return false;
+  if (habit.completedDates.includes(date)) return true;
+  return (!habit.createdOn || date >= habit.createdOn) && isScheduled(habit, new Date(`${date}T00:00:00Z`).getUTCDay() || 7);
 }
 
 /** Every day of the month containing `today`. */

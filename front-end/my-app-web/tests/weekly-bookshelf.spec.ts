@@ -132,6 +132,7 @@ test('keyboard opens and closes a book and focus returns to it', async ({ page }
   await setup(page, { weeks: 3 });
   await page.goto('/dashboard');
   const newest = page.getByRole('button', { name: /^Mở tuần 7/ });
+  await expect(newest).toHaveCSS('border-bottom-width', /^[23]/); // a lifted book shows its lower edge
   await newest.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();

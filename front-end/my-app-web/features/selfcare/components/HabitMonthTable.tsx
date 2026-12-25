@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useAppLanguage } from '@/providers/AppLanguageProvider';
 import type { Habit } from '../api/self-care';
 import { getHabitTodayDate } from '../hooks/useSelfCareGoals';
-import { isScheduled, monthOf } from '../utils/habit-week';
+import { canTick, monthOf } from '../utils/habit-week';
 
 /** The current month, one row per habit. Same server data and same `onToggle` as the week above it. */
 export function HabitMonthTable({ habits, saving, onToggle }: {
@@ -47,7 +47,7 @@ export function HabitMonthTable({ habits, saving, onToggle }: {
         <th scope="row" className="sticky left-0 z-10 border-b border-r-2 border-black border-b-black/30 bg-white px-3 py-2 text-left text-sm font-semibold wrap-anywhere">{habit.title}</th>
         {days.map((date) => {
           const checked = habit.completedDates.includes(date);
-          const open = date <= getHabitTodayDate(habit.timezone) && (checked || isScheduled(habit, at(date).getUTCDay() || 7));
+          const open = canTick(habit, date, getHabitTodayDate(habit.timezone));
           return <td key={date} className="border-b border-r border-black/30 p-0 text-center">
             <button type="button" aria-pressed={checked} aria-label={t('habitWeek.dayLabel', { title: habit.title, day: Number(date.slice(8)) })}
               disabled={!open || saving} onClick={() => onToggle(habit, date)} className="flex h-11 w-full items-center justify-center enabled:cursor-pointer">
