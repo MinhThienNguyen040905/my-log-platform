@@ -22,8 +22,8 @@ interface MoodStressTrendChartProps {
 
 const AXIS_TICK = { fontSize: 11, fontFamily: 'var(--font-space-grotesk), monospace', fontWeight: 700 };
 const SERIES = {
-  mood: { line: '#111111', dot: '#70E000' },
-  stress: { line: '#C62828', dot: '#FF6B6B' },
+  mood: { line: 'var(--theme-chart-mood)', dash: undefined },
+  stress: { line: 'var(--theme-chart-stress)', dash: '7 6' },
 };
 
 /**
@@ -48,9 +48,9 @@ export function MoodStressTrendChart({ data, trendView }: MoodStressTrendChartPr
   const series = (key: 'mood' | 'stress', label: string) => [
     <Line key={`${key}-daily`} type="linear" dataKey={key} name={`${label} · ${t('dashboard.daily')}`} stroke={SERIES[key].line}
       strokeOpacity={0.18} strokeWidth={1} connectNulls isAnimationActive={false}
-      dot={{ r: 3, stroke: SERIES[key].line, strokeWidth: 1, fill: SERIES[key].dot, fillOpacity: 0.7 }} activeDot={{ r: 5 }} />,
+      dot={{ r: 3, stroke: SERIES[key].line, strokeWidth: 1, fill: SERIES[key].line, fillOpacity: 0.45 }} activeDot={{ r: 5 }} />,
     <Line key={`${key}-avg`} type="monotone" dataKey={`${key}Avg`} name={`${label} · ${t('dashboard.avg7')}`} stroke={SERIES[key].line}
-      strokeWidth={3} connectNulls dot={false} activeDot={{ r: 5, stroke: SERIES[key].line, strokeWidth: 2, fill: SERIES[key].dot }} />,
+      strokeWidth={3} strokeDasharray={SERIES[key].dash} connectNulls dot={false} activeDot={{ r: 5, stroke: SERIES[key].line, strokeWidth: 2, fill: '#FFFFFF' }} />,
   ];
 
   return (
@@ -76,8 +76,11 @@ export function MoodStressTrendChart({ data, trendView }: MoodStressTrendChartPr
       </div>
       {hasData && (
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 font-sans text-xs text-on-surface-variant">
-          <span className="inline-flex items-center gap-1.5"><span className="inline-block h-[3px] w-5 rounded bg-black" aria-hidden="true" />{t('dashboard.avg7')}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="inline-block h-2 w-2 rounded-full border border-black bg-mood-calm-joy/70" aria-hidden="true" />{t('dashboard.daily')}</span>
+          {(['mood', 'stress'] as const).filter((key) => key === 'mood' ? showMood : showStress).map((key) => <span key={key} className="inline-flex items-center gap-1.5">
+            <span className="inline-block w-6 border-t-[3px]" style={{ borderColor: SERIES[key].line, borderTopStyle: SERIES[key].dash ? 'dashed' : 'solid' }} aria-hidden="true" />
+            {t(key === 'mood' ? 'dashboard.moodAverage' : 'dashboard.stressAverage')} · {t('dashboard.avg7')}
+          </span>)}
+          <span className="inline-flex items-center gap-1.5"><span className="inline-block h-2 w-2 rounded-full bg-gray-500" aria-hidden="true" />{t('dashboard.daily')}</span>
         </p>
       )}
     </div>

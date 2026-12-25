@@ -4,6 +4,4 @@ export { useSelfCareGoals, getHabitTodayDate } from './hooks/useSelfCareGoals';
 export { CreateHabitFromTemplateModal, type HabitTemplatePreset } from './components/CreateHabitFromTemplateModal';
 export { SelfCareGoalsChecklist } from './components/SelfCareGoalsChecklist';
 export { HabitWeekSummary } from './components/HabitWeekSummary';
-export { TodayTasksCard } from './components/TodayTasksCard';
 export { WeeklyHabitCard } from './components/WeeklyHabitCard';
-export { HabitTrackerCard } from './components/HabitTrackerCard';

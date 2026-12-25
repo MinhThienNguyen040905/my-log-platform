@@ -1,291 +1,100 @@
 'use client';
 
-import React, { useState } from 'react';
-import { CheckSquare, Lightbulb, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { Check, Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NotificationModal } from '@/components/ui/NotificationModal';
+import type { Goal } from '../api/self-care';
+import { GOAL_CATEGORY_LABELS, GOAL_STATUS_LABELS } from '../constants/habit-options';
 import { useSelfCareGoals } from '../hooks/useSelfCareGoals';
 import { GoalEditForm } from './GoalEditForm';
-import { GOAL_STATUS_LABELS } from '../constants/habit-options';
-import type { Goal } from '../api/self-care';
 
-const CATEGORY_OPTIONS = [
-  { value: 'MINDFULNESS', label: 'Chánh niệm & Thư giãn' },
-  { value: 'SLEEP', label: 'Giấc ngủ' },
-  { value: 'EXERCISE', label: 'Vận động nhẹ' },
-  { value: 'SOCIAL', label: 'Kết nối' },
-  { value: 'CUSTOM', label: 'Tự chăm sóc khác' },
-] as const;
+const iconButton = 'flex h-11 w-9 shrink-0 cursor-pointer items-center justify-center disabled:cursor-default disabled:opacity-50';
 
-/** Goal (task) card: goals only. Habits are created, edited and tracked in HabitTrackerCard. */
+/** Goals as a checklist with a quick add. Habits are created, edited and tracked in WeeklyHabitCard. */
 export function SelfCareGoalsChecklist() {
   const { t } = useTranslation();
-  const { goals, loading, mutating, error, toggleGoal, createNewGoal, editGoal, removeGoal, refetch } =
-    useSelfCareGoals();
-
-  const [showGoalForm, setShowGoalForm] = useState(false);
-  const [goalCategory, setGoalCategory] = useState<string>('MINDFULNESS');
-  const [goalTitle, setGoalTitle] = useState('');
-  const [goalDescription, setGoalDescription] = useState('');
-  const [goalFormError, setGoalFormError] = useState<string | null>(null);
-  const [editingGoalId, setEditingGoalId] = useState<string | null>(null);
+  const { goals, loading, mutating, error, toggleGoal, createNewGoal, editGoal, removeGoal, refetch } = useSelfCareGoals();
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState('CUSTOM');
+  const [failed, setFailed] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Goal | null>(null);
+  const done = goals.filter((goal) => goal.status === 'COMPLETED').length;
+  const habitCount = pendingDelete?.habits?.length ?? 0;
 
-  const handleCreateGoal = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const cleanTitle = goalTitle.trim();
-    if (!cleanTitle) {
-      setGoalFormError('Vui lòng nhập tên mục tiêu.');
-      return;
-    }
-    setGoalFormError(null);
+  const run = async (action: () => Promise<unknown>) => {
+    setFailed(null);
     try {
-      await createNewGoal({
-        category: goalCategory,
-        title: cleanTitle,
-        description: goalDescription.trim() || null,
-      });
-      setGoalTitle('');
-      setGoalDescription('');
-      setShowGoalForm(false);
-    } catch (err) {
-      setGoalFormError(
-        err instanceof Error ? err.message : 'Chưa thể tạo mục tiêu. Hãy kiểm tra lại nội dung.',
-      );
+      await action();
+      return true;
+    } catch (cause) {
+      setFailed(cause instanceof Error ? cause.message : t('tasks.saveError'));
+      return false;
+    }
+  };
+  const add = async (event: FormEvent) => {
+    event.preventDefault();
+    const clean = title.trim();
+    if (clean && await run(() => createNewGoal({ category, title: clean }))) {
+      setTitle('');
+      setCategory('CUSTOM');
     }
   };
 
-  const completedCount = goals.filter((g) => g.status === 'COMPLETED').length;
-  const pendingHabitCount = pendingDelete?.habits?.length ?? 0;
-
-  return (
-    <section aria-labelledby="goals-title" className="border-neo relative rounded-3xl bg-(--theme-task-surface) p-5 shadow-neo-lg sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 id="goals-title" className="font-hand text-3xl leading-tight">{t('insight.goals')}</h2>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm">
-            {t('insight.achieved', {
-              done: completedCount,
-              total: goals.length,
-            })}
+  return <section aria-labelledby="goals-title" className="border-neo rounded-3xl bg-(--theme-task-surface) p-5 shadow-neo-lg sm:p-6">
+    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
+      <h2 id="goals-title" className="font-hand text-3xl leading-tight">{t('tasks.title')}</h2>
+      {goals.length > 0 && <p className="text-sm" aria-live="polite">{t('tasks.progress', { done, total: goals.length })}</p>}
+    </div>
+    {goals.length > 0 && <div className="mb-2 h-3.5 overflow-hidden rounded-lg border-2 border-black bg-white" aria-hidden="true">
+      <div className="h-full bg-(--theme-done) transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${(done / goals.length) * 100}%` }} />
+    </div>}
+    {loading && <p role="status">{t('status.loadingGoals')}</p>}
+    {failed && <p role="alert" className="my-2 text-sm text-red-700">{failed}</p>}
+    {!loading && error && !failed && goals.length === 0 && <p role="alert">{t('status.goalsError')} <button type="button" className="underline" onClick={() => void refetch()}>{t('common.retry')}</button></p>}
+    {!loading && !error && goals.length === 0 && <p>{t('tasks.empty')}</p>}
+    <ul>{goals.map((goal) => {
+      if (editing === goal.id) return <li key={goal.id} className="py-3">
+        <GoalEditForm goal={goal} saving={mutating} onCancel={() => setEditing(null)}
+          onSave={async (input) => { await editGoal(goal, input); setEditing(null); }} />
+      </li>;
+      const completed = goal.status === 'COMPLETED';
+      const habits = goal.habits?.length ?? 0;
+      return <li key={goal.id} className="flex items-center border-b border-black/20">
+        <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 font-semibold">
+          <span className="relative flex h-6 w-6 shrink-0">
+            <input type="checkbox" checked={completed} disabled={mutating} onChange={() => void run(() => toggleGoal(goal))} aria-label={goal.title}
+              className="h-6 w-6 cursor-pointer appearance-none rounded-md border-2 border-black bg-white checked:bg-(--theme-done)" />
+            {completed && <Check className="pointer-events-none absolute inset-1 h-4 w-4 stroke-[3.5]" aria-hidden="true" />}
           </span>
-          <button
-            type="button"
-            onClick={() => {
-              setShowGoalForm((v) => !v);
-              setGoalFormError(null);
-            }}
-            className="inline-flex items-center gap-1 rounded-xl border-2 border-black bg-primary-container px-2.5 py-1 font-space text-xs font-extrabold text-black shadow-neo-xs hover:bg-lime-200 cursor-pointer"
-          >
-            {showGoalForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-            <span>{showGoalForm ? 'Đóng' : 'Thêm mục tiêu'}</span>
-          </button>
-        </div>
-      </div>
-
-      {goals.length > 0 && <div className="mb-3 h-3.5 overflow-hidden rounded-lg border-2 border-black bg-white" aria-hidden="true">
-        <div className="h-full bg-(--theme-done) transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${(completedCount / goals.length) * 100}%` }} />
-      </div>}
-
-      {showGoalForm && (
-        <form
-          onSubmit={(e) => void handleCreateGoal(e)}
-          aria-label="Tạo mục tiêu tự chăm sóc mới"
-          className="mb-4 rounded-2xl border-2 border-black bg-white p-4 flex flex-col gap-3 text-xs"
-        >
-          <h3 className="font-space text-xs font-extrabold uppercase text-black">Mục tiêu tự chăm sóc mới</h3>
-
-          <label className="flex flex-col gap-1 font-space font-bold text-black">
-            <span>Nhóm mục tiêu</span>
-            <select
-              value={goalCategory}
-              onChange={(e) => setGoalCategory(e.target.value)}
-              aria-label="Nhóm mục tiêu"
-              className="rounded-xl border border-black bg-white px-3 py-2 text-xs font-normal text-black"
-            >
-              {CATEGORY_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1 font-space font-bold text-black">
-            <span>Tên mục tiêu</span>
-            <input
-              type="text"
-              value={goalTitle}
-              onChange={(e) => setGoalTitle(e.target.value)}
-              maxLength={160}
-              required
-              placeholder="Ví dụ: Ngủ đủ giấc và thư giãn cuối ngày"
-              aria-label="Tên mục tiêu"
-              className="rounded-xl border border-black bg-white px-3 py-2 text-xs font-normal text-black"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1 font-space font-bold text-black">
-            <span>Mô tả ngắn (tùy chọn)</span>
-            <input
-              type="text"
-              value={goalDescription}
-              onChange={(e) => setGoalDescription(e.target.value)}
-              maxLength={300}
-              placeholder="Ghi chú nhẹ nhàng cho bản thân..."
-              aria-label="Mô tả mục tiêu"
-              className="rounded-xl border border-black bg-white px-3 py-2 text-xs font-normal text-black"
-            />
-          </label>
-
-          {goalFormError && (
-            <p role="alert" className="text-xs text-red-700 font-bold">
-              {goalFormError}
-            </p>
-          )}
-
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowGoalForm(false)}
-              className="rounded-xl border border-black bg-white px-3 py-1.5 font-space text-xs font-bold cursor-pointer"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={mutating}
-              className="rounded-xl border-2 border-black bg-primary-container px-3.5 py-1.5 font-space text-xs font-extrabold shadow-neo-xs cursor-pointer disabled:opacity-50"
-            >
-              Lưu mục tiêu
-            </button>
-          </div>
-        </form>
-      )}
-
-      <div className="flex flex-col">
-        {loading && <p role="status" className="text-sm">{t('status.loadingGoals')}</p>}
-        {error && (
-          <p role="alert" className="text-sm text-red-700">
-            {t('status.goalsError')}{' '}
-            <button type="button" className="underline" onClick={() => void refetch()}>
-              {t('common.retry')}
-            </button>
-          </p>
-        )}
-        {!loading && !error && goals.length === 0 && <p className="text-sm">{t('status.noGoals')}</p>}
-
-        {goals.map((goal) => {
-          const isCompleted = goal.status === 'COMPLETED';
-          const habitCount = goal.habits?.length ?? 0;
-          if (editingGoalId === goal.id) {
-            return (
-              <GoalEditForm
-                key={goal.id}
-                goal={goal}
-                saving={mutating}
-                onCancel={() => setEditingGoalId(null)}
-                onSave={async (input) => {
-                  await editGoal(goal, input);
-                  setEditingGoalId(null);
-                }}
-              />
-            );
-          }
-          return (
-            <div
-              key={goal.id}
-              className="flex w-full items-start gap-3 border-b border-black/20 py-3.5"
-            >
-              <button
-                type="button"
-                onClick={() => void toggleGoal(goal)}
-                disabled={mutating}
-                aria-label={`Đánh dấu mục tiêu ${goal.title}`}
-                className={`relative w-6 h-6 rounded-md border-2 border-black flex items-center justify-center shrink-0 after:absolute after:-inset-2.5 cursor-pointer ${
-                  isCompleted ? 'bg-(--theme-done)' : 'bg-white'
-                }`}
-              >
-                {isCompleted && <CheckSquare className="w-3.5 h-3.5 text-black" />}
-              </button>
-
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <h4
-                    className={`font-semibold text-black ${
-                      isCompleted ? 'line-through opacity-70' : ''
-                    }`}
-                  >
-                    {goal.title}
-                  </h4>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <span className="text-[10px] font-space px-1.5 py-0.5 rounded bg-black/10 font-bold">
-                      {GOAL_STATUS_LABELS[goal.status] ?? goal.status}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setEditingGoalId(goal.id)}
-                      disabled={mutating}
-                      aria-label={`Sửa mục tiêu ${goal.title}`}
-                      title="Sửa mục tiêu"
-                      className="p-2 rounded-md border border-black/30 bg-white hover:bg-paper-warm cursor-pointer disabled:opacity-50"
-                    >
-                      <Pencil className="w-3 h-3 text-black" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPendingDelete(goal)}
-                      disabled={mutating}
-                      aria-label={`Xóa mục tiêu ${goal.title}`}
-                      title="Xóa mục tiêu"
-                      className="p-2 rounded-md border border-black/30 bg-white hover:bg-red-50 cursor-pointer disabled:opacity-50"
-                    >
-                      <Trash2 className="w-3 h-3 text-red-700" />
-                    </button>
-                  </div>
-                </div>
-                {goal.description && <p className="font-sans text-sm text-gray-700 mt-1">{goal.description}</p>}
-                {habitCount > 0 && (
-                  <p className="font-sans text-xs text-gray-700 mt-1">
-                    {habitCount} thói quen gắn với mục tiêu này (theo dõi ở Bảng thói quen)
-                  </p>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="mt-5 p-3.5 bg-white rounded-2xl border-neo-sm">
-        <span className="font-space text-xs font-extrabold uppercase tracking-wider text-black mb-1 flex items-center gap-1.5">
-          <Lightbulb className="w-3.5 h-3.5 text-amber-600 fill-amber-300 stroke-[2.3]" />
-          {t('insight.microAction')}
-        </span>
-        <p className="font-sans text-xs text-gray-700 leading-relaxed">{t('insight.microActionDescription')}</p>
-      </div>
-
-      <NotificationModal
-        isOpen={!!pendingDelete}
-        onClose={() => setPendingDelete(null)}
-        type="danger"
-        title="Xóa mục tiêu này?"
-        description={
-          pendingHabitCount > 0
-            ? `"${pendingDelete?.title ?? ''}" cùng ${pendingHabitCount} thói quen gắn kèm và lịch sử đánh dấu của chúng sẽ bị xóa vĩnh viễn.`
-            : `"${pendingDelete?.title ?? ''}" sẽ bị xóa vĩnh viễn.`
-        }
-        confirmLabel="Xóa vĩnh viễn"
-        cancelLabel="Giữ lại"
-        onConfirm={async () => {
-          if (!pendingDelete) return;
-          try {
-            await removeGoal(pendingDelete.id);
-          } catch {
-            return false;
-          }
-        }}
-      />
-    </section>
-  );
+          <span className="min-w-0 wrap-anywhere">
+            <span className={completed ? 'text-black/65 line-through' : ''}>{goal.title}</span>
+            {goal.status !== 'ACTIVE' && !completed && <span className="ml-2 rounded border border-black bg-white px-1.5 text-xs">{GOAL_STATUS_LABELS[goal.status] ?? goal.status}</span>}
+            {goal.description && <span className="block text-sm font-normal text-gray-700">{goal.description}</span>}
+            {habits > 0 && <span className="block text-sm font-normal text-gray-700">{t('tasks.habits', { count: habits })}</span>}
+          </span>
+        </label>
+        <button type="button" className={iconButton} disabled={mutating} aria-label={t('tasks.edit', { title: goal.title })} onClick={() => setEditing(goal.id)}><Pencil className="h-4 w-4" aria-hidden="true" /></button>
+        <button type="button" className={iconButton} disabled={mutating} aria-label={t('tasks.remove', { title: goal.title })} onClick={() => setPendingDelete(goal)}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+      </li>;
+    })}</ul>
+    <form onSubmit={(event) => void add(event)} className="mt-4 flex flex-wrap gap-2">
+      <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} aria-label={t('tasks.newLabel')} placeholder={t('tasks.placeholder')}
+        className="min-h-11 min-w-0 flex-1 rounded-[10px] border-2 border-black bg-white px-3" />
+      <button type="submit" disabled={mutating || !title.trim()} className="min-h-11 cursor-pointer rounded-[10px] border-2 border-black bg-primary-container px-4 text-sm font-bold disabled:cursor-default disabled:opacity-60">{t('tasks.add')}</button>
+      {title.trim() && <label className="flex w-full flex-wrap items-center gap-2 text-sm font-bold">{t('tasks.category')}
+        <select value={category} onChange={(event) => setCategory(event.target.value)} className="min-h-11 min-w-0 rounded-[10px] border-2 border-black bg-white px-2 font-normal">
+          {Object.entries(GOAL_CATEGORY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>}
+    </form>
+    <NotificationModal isOpen={!!pendingDelete} onClose={() => setPendingDelete(null)} type="danger" title={t('tasks.removeTitle')}
+      description={t(habitCount > 0 ? 'tasks.removeWithHabits' : 'tasks.removeBody', { title: pendingDelete?.title ?? '', habits: habitCount })}
+      confirmLabel={t('selfcare.removeConfirm')} cancelLabel={t('selfcare.keep')}
+      onConfirm={async () => {
+        if (!pendingDelete) return;
+        try { await removeGoal(pendingDelete.id); } catch { return false; }
+      }} />
+  </section>;
 }

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, Sparkles } from 'lucide-react';
 import { createGoal, createHabit, listGoals, type Goal, type Habit, type HabitToolCode } from '../api/self-care';
+import { GOAL_CATEGORY_LABELS } from '../constants/habit-options';
 
 export interface HabitTemplatePreset {
   templateCode: string | null;
@@ -19,14 +20,6 @@ interface CreateHabitFromTemplateModalProps {
   onClose: () => void;
   onCreated: (habit: Habit) => void;
 }
-
-const CATEGORY_LABELS: Record<string, string> = {
-  MINDFULNESS: 'Chánh niệm & Thư giãn',
-  SLEEP: 'Giấc ngủ',
-  EXERCISE: 'Vận động nhẹ',
-  SOCIAL: 'Kết nối',
-  CUSTOM: 'Tự chăm sóc khác',
-};
 
 const TOOL_OPTIONS: Array<{ value: '' | HabitToolCode; label: string }> = [
   { value: '', label: 'Không gắn công cụ' },
@@ -67,7 +60,7 @@ function CreateHabitFromTemplateDialog({
   const [selectedGoalId, setSelectedGoalId] = useState<string>('NEW');
   const [newGoalCategory] = useState<string>(initialCategory);
   const [newGoalTitle, setNewGoalTitle] = useState<string>(
-    CATEGORY_LABELS[initialCategory] ?? 'Chăm sóc nhịp sống mỗi ngày',
+    GOAL_CATEGORY_LABELS[initialCategory] ?? 'Chăm sóc nhịp sống mỗi ngày',
   );
   const [title, setTitle] = useState<string>(preset.presetTitle ?? 'Thói quen tự chăm sóc');
   const [targetValue, setTargetValue] = useState<number>(preset.presetTargetValue ?? 1);
@@ -257,10 +250,10 @@ function CreateHabitFromTemplateDialog({
             >
               {goals.map((g) => (
                 <option key={g.id} value={g.id}>
-                  {g.title} ({CATEGORY_LABELS[g.category] ?? g.category})
+                  {g.title} ({GOAL_CATEGORY_LABELS[g.category] ?? g.category})
                 </option>
               ))}
-              <option value="NEW">+ Tạo mục tiêu mới ({CATEGORY_LABELS[newGoalCategory] ?? newGoalCategory})</option>
+              <option value="NEW">+ Tạo mục tiêu mới ({GOAL_CATEGORY_LABELS[newGoalCategory] ?? newGoalCategory})</option>
             </select>
           </label>
 

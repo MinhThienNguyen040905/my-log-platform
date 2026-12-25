@@ -10,7 +10,7 @@ import { useAccount } from '@/features/user';
 import { CheckinDialog } from './CheckinDialog';
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black';
-const PRIMARY = `inline-flex items-center justify-center gap-2 rounded-xl border-neo bg-primary-container px-5 py-3 font-space text-sm sm:text-base font-extrabold text-on-primary-container shadow-neo transition-all hover:-translate-y-0.5 hover:shadow-neo-lg cursor-pointer ${FOCUS}`;
+const PRIMARY = `inline-flex items-center justify-center gap-2 rounded-xl border-neo bg-primary-container px-5 py-3 font-space text-sm sm:text-base font-extrabold text-black shadow-neo transition-all hover:-translate-y-0.5 hover:shadow-neo-lg cursor-pointer ${FOCUS}`;
 const SECONDARY = `inline-flex items-center justify-center gap-2 rounded-xl border-2 border-black bg-white px-4 py-3 font-space text-sm font-bold text-black shadow-neo-sm transition-all hover:bg-paper-warm cursor-pointer ${FOCUS}`;
 
 /**

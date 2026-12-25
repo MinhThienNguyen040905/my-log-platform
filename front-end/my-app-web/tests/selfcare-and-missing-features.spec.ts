@@ -260,57 +260,41 @@ test.describe('Part 1 & Part 2 Web Features Verification (KT-03..KT-07)', () => 
 
     await page.goto('/insight');
 
-    // The habit table sits below the bookcase.
-    await expect(page.getByRole('columnheader', { name: /Thói quen/i })).toBeVisible();
-    await expect(page.getByText('Tập thể dục', { exact: true })).toBeVisible();
-    await expect(page.getByText('Học tập / Làm việc hiệu quả', { exact: true })).toBeVisible();
-    await expect(page.getByText('Uống đủ nước', { exact: true })).toBeVisible();
-    await expect(page.getByText('Ăn uống lành mạnh', { exact: true })).toBeVisible();
+    const habits = page.getByRole('region', { name: 'Thói quen tuần này' });
+    const goals = page.getByRole('region', { name: 'Mục tiêu của bạn' });
 
-    const day1ExerciseBtn = page.getByRole('button', { name: 'Đánh dấu Tập thể dục ngày 1', exact: true });
-    await expect(day1ExerciseBtn).toHaveAttribute('aria-pressed', 'false');
-    await day1ExerciseBtn.click();
-    await expect(
-      page.getByRole('button', { name: 'Bỏ đánh dấu Tập thể dục ngày 1', exact: true }),
-    ).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    // Goal card only shows goals; habits live in the habit card (with their mood association).
+    await expect(goals.getByText('Thư giãn buổi tối')).toBeVisible();
+    await expect(goals.getByText('1 thói quen gắn với mục tiêu này')).toBeVisible();
+    await expect(habits.getByText('Những ngày thực hiện, tâm trạng trung bình cao hơn.')).toBeVisible();
 
-    // Goal card only shows goals; habits live in the habit table (with their mood association).
-    await expect(page.getByText('Thư giãn buổi tối')).toBeVisible();
-    await expect(page.getByText('1 thói quen gắn với mục tiêu này', { exact: false })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Thêm thói quen' })).toHaveCount(0);
-    await expect(page.getByText('Những ngày thực hiện, tâm trạng trung bình cao hơn.')).toBeVisible();
-
-    // Complete habit today in the habit table (PUT) then undo (DELETE)
-    // All real days of the month are in the scrollable day area; today is scrolled into view on load.
-    const todayDay = Number(today.slice(8, 10));
-    await expect(page.getByRole('button', { name: /^Ngày \d+–/ })).toHaveCount(0);
-    await page.getByRole('button', { name: `Đánh dấu Thở chậm 2 phút ngày ${todayDay}`, exact: true }).click();
+    // Complete habit today in the month table (PUT) then undo (DELETE)
+    await habits.getByRole('button', { name: 'Xem cả tháng' }).click();
+    const todayCell = habits.getByRole('button', { name: `Thở chậm 2 phút, ngày ${Number(today.slice(8, 10))}`, exact: true });
+    await todayCell.click();
     await expect.poll(() => recordedCalls).toContain(`PUT /completions/${today}`);
-    await page.getByRole('button', { name: `Bỏ đánh dấu Thở chậm 2 phút ngày ${todayDay}`, exact: true }).click();
+    await expect(todayCell).toHaveAttribute('aria-pressed', 'true');
+    await todayCell.click();
     await expect.poll(() => recordedCalls).toContain(`DELETE /completions/${today}`);
 
-    // Edit the habit from the habit table
-    await page.getByRole('button', { name: 'Sửa thói quen Thở chậm 2 phút' }).click();
+    await habits.getByRole('button', { name: 'Sửa thói quen Thở chậm 2 phút' }).click();
     await page.getByLabel('Tên thói quen', { exact: true }).fill('Thở chậm 3 phút');
     await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
     await expect.poll(() => recordedCalls).toContain('PATCH /habits:Thở chậm 3 phút:"1"');
 
-    // Create a new goal from the goal card
-    await page.getByRole('button', { name: 'Thêm mục tiêu' }).click();
-    await page.getByLabel('Tên mục tiêu').fill('Ngủ trước 23h');
-    await page.getByRole('button', { name: 'Lưu mục tiêu' }).click();
-    await expect(page.getByText('Ngủ trước 23h')).toBeVisible();
+    await goals.getByLabel('Tên mục tiêu mới').fill('Ngủ trước 23h');
+    await goals.getByLabel('Nhóm').selectOption('MINDFULNESS');
+    await goals.getByRole('button', { name: 'Thêm', exact: true }).click();
+    await expect(goals.getByText('Ngủ trước 23h')).toBeVisible();
 
-    // Create a new habit from the habit table
-    await page.getByRole('button', { name: 'Thêm vào bảng' }).click();
-    await page.getByLabel('Tên thói quen', { exact: true }).fill('Nghe tiếng mưa 5 phút');
+    // The typed name is carried into the habit dialog.
+    await habits.getByLabel('Tên thói quen mới').fill('Nghe tiếng mưa 5 phút');
+    await habits.getByRole('button', { name: 'Thêm thói quen' }).click();
+    await expect(page.getByLabel('Tên thói quen', { exact: true })).toHaveValue('Nghe tiếng mưa 5 phút');
     await page.getByRole('button', { name: 'Lưu thói quen' }).click();
-    await expect(page.getByText('Nghe tiếng mưa 5 phút').first()).toBeVisible();
+    await expect(habits.getByRole('heading', { name: 'Nghe tiếng mưa 5 phút' })).toBeVisible();
 
-    // Delete habit (habit table) and goal (goal card), both behind a confirmation
+    // Deleting a habit or a goal asks first
     await page.getByRole('button', { name: 'Xóa thói quen Nghe tiếng mưa 5 phút' }).click();
     await page.getByRole('button', { name: 'Xóa vĩnh viễn' }).click();
     await expect.poll(() => recordedCalls).toContain('DELETE /habits/01950000-0000-7000-8000-000000000202');

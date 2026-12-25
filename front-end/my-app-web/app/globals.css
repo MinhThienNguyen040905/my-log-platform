@@ -146,6 +146,13 @@
   --theme-book-6: #88AEE0; --theme-on-book-6: #111111;
 }
 
+/* Highlighter stroke behind a handwritten page title; follows every line when it wraps. */
+.lime-marker {
+  background: linear-gradient(transparent 48%, var(--color-primary-container) 48% 92%, transparent 92%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
 /* Neo-Brutalist shadows & borders */
 .border-neo {
   border: 2.5px solid #111111;

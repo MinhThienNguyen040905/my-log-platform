@@ -25,9 +25,9 @@ const slide = {
 };
 
 /** Weekly reflections as books: one shelf per quarter (per month on narrow screens), newest on the left. */
-export function WeeklyBookshelf({ reports, reportId, onSelect, hasMore, loadingMore, onLoadMore, emptyText, mascot }: {
+export function WeeklyBookshelf({ reports, reportId, onSelect, hasMore, loadingMore, onLoadMore, emptyText, action, mascot }: {
   reports: Report[]; reportId: string | null; onSelect: (id: string | null) => void;
-  hasMore: boolean; loadingMore: boolean; onLoadMore: () => void; emptyText: ReactNode; mascot?: ReactNode;
+  hasMore: boolean; loadingMore: boolean; onLoadMore: () => void; emptyText: ReactNode; action?: ReactNode; mascot?: ReactNode;
 }) {
   const { t } = useTranslation();
   const { locale } = useAppLanguage();
@@ -71,12 +71,15 @@ export function WeeklyBookshelf({ reports, reportId, onSelect, hasMore, loadingM
     <section className={styles.case} aria-labelledby="bookshelf-title">
       <div className={styles.head}>
         <h2 id="bookshelf-title" className={styles.title}>{t('bookshelf.title')}</h2>
-        {shelf && <div className={styles.nav}>
+        {(shelf || action) && <div className={styles.nav}>
+          {shelf && <>
           <button type="button" aria-label={t('bookshelf.newerShelf')} disabled={shelfIndex <= 0} onClick={() => showShelf(shelfIndex - 1)}><ChevronLeft aria-hidden="true" /></button>
           <select aria-label={t('bookshelf.chooseShelf')} value={shelf.key} onChange={(event) => showShelf(shelves.findIndex((item) => item.key === event.target.value))}>
             {shelves.map((item) => <option key={item.key} value={item.key}>{shelfName(item)}</option>)}
           </select>
           <button type="button" aria-label={t('bookshelf.olderShelf')} disabled={shelfIndex >= shelves.length - 1} onClick={() => showShelf(shelfIndex + 1)}><ChevronRight aria-hidden="true" /></button>
+          </>}
+          {action}
         </div>}
       </div>
       <div className={styles.row}>

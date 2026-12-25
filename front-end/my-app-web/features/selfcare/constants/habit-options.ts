@@ -22,6 +22,14 @@ export const WEEKDAY_OPTIONS = [
   { value: 7, label: 'CN' },
 ] as const;
 
+export const GOAL_CATEGORY_LABELS: Record<string, string> = {
+  MINDFULNESS: 'Chánh niệm & Thư giãn',
+  SLEEP: 'Giấc ngủ',
+  EXERCISE: 'Vận động nhẹ',
+  SOCIAL: 'Kết nối',
+  CUSTOM: 'Tự chăm sóc khác',
+};
+
 export const GOAL_STATUS_LABELS: Record<string, string> = {
   ACTIVE: 'Đang thực hiện',
   PAUSED: 'Tạm dừng',
