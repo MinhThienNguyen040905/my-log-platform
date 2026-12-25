@@ -21,7 +21,7 @@ const routes: AllowedRoute[] = [
   { methods: ['GET', 'PUT'], pattern: new RegExp(`^check-ins/${date}$`) },
   { methods: ['GET'], pattern: new RegExp(`^reports/${uuid}$`) },
   { methods: ['POST'], pattern: /^reports$/ },
-  { methods: ['GET'], pattern: /^reports\/regeneration$/ },
+  { methods: ['GET'], pattern: /^reports\/(availability|regeneration)$/ },
   { methods: ['POST'], pattern: new RegExp(`^reports/${uuid}:regenerate$`) },
   { methods: ['GET', 'POST'], pattern: /^self-care\/goals$/ },
   { methods: ['PATCH', 'DELETE'], pattern: new RegExp(`^self-care/goals/${uuid}$`) },
