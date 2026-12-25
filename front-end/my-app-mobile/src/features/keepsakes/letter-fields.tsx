@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText, Chip, TextField } from '@/components/ui';
-import { HandFont, Shelf, Spacing } from '@/constants/theme';
+import { HandFont, Palette, Spacing } from '@/constants/theme';
 import { formatFullDate } from '@/lib/date';
 import { DayPicker } from './day-picker';
 import { addDays, addMonths, MAX_MONTHS_AHEAD, OPEN_CHOICES, resolveOpenOn, type OpenChoice } from './open-date';
@@ -42,5 +42,5 @@ const styles = StyleSheet.create({
   group: { gap: Spacing.two },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   // Chặn chiều cao để chữ dài cuộn trong ô, con trỏ không trôi xuống dưới bàn phím.
-  paper: { minHeight: 180, maxHeight: 280, textAlignVertical: 'top', backgroundColor: Shelf.page, fontFamily: HandFont, fontSize: 20, lineHeight: 30 },
+  paper: { minHeight: 180, maxHeight: 280, textAlignVertical: 'top', backgroundColor: Palette.page, fontFamily: HandFont, fontSize: 20, lineHeight: 30 },
 });

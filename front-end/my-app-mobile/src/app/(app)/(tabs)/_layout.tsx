@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Palette } from '@/constants/theme';
 import { tapFeedback } from '@/lib/haptics';
+import { useTheme } from '@/providers/ThemeProvider';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 /** Thứ tự như yêu cầu (spec UC-09): Tổng quan · Nhật ký · Góc thấu hiểu · Tôi; đăng nhập xong vẫn vào `/journal`. */
@@ -16,6 +17,7 @@ const TABS: { name: string; title: string; icon: IconName; activeIcon: IconName 
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
   return <Tabs screenOptions={{
     headerShown: false,
     tabBarActiveTintColor: Palette.ink,
@@ -26,7 +28,7 @@ export default function TabsLayout() {
     tabBarLabelPosition: 'below-icon',
     tabBarItemStyle: styles.item,
     tabBarLabelStyle: styles.label,
-    sceneStyle: { backgroundColor: Palette.canvas },
+    sceneStyle: { backgroundColor: theme.canvas },
   }} screenListeners={{ tabPress: () => tapFeedback() }}>
     {TABS.map((tab) => <Tabs.Screen key={tab.name} name={tab.name} options={{
       title: tab.title,

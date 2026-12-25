@@ -6,6 +6,7 @@ import { Palette, Radius, Spacing } from '@/constants/theme';
 import { tapFeedback } from '@/lib/haptics';
 import { getTitleSuggestions, type CompanionActionCode, type CompanionHabitSuggestion } from './api';
 import type { Companion } from './use-companion';
+import { useTheme } from '@/providers/ThemeProvider';
 
 type Props = {
   visible: boolean;
@@ -25,6 +26,8 @@ const ACTION_ICONS: Record<CompanionActionCode, keyof typeof Ionicons.glyphMap> 
 
 /** Trợ lý tự vấn (spec 10-companion, UC-07 mục 7): trò chuyện ngắn, gợi mở, công cụ dịu; không lưu hội thoại. */
 export function CompanionSheet({ visible, companion, moodCode, onClose, onInsertQuestion, onApplyTitle, onRunAction, onAcceptHabit, onOpenTools }: Props) {
+  const theme = useTheme();
+  const paper = { backgroundColor: theme.paper };
   const [input, setInput] = useState('');
   const [titles, setTitles] = useState<string[]>([]);
   const [habitBusy, setHabitBusy] = useState(false);
@@ -51,12 +54,12 @@ export function CompanionSheet({ visible, companion, moodCode, onClose, onInsert
         accessibilityLabel={`Dùng tiêu đề: ${title}`} onPress={() => onApplyTitle(title)} />)}</View>
     </View> : null}
 
-    {state === 'CONSENT' ? <View style={styles.notice} accessibilityRole="alert">
+    {state === 'CONSENT' ? <View style={[styles.notice, paper]} accessibilityRole="alert">
       <AppText style={styles.bold}>Trợ lý cần quyền “Xử lý bằng AI” để đọc bài bạn đang viết.</AppText>
       <AppText variant="caption">Bạn có thể bật quyền này trong phần Cài đặt › Dữ liệu và quyền riêng tư trên trang web MyLog. Trong lúc đó, công cụ dịu vẫn dùng được.</AppText>
       <AppButton title="Mở công cụ dịu" variant="secondary" onPress={onOpenTools} />
     </View> : null}
-    {state === 'TOOLS_ONLY' ? <View style={styles.notice} accessibilityRole="alert">
+    {state === 'TOOLS_ONLY' ? <View style={[styles.notice, paper]} accessibilityRole="alert">
       <AppText style={styles.bold}>{companion.dailyLimit ? 'Đã hết lượt gợi ý hôm nay.' : 'Trợ lý đang tạm nghỉ.'}</AppText>
       <AppText variant="caption">Bạn vẫn có thể thở chậm, nghe âm thanh dịu hoặc viết xả ra trang.</AppText>
       <AppButton title="Mở công cụ dịu" variant="secondary" onPress={onOpenTools} />
@@ -80,7 +83,7 @@ export function CompanionSheet({ visible, companion, moodCode, onClose, onInsert
             onPress={() => onApplyTitle(message.suggestedTitle!)} /> : null}
           {message.actions?.length ? <View style={styles.row}>{message.actions.map((action) =>
             <Pressable key={action.code} accessibilityRole="button" accessibilityLabel={action.label}
-              onPress={() => { tapFeedback(); onRunAction(action.code); }} style={styles.action}>
+              onPress={() => { tapFeedback(); onRunAction(action.code); }} style={[styles.action, paper]}>
               <Ionicons name={ACTION_ICONS[action.code] ?? 'sparkles-outline'} size={16} color={Palette.ink} />
               <AppText style={styles.actionText}>{action.label}</AppText>
             </Pressable>)}</View> : null}
@@ -89,7 +92,7 @@ export function CompanionSheet({ visible, companion, moodCode, onClose, onInsert
         <AppText variant="caption">Trợ lý đang trả lời…</AppText></View> : null}
     </View>
 
-    {habit ? <View style={styles.notice}>
+    {habit ? <View style={[styles.notice, paper]}>
       <AppText>{habit.text}</AppText>
       {habitError ? <AppText variant="caption" accessibilityRole="alert" style={styles.error}>{habitError}</AppText> : null}
       <View style={styles.row}>
@@ -129,7 +132,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   flex: { flex: 1 },
   bold: { fontWeight: '800' },
-  notice: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.card, borderWidth: 2, borderColor: Palette.ink, backgroundColor: Palette.paper },
+  notice: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.card, borderWidth: 2, borderColor: Palette.ink },
   messages: { gap: Spacing.two },
   bubble: { padding: Spacing.three, borderRadius: Radius.card, gap: Spacing.two, maxWidth: '92%' },
   assistant: { alignSelf: 'flex-start', backgroundColor: Palette.surface, borderWidth: 2, borderColor: Palette.ink },
@@ -139,7 +142,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5, borderStyle: 'dashed', borderColor: Palette.ink },
   done: { opacity: 0.45 },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: Spacing.three - 4,
-    borderRadius: 999, borderWidth: 2, borderColor: Palette.ink, backgroundColor: Palette.paper },
+    borderRadius: 999, borderWidth: 2, borderColor: Palette.ink },
   actionText: { fontSize: 14, fontWeight: '700' },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
   input: { flex: 1, minHeight: 48, maxHeight: 120, borderWidth: 2, borderColor: Palette.ink, borderRadius: Radius.control,

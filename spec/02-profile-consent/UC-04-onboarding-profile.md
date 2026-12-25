@@ -69,7 +69,8 @@ Người dùng chọn JPEG/PNG, xem trước rồi lưu hoặc xóa ảnh hiện
 
 - **Web:** chọn ở Hồ sơ & cài đặt, có hình xem trước kệ sách của từng theme. Bấm là đổi ngay và lưu vào hồ sơ; lưu lỗi thì trả lại màu cũ và báo lỗi. Cookie `mylog_theme` chỉ giúp trang hiện đúng màu ngay lần tải đầu; hồ sơ là nguồn quyết định.
 - Theme đổi nền trang, giấy ấm, kệ sách, note, biểu đồ kỳ báo cáo và màu "đã xong". Viền đen, lime, màu cảm xúc và cảnh báo an toàn giữ nguyên; khu quản trị luôn dùng `paper`. Bảng màu: [THEME_PALETTES.md](../../front-end/THEME_PALETTES.md).
-- **Mobile:** chưa có chọn theme. Chưa có chế độ nền tối.
+- **Mobile:** chọn ở tab Tôi, cũng đổi ngay, lưu vào hồ sơ và trả lại màu cũ khi lưu lỗi. Hồ sơ vừa đổi ở thiết bị khác (`409`) thì app lấy bản mới nhất rồi lưu lại riêng màu. Mở lại app từ nền thì đọc lại hồ sơ, nên màu đổi trên web sang được điện thoại. Trước khi đăng nhập luôn dùng `paper`; không lưu màu trên máy. Màu "đã xong", kệ, note và biểu đồ có cùng giá trị với web, có test đối chiếu.
+- Chưa có chế độ nền tối ở cả hai.
 
 ## 8. Tiêu chí chấp nhận
 

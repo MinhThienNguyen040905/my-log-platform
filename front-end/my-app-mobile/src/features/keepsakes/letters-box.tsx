@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { AppButton, AppText } from '@/components/ui';
-import { Notes, Palette, Radius, Spacing } from '@/constants/theme';
+import { Palette, Radius, Spacing } from '@/constants/theme';
 import { confirmAction, confirmDelete } from '@/lib/confirm';
 import { formatFullDate } from '@/lib/date';
 import {
@@ -11,6 +11,7 @@ import {
 } from './api';
 import { ClosedLetterSheet, NEW_LETTER, NewLetterSheet, OpenLetterSheet, UNTITLED_LETTER, type LetterDraft } from './letter-sheets';
 import { useDraft } from './use-draft';
+import { useTheme } from '@/providers/ThemeProvider';
 
 type Open = { kind: 'new' } | { kind: 'closed'; id: string } | { kind: 'read'; result: LetterResult };
 
@@ -82,11 +83,12 @@ export function LettersBox({ userId, today }: { userId: string; today: string })
 function Envelope({ letter, busy, onRead, onReadEarly, onChange, onDelete }: {
   letter: LetterSummary; busy: boolean; onRead: () => void; onReadEarly: () => void; onChange: () => void; onDelete: () => void;
 }) {
+  const theme = useTheme();
   const opened = letter.state === 'OPENED';
   const due = letter.state === 'READY' && !!letter.openOn;
   const title = letter.title ?? UNTITLED_LETTER;
   const status = opened ? 'Đã mở.' : !letter.openOn ? 'Mở lúc nào cũng được.' : due ? 'Đã đến ngày mở.' : `Mở ${formatFullDate(letter.openOn)}.`;
-  return <View style={[styles.envelope, due && styles.due]}>
+  return <View style={[styles.envelope, { backgroundColor: theme.notes[0] }, due && styles.due]}>
     <Svg width="100%" height={64} viewBox="0 0 320 84" preserveAspectRatio="none">
       <Path d="M0 0h320L160 58z" fill={due ? Palette.accent : Palette.surface} stroke={Palette.ink} strokeWidth={2} />
     </Svg>
@@ -112,7 +114,7 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '700' },
   error: { color: Palette.danger },
   small: { minHeight: 44, paddingHorizontal: Spacing.three - 4 },
-  envelope: { overflow: 'hidden', borderWidth: 2, borderColor: Palette.ink, borderRadius: Radius.paper, backgroundColor: Notes.papers[0] },
+  envelope: { overflow: 'hidden', borderWidth: 2, borderColor: Palette.ink, borderRadius: Radius.paper },
   due: { borderWidth: 3 },
   inside: { gap: Spacing.one, paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
   title: { fontSize: 22, lineHeight: 30 },

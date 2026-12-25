@@ -4,9 +4,11 @@ import { useCallback } from 'react';
 import { AppButton, AppText, Screen } from '@/components/ui';
 import { Palette, Spacing } from '@/constants/theme';
 import { useSession } from '@/providers/SessionProvider';
+import { useTheme } from '@/providers/ThemeProvider';
 
 export default function WelcomeScreen() {
   const session = useSession();
+  const theme = useTheme();
   useFocusEffect(useCallback(() => {
     if (session.status === 'authenticated' && session.profile) {
       router.replace(session.profile.onboardingCompletedAt ? '/journal' : '/onboarding');
@@ -18,7 +20,7 @@ export default function WelcomeScreen() {
   return <Screen>
     <View style={styles.brand}><AppText variant="eyebrow">MYLOG · NHẬT KÝ CỦA BẠN</AppText></View>
     <View style={styles.hero}>
-      <View style={styles.paper}><AppText variant="display">Viết điều bạn muốn nhớ.</AppText></View>
+      <View style={[styles.paper, { backgroundColor: theme.paper }]}><AppText variant="display">Viết điều bạn muốn nhớ.</AppText></View>
       <AppText variant="body" style={styles.intro}>Một khoảng riêng để ghi lại ngày hôm nay, theo nhịp của bạn.</AppText>
     </View>
     <View style={styles.actions}>
@@ -32,7 +34,7 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   brand: { paddingTop: Spacing.four },
   hero: { flex: 1, justifyContent: 'center', gap: Spacing.four },
-  paper: { backgroundColor: Palette.paper, borderWidth: 2, borderColor: Palette.ink, borderRadius: 8, padding: Spacing.four, transform: [{ rotate: '-2deg' }] },
+  paper: { borderWidth: 2, borderColor: Palette.ink, borderRadius: 8, padding: Spacing.four, transform: [{ rotate: '-2deg' }] },
   intro: { maxWidth: 300 },
   actions: { gap: Spacing.three, paddingBottom: Spacing.four },
 });

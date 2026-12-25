@@ -7,6 +7,7 @@ import { KeepsakesLink } from '@/features/keepsakes/keepsakes-link';
 import { MascotPicker } from '@/features/mascot/mascot-picker';
 import { getConsents, revokeConsent, updateProfile, type Consent } from '@/features/user/api';
 import { Palette, Spacing } from '@/constants/theme';
+import { ThemePicker } from '@/features/user/theme-picker';
 import { ProfileAvatarCard } from '@/features/user/profile-avatar-card';
 
 export default function ProfileScreen() {
@@ -64,6 +65,7 @@ export default function ProfileScreen() {
       {error ? <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}
       <AppButton title="Lưu hồ sơ" loading={busy} onPress={() => void save()} />
     </PaperCard>
+    <PaperCard style={styles.card}><ThemePicker /></PaperCard>
     <PaperCard style={styles.card}>
       <MascotPicker value={profile.mascot}
         onChange={async (choice) => { session.setProfile(await updateProfile(profile, { mascot: choice })); }} />

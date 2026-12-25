@@ -5,13 +5,14 @@ import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeOutDown } from 'react-native-reanimated';
 import Svg, { Ellipse, Path } from 'react-native-svg';
 import { AppButton, AppText, Chip, PaperCard } from '@/components/ui';
-import { Notes, Palette, Spacing } from '@/constants/theme';
+import { Pin, Palette, Spacing } from '@/constants/theme';
 import { getConsents, grantConsent, revokeConsent, type Consent } from '@/features/user/api';
 import { PatternSheet } from './pattern-sheet';
 import {
   JOURNEY_CONSENT_VERSION, THINKING_PATTERNS_CONSENT, hideThinkingPattern, listThinkingPatterns, patternBasis, patternTitle,
   refreshThinkingPatterns, sendPatternFeedback, type PatternList, type ThinkingPattern,
 } from './thinking-patterns';
+import { useTheme } from '@/providers/ThemeProvider';
 
 const TILT = ['-1.2deg', '0.8deg', '-0.6deg'];
 /** Máy chủ không đưa thẻ đã ẩn trở lại được, nên chỉ báo ẩn khi hết thời gian hoàn tác. */
@@ -22,6 +23,7 @@ const UNDO_MS = 6000;
  * người đã đồng ý bản cũ được hỏi lại một lần. `onPlanStarted` để màn cha tải lại mục tiêu và thói quen.
  */
 export function PatternNotes({ onPlanStarted }: { onPlanStarted: () => void }) {
+  const theme = useTheme();
   const [consents, setConsents] = useState<Consent[] | null>(null);
   const [patterns, setPatterns] = useState<PatternList | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -97,7 +99,7 @@ export function PatternNotes({ onPlanStarted }: { onPlanStarted: () => void }) {
   const items = patterns?.items ?? [];
   const notes = items.filter((item) => !removed.includes(item.id));
   const open = notes.find((note) => note.id === opened?.id);
-  const paper = (note: ThinkingPattern) => Notes.papers[items.indexOf(note) % Notes.papers.length];
+  const paper = (note: ThinkingPattern) => theme.notes[items.indexOf(note) % theme.notes.length];
 
   return <View style={styles.section}>
     <View style={styles.header}>
@@ -186,9 +188,9 @@ function PushPin() {
   const line = { stroke: Palette.ink, strokeWidth: 2.5 };
   return <Svg width={34} height={43} viewBox="0 0 40 50">
     <Path d="M20 27 17 47" {...line} strokeWidth={3} strokeLinecap="round" />
-    <Ellipse cx="21" cy="25" rx="13" ry="6" fill={Notes.pinShade} {...line} />
-    <Path d="M14 24 16 11H27L28 24Z" fill={Notes.pin} {...line} />
-    <Ellipse cx="21.5" cy="10" rx="10" ry="6" fill={Notes.pin} {...line} />
+    <Ellipse cx="21" cy="25" rx="13" ry="6" fill={Pin.shade} {...line} />
+    <Path d="M14 24 16 11H27L28 24Z" fill={Pin.head} {...line} />
+    <Ellipse cx="21.5" cy="10" rx="10" ry="6" fill={Pin.head} {...line} />
   </Svg>;
 }
 

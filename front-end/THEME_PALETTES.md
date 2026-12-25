@@ -1,6 +1,6 @@
 # Bảng màu theme
 
-Ba theme của web, người dùng chọn ở Hồ sơ & cài đặt ([UC-04](../spec/02-profile-consent/UC-04-onboarding-profile.md)). Giá trị đang dùng nằm trong `my-app-web/app/globals.css` dưới `[data-theme]`; mobile mới dùng Giấy mực (`Shelf` trong `my-app-mobile/src/constants/theme.ts`), chưa có chọn theme. Vườn rêu và Trời đêm được chọn ngày 2026-12-24 từ bản thử "Kệ sách tuần".
+Ba theme của web và mobile, người dùng chọn ở Hồ sơ & cài đặt (web) hoặc tab Tôi (mobile) ([UC-04](../spec/02-profile-consent/UC-04-onboarding-profile.md)). Giá trị đang dùng nằm trong `my-app-web/app/globals.css` dưới `[data-theme]`; mobile dùng cùng giá trị trong `my-app-mobile/src/constants/themes.ts`; `tests/themes.test.mjs` báo lỗi khi hai bên lệch nhau. Vườn rêu và Trời đêm được chọn ngày 2026-12-24 từ bản thử "Kệ sách tuần".
 
 - **Giấy mực** (`paper`, mặc định): kệ kem giấy `#F3EBDD`, thanh kệ và chữ mực `#111111`; gáy trắng, xám giấy, kem và đen mực. Giá trị đầy đủ xem `globals.css`.
 - **Vườn rêu** (`moss`): Ấm, yên, cùng họ với lime và xanh của mylog.

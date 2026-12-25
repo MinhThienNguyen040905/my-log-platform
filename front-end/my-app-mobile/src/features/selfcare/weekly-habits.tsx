@@ -7,6 +7,7 @@ import { formatDay, parseLocalDate } from '@/lib/date';
 import type { Goal, Habit } from './api';
 import { canTick, listHabits, monthWeeks, todayIn, weekOf } from './habit-days';
 import { HABIT_STARTERS, HABIT_STATUSES, WEEKDAYS } from './labels';
+import { useTheme } from '@/providers/ThemeProvider';
 
 /** Thói quen tuần này (spec UC-16): mỗi thói quen bảy ngày, đánh dấu được các ngày đã qua; mở thêm cả tháng khi cần. */
 export function WeeklyHabits({ goals, onToggle, onEdit, onAdd }: {
@@ -43,6 +44,7 @@ export function WeeklyHabits({ goals, onToggle, onEdit, onAdd }: {
 function HabitRow({ habit, trackable, month, onToggle, onEdit }: {
   habit: Habit; trackable: boolean; month: boolean; onToggle: (habit: Habit, date: string) => void; onEdit: (habit: Habit) => void;
 }) {
+  const theme = useTheme();
   const today = todayIn(habit.timezone);
   const week = weekOf(today);
   const done = week.filter((date) => habit.completedDates.includes(date)).length;
@@ -51,7 +53,7 @@ function HabitRow({ habit, trackable, month, onToggle, onEdit }: {
     const open = canTick(habit, date, today);
     return <Pressable key={date} disabled={!open} accessibilityRole="checkbox" accessibilityLabel={`${habit.title}, ${formatDay(date)}`}
       accessibilityState={{ checked, disabled: !open }} onPress={() => onToggle(habit, date)}
-      style={({ pressed }) => [styles.day, !open && styles.closed, checked && styles.done, date === today && styles.today, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.day, !open && styles.closed, checked && { backgroundColor: theme.done }, date === today && styles.today, pressed && styles.pressed]}>
       <AppText maxFontSizeMultiplier={1.2} style={[styles.dayText, !open && styles.closedText]}>{label}</AppText>
       {checked ? <Ionicons name="checkmark" size={14} color={Palette.ink} /> : null}
     </Pressable>;
@@ -92,7 +94,6 @@ const styles = StyleSheet.create({
   dayText: { fontSize: 13, lineHeight: 17, fontWeight: '700' },
   closed: { borderStyle: 'dashed', borderWidth: 1, borderColor: Palette.secondary },
   closedText: { color: Palette.secondary, fontWeight: '400' },
-  done: { backgroundColor: Palette.accent },
   today: { borderWidth: 3 },
   pressed: { transform: [{ scale: 0.95 }] },
   blank: { flex: 1 },

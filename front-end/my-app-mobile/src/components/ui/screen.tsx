@@ -1,6 +1,7 @@
 import { ScrollView, StyleSheet, View, type ScrollViewProps } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
-import { Palette, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/providers/ThemeProvider';
 
 type Props = ScrollViewProps & {
   /** `false` khi màn tự cuộn bằng FlatList. */
@@ -10,7 +11,8 @@ type Props = ScrollViewProps & {
 };
 
 export function Screen({ children, contentContainerStyle, scroll = true, edges = ['top', 'left', 'right', 'bottom'], ...props }: Props) {
-  return <SafeAreaView style={styles.safe} edges={edges}>
+  const theme = useTheme();
+  return <SafeAreaView style={[styles.safe, { backgroundColor: theme.canvas }]} edges={edges}>
     {scroll
       ? <ScrollView keyboardShouldPersistTaps="handled" {...props} contentContainerStyle={[styles.content, contentContainerStyle]}>
         {children}
@@ -22,7 +24,7 @@ export function Screen({ children, contentContainerStyle, scroll = true, edges =
 export const TAB_EDGES: Edge[] = ['top', 'left', 'right'];
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Palette.canvas },
+  safe: { flex: 1 },
   content: { flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: Spacing.four, paddingVertical: Spacing.three },
   fill: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center' },
 });

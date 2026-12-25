@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
 import { ApiError, refreshSession, clearSession, setSessionClearedListener } from '@/lib/api/client';
 import { getProfile, type Profile } from '@/features/user/api';
 import { login, logout } from '@/features/auth/api';
@@ -40,6 +41,18 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     const timer = setTimeout(() => void reload(), 0);
     return () => clearTimeout(timer);
   }, [reload]);
+
+  // Mở lại app từ nền: lấy hồ sơ mới nhất để màu giao diện, linh vật, tên đổi ở thiết bị khác theo sang đây. Lỗi thì giữ bản đang có.
+  const signedIn = state.status === 'authenticated';
+  useEffect(() => {
+    if (!signedIn) return undefined;
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next !== 'active') return;
+      getProfile().then((latest) => setState((current) => (current.status === 'authenticated' && current.profile?.userId === latest.userId
+        && latest.version > current.profile.version ? { ...current, profile: latest } : current))).catch(() => {});
+    });
+    return () => subscription.remove();
+  }, [signedIn]);
 
   const signIn = async (email: string, password: string) => {
     await login(email, password);

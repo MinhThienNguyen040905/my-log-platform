@@ -4,6 +4,8 @@ export type Profile = { userId: string; displayName: string | null; penName: str
   onboardingGoals: string[]; timezone: string; locale: string; onboardingCompletedAt: string | null; version: number;
   /** Linh vật: `sprout` | `cat` | `coffee` | `console` | `off` (spec UC-04). */
   mascot?: string | null;
+  /** Màu giao diện: `paper` | `moss` | `night`; backend cũ không trả thì coi là `paper`. */
+  theme?: string | null;
   /** `false` với tài khoản chỉ đăng nhập Google (không có mật khẩu). */
   canChangePassword?: boolean;
   email?: string | null;
@@ -18,7 +20,7 @@ export type Consent = { type: string; documentVersion: string; granted: boolean;
 export async function getProfile(): Promise<Profile> {
   return (await apiRequest('/me')).json() as Promise<Profile>;
 }
-export async function updateProfile(profile: Profile, changes: Partial<Pick<Profile, 'displayName' | 'penName' | 'onboardingGoals' | 'timezone' | 'locale' | 'mascot'>>): Promise<Profile> {
+export async function updateProfile(profile: Profile, changes: Partial<Pick<Profile, 'displayName' | 'penName' | 'onboardingGoals' | 'timezone' | 'locale' | 'mascot' | 'theme'>>): Promise<Profile> {
   return (await apiRequest('/me', { method: 'PATCH',
     headers: { 'If-Match': `"${profile.version}"` }, ...jsonBody(changes) })).json() as Promise<Profile>;
 }

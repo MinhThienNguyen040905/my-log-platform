@@ -2,13 +2,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppButton, AppText } from '@/components/ui';
-import { Notes, Palette, Radius, Shelf, Spacing } from '@/constants/theme';
+import { Palette, Radius, Spacing } from '@/constants/theme';
 import { SafetySupportModal } from '@/features/safety/safety-support-modal';
 import { todayIn } from '@/features/selfcare/habit-days';
 import { formatFullDate } from '@/lib/date';
 import { ACHIEVEMENTS } from './achievements';
 import { letterError, listAchievements, listLetters, listWins, openLetter, type Achievement, type LetterSummary, type Win } from './api';
 import { UNTITLED_LETTER } from './letter-sheets';
+import { useTheme } from '@/providers/ThemeProvider';
 
 const MAX_LETTERS = 5;
 const MAX_ACHIEVEMENTS = 3;
@@ -86,12 +87,13 @@ function LetterNotes({ letters }: { letters: LetterSummary[] }) {
 
 /** Mỗi lần một điều, bắt đầu từ một điều ngẫu nhiên. */
 function WinNote({ wins }: { wins: Win[] }) {
+  const theme = useTheme();
   const [start] = useState(() => Math.random());
   const [step, setStep] = useState(0);
   const win = wins[(Math.floor(start * wins.length) + step) % wins.length];
   return <View style={styles.group}>
     <AppText variant="hand" accessibilityRole="header">Một điều bạn đã làm được</AppText>
-    <View style={[styles.card, styles.win]} accessibilityLiveRegion="polite">
+    <View style={[styles.card, styles.win, { backgroundColor: theme.notes[0] }]} accessibilityLiveRegion="polite">
       <AppText>{win.text}</AppText>
       <AppText variant="caption">{formatFullDate(win.occurredOn)}{win.source === 'JOURNAL' ? ' · Từ nhật ký' : ''}</AppText>
     </View>
@@ -118,8 +120,8 @@ const styles = StyleSheet.create({
   error: { alignItems: 'flex-start', gap: Spacing.two },
   small: { minHeight: 44, paddingHorizontal: Spacing.three },
   card: { padding: Spacing.three - 4, borderWidth: 2, borderColor: Palette.ink, borderRadius: Radius.control, backgroundColor: Palette.surface },
-  paper: { gap: Spacing.one, backgroundColor: Shelf.page },
-  win: { gap: Spacing.one, backgroundColor: Notes.papers[0] },
+  paper: { gap: Spacing.one, backgroundColor: Palette.page },
+  win: { gap: Spacing.one },
   letter: { fontSize: 20, lineHeight: 30 },
   link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   linkText: { fontWeight: '700', textDecorationLine: 'underline' },

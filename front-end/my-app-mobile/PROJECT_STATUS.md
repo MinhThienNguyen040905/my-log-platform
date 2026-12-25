@@ -1,5 +1,10 @@
 # Tổng quan trạng thái MyLog mobile — đối chiếu source 2026-12-06
 
+## Màu giao diện — 2026-12-25
+
+- Chọn Giấy mực, Vườn rêu hoặc Trời đêm ở tab Tôi; lưu vào hồ sơ và dùng chung với web. Màu đổi theo theme lấy từ `useTheme()` (`src/providers/ThemeProvider.tsx`), màu cố định ở `Palette`. Spec: UC-04.
+- Kiểm tra: `tsc`, lint, test logic (đối chiếu màu với web, độ tương phản), Expo web với API giả lập ở 360 và 390 px, bundle Android. **Chưa** thử trên điện thoại thật và iOS.
+
 ## Chơi dịu và Lời nhắn — 2026-12-25
 
 - Công cụ dịu có bốn thẻ: Thở, Nhạc, Chơi dịu (Bong bóng, Cục tức; `src/features/calming`), Lời nhắn (`src/features/keepsakes/keepsake-notes.tsx`). Không thêm thư viện. Spec: UC-34 và 16-keepsakes.

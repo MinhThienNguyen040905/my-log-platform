@@ -4,11 +4,15 @@ on:
   pull_request:
     paths:
       - "front-end/my-app-mobile/**"
+      # Màu theme của mobile được test đối chiếu với file này.
+      - "front-end/my-app-web/app/globals.css"
       - ".github/workflows/mobile-ci.yml"
   push:
     branches: [main, master]
     paths:
       - "front-end/my-app-mobile/**"
+      # Màu theme của mobile được test đối chiếu với file này.
+      - "front-end/my-app-web/app/globals.css"
       - ".github/workflows/mobile-ci.yml"
   workflow_dispatch:
 
