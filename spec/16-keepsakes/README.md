@@ -20,7 +20,7 @@ Giúp người dùng nhìn lại sự cố gắng của mình bằng những gì
 - **Trong phạm vi:** trang Hộp lưu giữ có ba ngăn (Thư, Tiến bộ nhỏ, Thành tựu); thẻ **Lời nhắn** trong bảng Công cụ dịu.
 - **Ngoài phạm vi:** email và thông báo đẩy; chia sẻ, xếp hạng, so sánh với người khác; điểm thưởng; AI viết hoặc phân tích thư.
 
-**Lối vào:** Tổng quan, Góc thấu hiểu và bảng Công cụ dịu. Từ Công cụ dịu, liên kết "Mở Hộp lưu giữ" mở thẻ trình duyệt mới để không mất bài đang viết. Trên mobile, lối vào là một dòng ở tab Tôi và cuối Góc thấu hiểu, cùng thẻ báo thư ở Tổng quan; Lời nhắn trong Công cụ dịu chưa có.
+**Lối vào:** Tổng quan, Góc thấu hiểu và bảng Công cụ dịu. Từ Công cụ dịu, liên kết "Mở Hộp lưu giữ" mở thẻ trình duyệt mới để không mất bài đang viết. Trên mobile, lối vào là một dòng ở tab Tôi và cuối Góc thấu hiểu, cùng thẻ báo thư ở Tổng quan; từ Lời nhắn, liên kết này mở màn Hộp lưu giữ chồng lên trang viết, quay lại thì bài vẫn còn.
 
 **Thẻ Lời nhắn** trong Công cụ dịu hiện:
 
@@ -99,9 +99,9 @@ Chuyển ngăn không làm mất nội dung đang viết dở. Trên mobile, th�
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| UC-18 | đang làm | Backend và web xong, gồm thẻ Lời nhắn; mobile xong phần ngăn Thư và thẻ báo, chưa có Lời nhắn. `V34` chưa áp dụng lên database đang cấu hình |
-| UC-19 | đang làm | Backend và web xong; phần AI chỉ chạy local, đo một lượt với model thật đạt 8/8, không câu sai trên 22 bài synthetic; mobile xong phần ngăn, chưa có Lời nhắn. `V35`, `V37` chưa áp dụng lên database đang cấu hình |
-| UC-33 | đang làm | Backend và web xong; mobile xong phần ngăn, chưa có Lời nhắn. `V36` chưa áp dụng lên database đang cấu hình |
+| UC-18 | đang làm | Backend và web xong, gồm thẻ Lời nhắn; mobile xong, chưa thử với API thật. `V34` chưa áp dụng lên database đang cấu hình |
+| UC-19 | đang làm | Backend và web xong; phần AI chỉ chạy local, đo một lượt với model thật đạt 8/8, không câu sai trên 22 bài synthetic; mobile xong, chưa thử với API thật. `V35`, `V37` chưa áp dụng lên database đang cấu hình |
+| UC-33 | đang làm | Backend và web xong; mobile xong, chưa thử với API thật. `V36` chưa áp dụng lên database đang cấu hình |
 
 ## 8. Câu hỏi mở
 

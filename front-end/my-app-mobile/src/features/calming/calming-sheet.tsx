@@ -1,13 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppButton, AppText, SegmentedControl, Sheet } from '@/components/ui';
 import { Palette, Radius, Spacing } from '@/constants/theme';
+import { KeepsakeNotes } from '@/features/keepsakes/keepsake-notes';
 import { tapFeedback } from '@/lib/haptics';
 import type { AmbientPlayer } from './ambient-player';
 import { AMBIENT_TRACKS } from './ambient-script';
 import { BreathingExercise, type useBreathingTimer } from './breathing';
+import { CalmPlay } from './calm-play';
 
-export type CalmingTab = 'BREATHING' | 'MUSIC';
+export type CalmingTab = 'BREATHING' | 'MUSIC' | 'PLAY' | 'NOTES';
 /** Câu mở đầu cố định của "Viết xả" (cùng câu với web, đã duyệt, không do AI viết). */
 export const VENT_PROMPT_TEXT = 'Điều làm mình bực nhất hôm nay là…';
 
@@ -19,14 +22,22 @@ type Props = {
   breathing: ReturnType<typeof useBreathingTimer>;
   player: AmbientPlayer;
   onVent: () => void;
+  timezone: string;
+  onOpenKeepsakes: () => void;
 };
 
-/** Công cụ dịu: không gọi mạng, không cần consent (spec 10-companion, UC-07 mục 7). */
-export function CalmingSheet({ visible, tab, onTabChange, onClose, breathing, player, onVent }: Props) {
-  return <Sheet visible={visible} title="Công cụ dịu" onClose={onClose}>
-    <SegmentedControl accessibilityLabel="Công cụ" value={tab} onChange={onTabChange}
-      options={[{ value: 'BREATHING', label: 'Thở 2 phút' }, { value: 'MUSIC', label: 'Âm thanh dịu' }]} />
-    {tab === 'BREATHING' ? <BreathingExercise {...breathing} /> : <View style={styles.tracks}>
+/** Công cụ dịu (spec UC-07 mục 7, UC-34): không cần consent; chỉ thẻ Lời nhắn gọi mạng, khi được mở. */
+export function CalmingSheet({ visible, tab, onTabChange, onClose, breathing, player, onVent, timezone, onOpenKeepsakes }: Props) {
+  /** Chơi dịu đang phủ kín màn hình. */
+  const [full, setFull] = useState(false);
+  const close = () => { setFull(false); onClose(); };
+  const breathe = () => { setFull(false); onTabChange('BREATHING'); if (!breathing.running) breathing.start(); };
+  return <Sheet visible={visible} title={full ? 'Chơi dịu' : 'Công cụ dịu'} onClose={close} full={full} onBack={full ? () => setFull(false) : undefined}>
+    {full ? null : <SegmentedControl accessibilityLabel="Công cụ" value={tab} onChange={onTabChange}
+      options={[{ value: 'BREATHING', label: 'Thở' }, { value: 'MUSIC', label: 'Nhạc' }, { value: 'PLAY', label: 'Chơi dịu' }, { value: 'NOTES', label: 'Lời nhắn' }]} />}
+    {tab === 'PLAY' ? <CalmPlay key="play" full={full} onFullChange={setFull} onBreathe={breathe} onBackToWriting={close} />
+      : tab === 'NOTES' ? <KeepsakeNotes timezone={timezone} onOpenBox={() => { close(); onOpenKeepsakes(); }} />
+      : tab === 'BREATHING' ? <BreathingExercise {...breathing} /> : <View style={styles.tracks}>
       <AppText variant="caption">Âm thanh được tạo ngay trên máy, không tải về. Chạm để phát hoặc dừng.</AppText>
       {AMBIENT_TRACKS.map((track) => {
         const active = player.playing === track.id;
@@ -40,10 +51,10 @@ export function CalmingSheet({ visible, tab, onTabChange, onClose, breathing, pl
         </Pressable>;
       })}
     </View>}
-    <View style={styles.vent}>
+    {tab === 'BREATHING' || tab === 'MUSIC' ? <View style={styles.vent}>
       <AppText variant="caption">Cần trút bớt? Chèn một câu mở đầu vào bài rồi viết tiếp.</AppText>
-      <AppButton title="Viết xả ra trang" variant="secondary" onPress={() => { onVent(); onClose(); }} />
-    </View>
+      <AppButton title="Viết xả ra trang" variant="secondary" onPress={() => { onVent(); close(); }} />
+    </View> : null}
   </Sheet>;
 }
 
