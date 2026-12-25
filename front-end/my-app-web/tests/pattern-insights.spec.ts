@@ -60,16 +60,16 @@ test.describe('pattern insights panel', () => {
       return route.fulfill({ status: 204 });
     });
     const panel = await openPatterns(page, account.email, account.password);
-    await expect(panel).toContainText('Synthetic: thứ Hai có vẻ là ngày nặng nhất tuần');
-    await expect(panel).toContainText('Nhịp trong tuần');
-    await expect(panel).toContainText('AI diễn đạt lại');
-    await expect(panel).toContainText('Dựa trên 26 ngày có dữ liệu');
-    expect(await panel.innerText()).not.toMatch(/WEEKDAY_PATTERN|AI_ASSISTED|pattern-30d/);
+    await panel.getByRole('button', { name: 'Mở sách: Nhịp trong tuần' }).click();
+    const book = page.getByRole('dialog');
+    await expect(book).toContainText('Synthetic: thứ Hai có vẻ là ngày nặng nhất tuần');
+    await expect(book).toContainText('AI diễn đạt lại');
+    await expect(book).toContainText('Dựa trên 26 ngày có dữ liệu');
+    expect(await book.innerText()).not.toMatch(/WEEKDAY_PATTERN|AI_ASSISTED|pattern-30d/);
 
-    await panel.getByRole('button', { name: 'Xem căn cứ' }).click();
-    await expect(panel.getByRole('img', { name: /2026-10-19: 6.8/ })).toBeVisible();
+    await expect(book.getByRole('img', { name: /2026-10-19: 6.8/ })).toBeVisible();
 
-    await panel.getByRole('button', { name: 'Ẩn nhận định này' }).click();
+    await book.getByRole('button', { name: 'Ẩn nhận định này' }).click();
     await expect(panel).toContainText('Chưa thấy nhịp nào đủ rõ');
     expect(JSON.parse(patchBody)).toEqual({ status: 'HIDDEN' });
   });

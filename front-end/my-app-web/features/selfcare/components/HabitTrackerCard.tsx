@@ -237,18 +237,18 @@ export function HabitTrackerCard() {
   return (
     <section
       aria-label="Bảng theo dõi thói quen"
-      className="bg-surface-card border-neo rounded-3xl p-6 shadow-neo relative flex flex-col gap-4"
+      className="border-neo relative flex flex-col gap-4 rounded-3xl bg-surface-card p-5 shadow-neo-lg sm:p-6"
     >
 
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-black">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-primary-container border-2 border-black shadow-neo-xs flex items-center justify-center">
             <Star className="w-4 h-4 fill-black text-black" />
           </div>
           <div>
-            <h2 className="font-space text-lg font-extrabold text-on-surface flex items-center gap-2">
-              <span>Bảng Theo Dõi Thói Quen</span>
+            <h2 className="font-hand text-3xl leading-tight flex flex-wrap items-center gap-2">
+              <span>Bảng theo dõi thói quen</span>
               <span className="font-mono text-xs px-2 py-0.5 rounded-lg bg-paper-warm border border-black font-bold">
                 Tháng {currentMonth}/{currentYear}
               </span>
@@ -305,7 +305,7 @@ export function HabitTrackerCard() {
             <tr className="bg-paper-warm">
               <th
                 ref={habitColumnRef}
-                className="sticky left-0 z-20 bg-paper-warm py-3 px-4 text-left font-space text-sm font-extrabold text-black border-b-2 border-r-2 border-black min-w-[200px] sm:min-w-[260px]"
+                className="sticky left-0 z-20 bg-paper-warm py-3 px-4 text-left font-space text-sm font-extrabold text-black border-b-2 border-r-2 border-black min-w-[200px] sm:min-w-[220px]"
               >
                 <div className="flex items-center gap-2">
                   <Star className="w-4 h-4 fill-black text-black shrink-0" />
@@ -455,7 +455,7 @@ export function HabitTrackerCard() {
                         title={isFuture ? 'Ngày này chưa tới' : undefined}
                         className={`w-5 h-5 rounded-full border-[1.75px] border-black flex items-center justify-center mx-auto transition-all cursor-pointer disabled:cursor-not-allowed ${isFuture ? 'opacity-30' : ''} ${
                           checked
-                            ? 'bg-primary-container text-black shadow-neo-xs scale-105'
+                            ? 'bg-(--theme-done) text-black shadow-neo-xs scale-105'
                             : 'bg-white hover:bg-paper-warm'
                         }`}
                       >

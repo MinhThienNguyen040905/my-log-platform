@@ -9,7 +9,7 @@ import { formatDateRange } from '@/lib/date/format-date';
 import type { Report } from '../api/reports';
 import { bookCover, bookSize, groupShelves, shelfFlex, shelfKey, spineLabel, type Shelf, type ShelfUnit } from '../utils/bookshelf';
 import { WeeklyBookDialog } from './WeeklyBookDialog';
-import styles from './WeeklyBookshelf.module.css';
+import styles from '@/components/ui/bookshelf/bookshelf.module.css';
 
 const WIDE = '(min-width: 1024px)';
 const watchWidth = (notify: () => void) => {

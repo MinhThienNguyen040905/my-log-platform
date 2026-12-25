@@ -48,6 +48,8 @@ export interface UserProfile {
   avatarUrl: string;
   /** Insight-page mascot id or "off". */
   mascot?: string;
+  /** App colours: paper | moss | night (UC-04). */
+  theme?: string;
   language?: 'vi' | 'en';
   isOnboarded?: boolean;
   journalingGoals?: string[];

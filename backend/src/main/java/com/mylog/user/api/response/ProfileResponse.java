@@ -10,7 +10,7 @@ public record ProfileResponse(UUID userId, String displayName, String penName, L
                               String timezone, String locale, Instant onboardingCompletedAt, long version,
                               boolean isAdmin, List<String> adminPermissions, boolean canChangePassword,
                               String mascot, String email, String avatarUrl, String plan, Instant planExpiresAt,
-                              String adminMfa, Instant adminMfaVerifiedUntil) {
+                              String adminMfa, Instant adminMfaVerifiedUntil, String theme) {
     /**
      * {@code email} is the account's own address, decrypted for its owner; null when not available.
      * {@code plan} is the plan in force (FREE/PRO); {@code planExpiresAt} is set only while Pro has an end date (UC-30).
@@ -22,6 +22,6 @@ public record ProfileResponse(UUID userId, String displayName, String penName, L
         return new ProfileResponse(view.userId(), view.displayName(), view.penName(), view.onboardingGoals(),
                 view.timezone(), view.locale(), view.onboardingCompletedAt(), view.version(), isAdmin,
                 adminPermissions, canChangePassword, view.mascot(), email, view.avatarUrl(), plan, planExpiresAt,
-                adminMfa, adminMfaVerifiedUntil);
+                adminMfa, adminMfaVerifiedUntil, view.theme());
     }
 }

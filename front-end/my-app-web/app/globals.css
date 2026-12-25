@@ -73,9 +73,34 @@
   }
 }
 
-/* "Vườn rêu" palette for the weekly reflection; source and roles: front-end/THEME_PALETTES.md */
-[data-palette='moss'] {
-  --theme-canvas: #F6F3EA;
+/* App themes (spec UC-04), set on <html>; sources and roles: front-end/THEME_PALETTES.md */
+:root, [data-theme='paper'] {
+  --color-bg-canvas: #F5F5F3;
+  --color-paper-warm: #F3EBDD;
+  --theme-shelf: #F3EBDD;
+  --theme-on-shelf: #111111;
+  --theme-shelf-board: #111111;
+  --theme-done: #B7FF32;
+  --theme-task-surface: #F3EBDD;
+  --theme-table-head: #F3EBDD;
+  --theme-chart-mood: #466800;
+  --theme-chart-stress: #8433C4;
+  --theme-note-1: #F3EBDD;
+  --theme-note-2: #FFFFFF;
+  --theme-note-3: #E5E2E1;
+  --theme-day-high: #F3EBDD;
+  --theme-day-low: #E5E2E1;
+  --theme-book-1: #FFFFFF; --theme-on-book-1: #111111;
+  --theme-book-2: #D9D7D2; --theme-on-book-2: #111111;
+  --theme-book-3: #111111; --theme-on-book-3: #FFFAF0;
+  --theme-book-4: #FBF6EA; --theme-on-book-4: #111111;
+  --theme-book-5: #BDB8AD; --theme-on-book-5: #111111;
+  --theme-book-6: #3A3833; --theme-on-book-6: #FFFAF0;
+}
+
+[data-theme='moss'] {
+  --color-bg-canvas: #F6F3EA;
+  --color-paper-warm: #F3EBDD;
   --theme-shelf: #2F4F3A;
   --theme-on-shelf: #FFFAF0;
   --theme-shelf-board: #C9A876;
@@ -95,6 +120,30 @@
   --theme-book-4: #DCE8CF; --theme-on-book-4: #111111;
   --theme-book-5: #F2D58A; --theme-on-book-5: #111111;
   --theme-book-6: #527854; --theme-on-book-6: #FFFAF0;
+}
+
+[data-theme='night'] {
+  --color-bg-canvas: #F2F5F9;
+  --color-paper-warm: #F5E6C4;
+  --theme-shelf: #22344F;
+  --theme-on-shelf: #FFFAF0;
+  --theme-shelf-board: #B59B7A;
+  --theme-done: #A9C8F5;
+  --theme-task-surface: #F5E6C4;
+  --theme-table-head: #D6E5FA;
+  --theme-chart-mood: #2559A6;
+  --theme-chart-stress: #B8562F;
+  --theme-note-1: #F8E3A3;
+  --theme-note-2: #F7D2C0;
+  --theme-note-3: #D6E5FA;
+  --theme-day-high: #D6E5FA;
+  --theme-day-low: #F9E2D7;
+  --theme-book-1: #A9C8F5; --theme-on-book-1: #111111;
+  --theme-book-2: #F5E6C4; --theme-on-book-2: #111111;
+  --theme-book-3: #5F88C9; --theme-on-book-3: #111111;
+  --theme-book-4: #D6E5FA; --theme-on-book-4: #111111;
+  --theme-book-5: #F2B79B; --theme-on-book-5: #111111;
+  --theme-book-6: #88AEE0; --theme-on-book-6: #111111;
 }
 
 /* Neo-Brutalist shadows & borders */

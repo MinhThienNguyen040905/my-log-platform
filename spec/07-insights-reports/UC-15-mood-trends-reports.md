@@ -135,9 +135,21 @@ Người dùng chọn thiết kế qua bản thử và yêu cầu áp dụng và
 - **Note nhận định ("AI nhận định về bạn"):** phần riêng dưới kệ, là các thẻ "Điều mình nhận ra về bạn" ([06](../06-thinking-patterns.md), [15](../15-reflection-journey.md)) đang hiện (`GET /patterns?scope=journey`, tối đa 3 theo quy tắc backend), **không** phải nhận định thống kê 30 ngày; thống kê vẫn ở Góc thấu hiểu. Note góc vuông có tên, chủ đề, câu nhận xét, số bài; câu trích, phản hồi và kế hoạch xem ở Góc thấu hiểu. Bấm ghim là gỡ note, có "Hoàn tác" trong 6 giây rồi mới gọi `PATCH /patterns/{id} {status: HIDDEN}` (chưa có API khôi phục). Rời góc nhìn tuần thì lưu ngay. Chưa bật consent `THINKING_PATTERNS` thì hiện lời giải thích và liên kết tới Góc thấu hiểu; không bật consent tại đây.
 - **Thói quen tuần này:** thói quen `ACTIVE` của mục tiêu `ACTIVE`, đánh dấu các ngày đến lịch từ thứ Hai tới hôm nay theo múi giờ của thói quen, dùng API UC-16.
 - **Việc nhỏ hôm nay (task):** là mục tiêu UC-16 không có thói quen: mục tiêu `ACTIVE` đã tới ngày bắt đầu và mục tiêu hoàn thành trong hôm nay (theo `updatedAt`, múi giờ hồ sơ). Đánh dấu đổi `ACTIVE`/`COMPLETED`; thêm mới tạo mục tiêu nhóm `CUSTOM`. Việc chưa xong tiếp tục hiện ngày sau. Mục tiêu có thói quen không hiện ở đây vì hoàn thành nó sẽ khóa thói quen. Sửa/xóa ở Góc thấu hiểu.
-- **Màu:** bộ "Vườn rêu" trong [THEME_PALETTES.md](../../front-end/THEME_PALETTES.md); màu gáy và note chỉ để trang trí. Không dùng băng dính trong phần này. Mọi chuyển động tắt khi người dùng bật giảm chuyển động.
+- **Màu:** theo theme người dùng chọn ([UC-04](../02-profile-consent/UC-04-onboarding-profile.md)), mặc định Giấy mực; bảng màu ở [THEME_PALETTES.md](../../front-end/THEME_PALETTES.md); màu gáy và note chỉ để trang trí. Không dùng băng dính trong phần này. Mọi chuyển động tắt khi người dùng bật giảm chuyển động.
 
 **Trạng thái triển khai:** Web: **đã kiểm chứng** ngày 2026-12-24 bằng TypeScript, ESLint và Playwright với API giả lập trên Chromium desktop/khổ điện thoại (`weekly-bookshelf.spec.ts`, `overview-reports.spec.ts`): chuyển kệ quý/tháng, tải trang cũ, mở/đóng và lật tuần qua kệ khác, bàn phím và trả focus, gỡ note và hoàn tác, note khi chưa bật consent, đánh dấu thói quen, thêm và hoàn thành việc nhỏ. Chưa chạy với backend thật; `report-detail.spec.ts` đã cập nhật nhưng cần backend local. Backend: không đổi. Mobile: chưa làm.
+
+### Tủ sách ở Góc thấu hiểu trên web — 2026-12-25
+
+Người dùng yêu cầu làm theo bản demo kệ sách tuần. Phạm vi: `/insight` trên web; API không đổi, mobile giữ nguyên.
+
+- **Tủ hai kệ, mỗi nhận định là một cuốn:** kệ "Nhịp của bạn trong 30 ngày" (tối đa 5) và kệ "Điều mình nhận ra về bạn" ([06](../06-thinking-patterns.md), [15](../15-reflection-journey.md), tối đa 3). Cuốn đầu mỗi kệ màu lime; màu và chiều cao sách chỉ để trang trí.
+- **Mở sách:** pop-up hai trang (một cột trên màn hẹp), id nằm trên URL (`book=`), có nút sang cuốn trước/sau trong cùng kệ. Nhịp 30 ngày: nhận định bên trái, căn cứ bên phải. Điều mình nhận ra: nhận xét và câu trích bên trái; phản hồi, kế hoạch 3 tuần và theo dõi bên phải. Ẩn nhận định thì đóng sách và bỏ khỏi kệ.
+- **Trạng thái:** chưa bật consent, mời đồng ý bản mới, đang tải, lỗi và chưa đủ dữ liệu hiện ngay trên kệ tương ứng. Lời nhắc nhận định không phải kết luận tuyệt đối luôn hiện dưới kệ đầu.
+- Linh vật đứng trên kệ đầu (ẩn trên màn hẹp); lối vào Hộp lưu giữ ([16](../16-keepsakes/README.md)) nằm trên kệ thứ hai.
+- **Thói quen và mục tiêu không lên kệ:** hai khung riêng bên dưới tủ, giữ đủ chức năng UC-16.
+
+**Trạng thái triển khai:** Web: **đã kiểm chứng** ngày 2026-12-25 bằng TypeScript, ESLint và `insight-bookcase.spec.ts` (API giả lập, Chromium desktop/khổ điện thoại). Mobile: chưa làm.
 
 ## 8. Tiêu chí chấp nhận
 

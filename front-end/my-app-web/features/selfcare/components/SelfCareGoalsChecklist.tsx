@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CheckSquare, Lightbulb, Pencil, Plus, Sprout, Trash2, X } from 'lucide-react';
+import { CheckSquare, Lightbulb, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NotificationModal } from '@/components/ui/NotificationModal';
 import { useSelfCareGoals } from '../hooks/useSelfCareGoals';
@@ -55,20 +55,18 @@ export function SelfCareGoalsChecklist() {
     }
   };
 
+  const completedCount = goals.filter((g) => g.status === 'COMPLETED').length;
   const pendingHabitCount = pendingDelete?.habits?.length ?? 0;
 
   return (
-    <div className="bg-surface-card border-neo rounded-3xl p-6 shadow-neo relative">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-black mb-4">
-        <div className="flex items-center gap-2">
-          <Sprout className="w-5 h-5 text-primary" />
-          <h2 className="font-space text-lg font-extrabold text-on-surface">{t('insight.goals')}</h2>
-        </div>
+    <section aria-labelledby="goals-title" className="border-neo relative rounded-3xl bg-(--theme-task-surface) p-5 shadow-neo-lg sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 id="goals-title" className="font-hand text-3xl leading-tight">{t('insight.goals')}</h2>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-space text-xs font-bold text-gray-500">
+          <span className="text-sm">
             {t('insight.achieved', {
-              done: goals.filter((g) => g.status === 'COMPLETED').length,
+              done: completedCount,
               total: goals.length,
             })}
           </span>
@@ -86,11 +84,15 @@ export function SelfCareGoalsChecklist() {
         </div>
       </div>
 
+      {goals.length > 0 && <div className="mb-3 h-3.5 overflow-hidden rounded-lg border-2 border-black bg-white" aria-hidden="true">
+        <div className="h-full bg-(--theme-done) transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${(completedCount / goals.length) * 100}%` }} />
+      </div>}
+
       {showGoalForm && (
         <form
           onSubmit={(e) => void handleCreateGoal(e)}
           aria-label="Tạo mục tiêu tự chăm sóc mới"
-          className="mb-4 rounded-2xl border-2 border-black bg-paper-warm p-4 shadow-neo-sm flex flex-col gap-3 text-xs"
+          className="mb-4 rounded-2xl border-2 border-black bg-white p-4 flex flex-col gap-3 text-xs"
         >
           <h3 className="font-space text-xs font-extrabold uppercase text-black">Mục tiêu tự chăm sóc mới</h3>
 
@@ -162,7 +164,7 @@ export function SelfCareGoalsChecklist() {
         </form>
       )}
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col">
         {loading && <p role="status" className="text-sm">{t('status.loadingGoals')}</p>}
         {error && (
           <p role="alert" className="text-sm text-red-700">
@@ -194,17 +196,15 @@ export function SelfCareGoalsChecklist() {
           return (
             <div
               key={goal.id}
-              className={`w-full rounded-2xl border-neo-sm shadow-neo-sm p-3.5 flex items-start gap-3 transition-all ${
-                isCompleted ? 'bg-paper-warm opacity-85' : 'bg-surface-container-lowest'
-              }`}
+              className="flex w-full items-start gap-3 border-b border-black/20 py-3.5"
             >
               <button
                 type="button"
                 onClick={() => void toggleGoal(goal)}
                 disabled={mutating}
                 aria-label={`Đánh dấu mục tiêu ${goal.title}`}
-                className={`w-5 h-5 rounded border-2 border-black flex items-center justify-center shrink-0 mt-0.5 cursor-pointer ${
-                  isCompleted ? 'bg-primary-container' : 'bg-white'
+                className={`relative w-6 h-6 rounded-md border-2 border-black flex items-center justify-center shrink-0 after:absolute after:-inset-2.5 cursor-pointer ${
+                  isCompleted ? 'bg-(--theme-done)' : 'bg-white'
                 }`}
               >
                 {isCompleted && <CheckSquare className="w-3.5 h-3.5 text-black" />}
@@ -213,7 +213,7 @@ export function SelfCareGoalsChecklist() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
                   <h4
-                    className={`font-space text-xs sm:text-sm font-bold text-black ${
+                    className={`font-semibold text-black ${
                       isCompleted ? 'line-through opacity-70' : ''
                     }`}
                   >
@@ -229,7 +229,7 @@ export function SelfCareGoalsChecklist() {
                       disabled={mutating}
                       aria-label={`Sửa mục tiêu ${goal.title}`}
                       title="Sửa mục tiêu"
-                      className="p-1 rounded-md border border-black/30 bg-white hover:bg-paper-warm cursor-pointer disabled:opacity-50"
+                      className="p-2 rounded-md border border-black/30 bg-white hover:bg-paper-warm cursor-pointer disabled:opacity-50"
                     >
                       <Pencil className="w-3 h-3 text-black" />
                     </button>
@@ -239,15 +239,15 @@ export function SelfCareGoalsChecklist() {
                       disabled={mutating}
                       aria-label={`Xóa mục tiêu ${goal.title}`}
                       title="Xóa mục tiêu"
-                      className="p-1 rounded-md border border-black/30 bg-white hover:bg-red-50 cursor-pointer disabled:opacity-50"
+                      className="p-2 rounded-md border border-black/30 bg-white hover:bg-red-50 cursor-pointer disabled:opacity-50"
                     >
                       <Trash2 className="w-3 h-3 text-red-700" />
                     </button>
                   </div>
                 </div>
-                {goal.description && <p className="font-sans text-xs text-gray-600 mt-1">{goal.description}</p>}
+                {goal.description && <p className="font-sans text-sm text-gray-700 mt-1">{goal.description}</p>}
                 {habitCount > 0 && (
-                  <p className="font-sans text-[11px] text-gray-500 mt-1">
+                  <p className="font-sans text-xs text-gray-700 mt-1">
                     {habitCount} thói quen gắn với mục tiêu này (theo dõi ở Bảng thói quen)
                   </p>
                 )}
@@ -257,7 +257,7 @@ export function SelfCareGoalsChecklist() {
         })}
       </div>
 
-      <div className="mt-5 p-3.5 bg-paper-warm rounded-2xl border-neo-sm">
+      <div className="mt-5 p-3.5 bg-white rounded-2xl border-neo-sm">
         <span className="font-space text-xs font-extrabold uppercase tracking-wider text-black mb-1 flex items-center gap-1.5">
           <Lightbulb className="w-3.5 h-3.5 text-amber-600 fill-amber-300 stroke-[2.3]" />
           {t('insight.microAction')}
@@ -286,6 +286,6 @@ export function SelfCareGoalsChecklist() {
           }
         }}
       />
-    </div>
+    </section>
   );
 }

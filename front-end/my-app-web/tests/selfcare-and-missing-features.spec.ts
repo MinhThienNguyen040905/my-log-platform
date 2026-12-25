@@ -259,9 +259,8 @@ test.describe('Part 1 & Part 2 Web Features Verification (KT-03..KT-07)', () => 
     );
 
     await page.goto('/insight');
-    await page.getByRole('button', { name: /Nhịp sống & Thói quen|Evidence/i }).click();
 
-    // Verify standalone HabitTrackerCard (1..15 circular check grid) is inside "Nhịp sống & Thói quen" tab
+    // The habit table sits below the bookcase.
     await expect(page.getByRole('columnheader', { name: /Thói quen/i })).toBeVisible();
     await expect(page.getByText('Tập thể dục', { exact: true })).toBeVisible();
     await expect(page.getByText('Học tập / Làm việc hiệu quả', { exact: true })).toBeVisible();

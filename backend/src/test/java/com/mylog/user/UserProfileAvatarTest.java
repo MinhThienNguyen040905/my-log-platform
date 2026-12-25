@@ -62,12 +62,13 @@ class UserProfileAvatarTest {
                 .doesNotContain("data:image", "base64", uploaded.avatarUrl());
         assertThatThrownBy(() -> cipher.decrypt("user_profiles.profile", UUID.randomUUID(), owner, rows.get(owner).payload()))
                 .isInstanceOf(IllegalStateException.class);
-        var edited = profiles.update(owner, "Synthetic name", null, List.of("REFLECTION"), null, null, "cat", 1);
+        var edited = profiles.update(owner, "Synthetic name", null, List.of("REFLECTION"), null, null, "cat", "moss", 1);
         assertThat(edited.avatarUrl()).isEqualTo(uploaded.avatarUrl());
         var removed = profiles.updateAvatar(owner, null, null, 2);
         assertThat(removed.avatarUrl()).isNull();
         assertThat(removed.displayName()).isEqualTo("Synthetic name");
         assertThat(removed.mascot()).isEqualTo("cat");
+        assertThat(removed.theme()).isEqualTo("moss");
         assertThat(removed.version()).isEqualTo(3);
     }
 
@@ -87,6 +88,9 @@ class UserProfileAvatarTest {
                 "{\"displayName\":\"Legacy\",\"penName\":\"\",\"onboardingGoals\":[],\"mascot\":\"cat\"}");
         rows.put(owner, new UserStore.Profile(owner, legacy, previous.timezone(), previous.locale(), null, 0));
         assertThat(profiles.get(owner).avatarUrl()).isNull();
+        assertThat(profiles.get(owner).theme()).isEqualTo("paper");
+        assertThatThrownBy(() -> profiles.update(owner, null, null, null, null, null, null, "neon", 0))
+                .isInstanceOf(InvalidRequestException.class);
         doReturn(false).when(store).update(any(), anyLong(), any());
         assertThatThrownBy(() -> profiles.updateAvatar(owner, AvatarImageProcessorTest.syntheticPng(), "image/png", 0))
                 .isInstanceOf(ConflictException.class);

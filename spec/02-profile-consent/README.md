@@ -29,7 +29,7 @@ Cho người dùng đặt cách được gọi, mục tiêu khi dùng mylog, mú
 
 - Mọi endpoint `/me*` cần bearer token và chỉ thao tác trên hồ sơ của user hiện tại.
 - Hồ sơ có `version`; sửa hồ sơ và hoàn tất onboarding bắt buộc header `If-Match: "<version>"`. Sai version → `409 conflict` "Hồ sơ đã được cập nhật ở nơi khác."
-- `displayName`, `penName`, `onboardingGoals`, `mascot` được **mã hóa** chung trong một payload (`user_profiles.profile`); `timezone`, `locale` lưu rõ để dùng tính ngày.
+- `displayName`, `penName`, `onboardingGoals`, `mascot`, `theme` được **mã hóa** chung trong một payload (`user_profiles.profile`); `timezone`, `locale` lưu rõ để dùng tính ngày.
 - Hồ sơ mặc định được tạo khi tài khoản được tạo (xác minh email ở UC-01 hoặc lần đầu đăng nhập Google), cùng với consent ban đầu (`UserProfileService.java:30-40`).
 - `ProfileResponse` có thêm:
   - `adminPermissions`: các quyền quản trị user đang có (vai trò còn hiệu lực), sắp theo bảng chữ cái; rỗng với người dùng thường. Danh sách quyền và ý nghĩa xem [14-admin](../14-admin/README.md#3-business-rule-và-phân-quyền).
@@ -42,14 +42,14 @@ Cho người dùng đặt cách được gọi, mục tiêu khi dùng mylog, mú
 | Method | Path | Request | Response | Lỗi chính |
 |---|---|---|---|---|
 | GET | `/me` | — | `200` ProfileResponse, header `ETag` | 401, 404 |
-| PATCH | `/me` | `If-Match`; `displayName?`, `penName?`, `onboardingGoals?`, `timezone?`, `locale?`, `mascot?` | `200` ProfileResponse, `ETag` mới | 400, 409 |
+| PATCH | `/me` | `If-Match`; `displayName?`, `penName?`, `onboardingGoals?`, `timezone?`, `locale?`, `mascot?`, `theme?` | `200` ProfileResponse, `ETag` mới | 400, 409 |
 | PUT | `/me/avatar` | `If-Match`; multipart `file` JPEG/PNG ≤ 5 MB, ≤ 25 megapixel | `200` ProfileResponse, `ETag` mới, `Cache-Control: no-store` | 400, 401, 409, 429, 503 |
 | DELETE | `/me/avatar` | `If-Match` | `200` ProfileResponse (`avatarUrl=null`), `ETag` mới | 401, 409, 429 |
 | POST | `/me/onboarding:complete` | `If-Match` | `200` ProfileResponse | 400, 409 |
 | GET | `/me/consents` | — | `200 [{type, documentVersion, granted, decidedAt}]` | 401 |
 | PUT | `/me/consents/{type}` | `documentVersion`, `granted` | `204` | 400 |
 
-ProfileResponse: `{userId, displayName, penName, onboardingGoals[], timezone, locale, onboardingCompletedAt, version, isAdmin, adminPermissions[], canChangePassword, mascot, email, avatarUrl, plan, planExpiresAt, adminMfa, adminMfaVerifiedUntil}`. `adminMfa` cho biết phiên này đã được dùng quyền quản trị chưa; khi chưa, `adminPermissions` rỗng ([UC-32](../14-admin/UC-32-admin-mfa.md)). `plan` là gói đang hiệu lực (`FREE`/`PRO`); `planExpiresAt` chỉ có khi đang Pro có thời hạn, còn lại `null`. Gói do quản trị cấp và hiện chỉ là nhãn, xem [UC-30](../14-admin/UC-30-account-plan.md). `avatarUrl` là `null` hoặc URL Cloudinary có chữ ký cho ảnh `authenticated`, chỉ cấp trong hồ sơ của chính chủ. Trong chuyển tiếp, hồ sơ cũ có thể còn trả JPEG data URL. Không log/commit URL có chữ ký. Đường dẫn tính từ `/api/v1`.
+ProfileResponse: `{userId, displayName, penName, onboardingGoals[], timezone, locale, onboardingCompletedAt, version, isAdmin, adminPermissions[], canChangePassword, mascot, email, avatarUrl, plan, planExpiresAt, adminMfa, adminMfaVerifiedUntil, theme}`. `adminMfa` cho biết phiên này đã được dùng quyền quản trị chưa; khi chưa, `adminPermissions` rỗng ([UC-32](../14-admin/UC-32-admin-mfa.md)). `plan` là gói đang hiệu lực (`FREE`/`PRO`); `planExpiresAt` chỉ có khi đang Pro có thời hạn, còn lại `null`. Gói do quản trị cấp và hiện chỉ là nhãn, xem [UC-30](../14-admin/UC-30-account-plan.md). `avatarUrl` là `null` hoặc URL Cloudinary có chữ ký cho ảnh `authenticated`, chỉ cấp trong hồ sơ của chính chủ. Trong chuyển tiếp, hồ sơ cũ có thể còn trả JPEG data URL. Không log/commit URL có chữ ký. Đường dẫn tính từ `/api/v1`.
 
 Ảnh đại diện: backend giải mã JPEG/PNG thật, chỉnh hướng JPEG, cắt vuông ở giữa và thu nhỏ 256×256, nền trắng nếu ảnh trong suốt, mã hóa lại JPEG không metadata (tối đa 128 KB). Không nhận SVG/GIF/WebP, URL ngoài hay data URL từ client. Theo yêu cầu đổi storage ngày 2026-12-06, ảnh mới lưu trên Cloudinary `authenticated`; payload hồ sơ mã hóa chỉ giữ `avatarAssetId`, không giữ base64/URL có chữ ký của ảnh mới. V24 thêm bảng `profile_avatar_assets` quản lý upload và cleanup (RLS, thu hồi quyền Data API). Tải/thay/xóa cần version hiện tại và dùng quota DB chung 10 yêu cầu/giờ/user. Thiếu/sai tệp hoặc Cloudinary lỗi không thay ảnh cũ; version cũ trả `409`. Sửa trường hồ sơ khác phải giữ ảnh. Export hồ sơ trả URL ảnh có chữ ký tại lúc xuất, không nhúng bytes ảnh Cloudinary. Bắt đầu lại giữ ảnh như hồ sơ hiện đang được giữ (yêu cầu reset hồ sơ của UC-29 vẫn là phần chưa triển khai).
 

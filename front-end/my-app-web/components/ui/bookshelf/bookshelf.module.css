@@ -48,10 +48,10 @@
   transition: transform .22s cubic-bezier(.2, .8, .3, 1.2);
 }
 .spine:hover, .spine:focus-visible { transform: translateY(-12px); }
-.spine i { width: 100%; height: 7px; border: solid #111; border-width: 2px 0; }
+.spine i { width: 100%; height: 7px; border: solid currentColor; border-width: 2px 0; }
 .spine span { font-family: var(--font-space); font-size: 14px; font-weight: 700; white-space: nowrap; writing-mode: vertical-rl; transform: rotate(180deg); }
 .pending { border-style: dashed; opacity: .8; }
-.case :focus-visible { outline: 3px solid var(--color-primary-container); outline-offset: 2px; }
+.case :focus-visible { outline: 3px solid var(--theme-on-shelf); outline-offset: 2px; }
 .empty { display: flex; align-items: center; height: 100%; padding: 0 8px; font-weight: 500; }
 
 @media (max-width: 1023px) {
@@ -92,8 +92,8 @@
 .tools .shut { color: #fff; background: #111; }
 .dialog :focus-visible { outline: 3px solid #8433c4; outline-offset: 2px; }
 .inside { position: relative; min-height: 420px; perspective: 1800px; }
-.older { animation: from-left .32s ease-out; }
-.newer { animation: from-right .32s ease-out; }
+.left { animation: from-left .32s ease-out; }
+.right { animation: from-right .32s ease-out; }
 .flap {
   position: absolute;
   inset: 0 0 0 50%;
@@ -108,7 +108,7 @@
 
 .paper { background: radial-gradient(#ddd3c0 1.3px, transparent 1.3px) 0 0 / 18px 18px #fffaf0; border: 2px solid #111; }
 .sheet { min-height: 420px; padding: 28px; border-radius: 12px; }
-.pages { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.pages { display: grid; min-height: 420px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .page { position: relative; padding: 26px 30px 30px; }
 .page:first-child { border-right-width: 1px; border-radius: 12px 0 0 12px; }
 .page:last-child { border-left-width: 1px; border-radius: 0 12px 12px 0; }
@@ -155,6 +155,35 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dialog, .dialog::backdrop, .dialog[open], .older, .newer, .flap { animation: none; }
+  .dialog, .dialog::backdrop, .dialog[open], .left, .right, .flap { animation: none; }
   .spine, .cover { transition: none; }
+}
+
+/* A title that may wrap: the marker follows every line. */
+.wrapTitle { font-family: var(--font-hand); font-size: 38px; line-height: 1.15; overflow-wrap: anywhere; }
+.wrapTitle span { background: linear-gradient(transparent 48%, var(--color-primary-container) 48% 92%, transparent 92%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+/* Shelves whose books carry a title (Góc thấu hiểu). */
+.level + .level { margin-top: 28px; }
+.level .row { min-height: 236px; margin-top: 0; }
+.level .side { flex: none; margin-bottom: -5px; }
+.titled { display: flex; flex: 1; align-items: flex-end; gap: 7px; min-width: 0; margin: 0; padding: 18px 6px 0; overflow-x: auto; list-style: none; }
+.titled li { flex: 0 0 84px; }
+.titled .spine { gap: 8px; }
+.titled .spine:hover, .titled .spine:focus-visible { transform: translateY(-10px); }
+.titled .spine:focus-visible { outline: 3px solid #8433c4; outline-offset: -7px; }
+.titled .spine i { flex: none; }
+.titled .spine span { display: grid; flex: 1; min-height: 0; place-items: center; overflow: hidden; font-size: 15px; line-height: 1.25; text-align: center; white-space: normal; overflow-wrap: anywhere; }
+.message { display: flex; flex: 1; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; max-width: 680px; min-height: 236px; padding: 18px 6px 22px; }
+.message strong { font-family: var(--font-hand); font-size: 24px; font-weight: 400; line-height: 1.1; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.action { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; padding: 6px 14px; color: #111; background: #fff; border: 2px solid #111; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.action.main { background: var(--color-primary-container); }
+.action:disabled { opacity: .6; cursor: default; }
+.quote { padding: 12px 14px; margin-bottom: 10px; background: var(--theme-note-1); border: 2px solid #111; }
+
+@media (max-width: 640px) {
+  .titled { gap: 5px; padding-inline: 2px; }
+  .titled li { flex-basis: 66px; }
+  .titled .spine span { font-size: 14px; }
 }

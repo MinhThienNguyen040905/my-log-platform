@@ -15,7 +15,7 @@ public interface UserProfileUseCase {
     /** Null image removes the avatar; bytes are always validated and normalized by the server. */
     ProfileView updateAvatar(UUID userId, byte[] image, String mime, long expectedVersion);
     ProfileView update(UUID userId, String displayName, String penName, List<String> onboardingGoals, String timezone,
-                       String locale, String mascot, long expectedVersion);
+                       String locale, String mascot, String theme, long expectedVersion);
     ProfileView completeOnboarding(UUID userId, long expectedVersion);
     void decideConsent(UUID userId, String type, String documentVersion, boolean granted);
     List<ConsentView> consents(UUID userId);
