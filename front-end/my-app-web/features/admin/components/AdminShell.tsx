@@ -34,7 +34,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   return <>
     {expired && <AdminMfaCode expired onVerified={reopen} />}
-    <div className={styles.shell} hidden={expired}>
+    <div data-theme="paper" className={styles.shell} hidden={expired}>
       <nav ref={nav} className={styles.nav} aria-label="Mục quản trị">
         {sections.map((section) => (
           <Link key={section.href} href={section.href} aria-current={pathname === section.href ? 'page' : undefined}>

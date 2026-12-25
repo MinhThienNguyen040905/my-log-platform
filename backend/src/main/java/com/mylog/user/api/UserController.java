@@ -75,7 +75,7 @@ public class UserController {
     public ResponseEntity<ProfileResponse> update(@Valid @RequestBody UpdateProfileRequest request,
                                                                   @RequestHeader("If-Match") String ifMatch) {
         return etag(profiles.update(user(), request.displayName(), request.penName(), request.onboardingGoals(), request.timezone(),
-                request.locale(), request.mascot(), version(ifMatch)));
+                request.locale(), request.mascot(), request.theme(), version(ifMatch)));
     }
 
     @PostMapping("/onboarding:complete")

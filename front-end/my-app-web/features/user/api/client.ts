@@ -17,6 +17,8 @@ export type Profile = {
   canChangePassword?: boolean;
   /** Insight-page mascot: sprout | cat | coffee | console | off. */
   mascot?: string;
+  /** App colours: paper | moss | night; missing from older backends. */
+  theme?: string;
   /** The account's own email; missing from older backends. */
   email?: string | null;
   /** Signed authenticated Cloudinary URL; legacy JPEG data URLs remain readable. */
@@ -94,7 +96,7 @@ export async function setConsent(type: string, documentVersion: string, granted:
   });
 }
 
-export async function updateProfile(data: Partial<Pick<Profile, 'displayName' | 'penName' | 'timezone' | 'locale' | 'onboardingGoals' | 'mascot'>>, version: number): Promise<Profile> {
+export async function updateProfile(data: Partial<Pick<Profile, 'displayName' | 'penName' | 'timezone' | 'locale' | 'onboardingGoals' | 'mascot' | 'theme'>>, version: number): Promise<Profile> {
   if (data.onboardingGoals?.some((goal) => !supportedOnboardingGoals.has(goal))
     || (data.onboardingGoals && new Set(data.onboardingGoals).size !== data.onboardingGoals.length)) {
     throw new Error('Mục tiêu không còn được hỗ trợ. Vui lòng tải lại trang và chọn lại.');

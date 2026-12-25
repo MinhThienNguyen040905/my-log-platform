@@ -137,6 +137,6 @@ class ProfileAvatarHttpTest {
 
     private MockMultipartFile file() { return new MockMultipartFile("file", "synthetic.png", "image/png", bytes); }
     private static ProfileView view(UUID owner, long version, String avatar) {
-        return new ProfileView(owner, "Synthetic", "Synthetic", List.of(), "UTC", "vi", null, version, "off", avatar);
+        return new ProfileView(owner, "Synthetic", "Synthetic", List.of(), "UTC", "vi", null, version, "off", avatar, "paper");
     }
 }

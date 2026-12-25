@@ -352,7 +352,7 @@ export function DashboardView() {
         </div>
       </div>
 
-      </> : <div data-palette="moss" className="flex flex-col gap-10"><ReportsOverview key={`${userId}|${view}`} type={view === 'monthly' ? 'MONTHLY' : 'WEEKLY'}
+      </> : <div className="flex flex-col gap-10"><ReportsOverview key={`${userId}|${view}`} type={view === 'monthly' ? 'MONTHLY' : 'WEEKLY'}
         timezone={accountProfile.timezone} journalDays={historyQuery.isSuccess ? journalDays : null}
         reportId={search.get('report')} onSelect={(id) => updateSearch({ report: id })}
         mascot={mascotHidden ? undefined : <ShelfMascot />} />

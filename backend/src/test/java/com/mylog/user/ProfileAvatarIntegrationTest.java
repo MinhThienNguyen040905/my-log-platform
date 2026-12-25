@@ -100,7 +100,7 @@ class ProfileAvatarIntegrationTest {
             assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
             assertThat(jdbc.queryForObject("SELECT count(*) FROM profile_avatar_assets WHERE user_id=? AND state='UPLOADING'",
                     Integer.class,owner)).isEqualTo(1);
-            profiles.update(owner,"Concurrent edit",null,null,null,null,null,0);
+            profiles.update(owner,"Concurrent edit",null,null,null,null,null,null,0);
             return null;
         }).when(storage).upload(anyString(),any(byte[].class));
         assertThatThrownBy(() -> profiles.updateAvatar(owner,AvatarImageProcessorTest.syntheticPng(),"image/png",0))

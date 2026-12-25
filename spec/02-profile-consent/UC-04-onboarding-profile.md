@@ -48,6 +48,7 @@ Người dùng chọn JPEG/PNG, xem trước rồi lưu hoặc xóa ảnh hiện
 - `displayName`, `penName`: tối đa 120 ký tự sau khi trim.
 - `onboardingGoals`: tối đa 5, không trùng, thuộc `REFLECTION`, `SLEEP`, `MINDFULNESS`, `EXERCISE`, `SOCIAL`.
 - `mascot`: `sprout`, `cat`, `coffee`, `console` hoặc `off`; giá trị cũ không còn hỗ trợ được đọc thành `sprout`.
+- `theme`: màu giao diện `paper` (Giấy mực, mặc định), `moss` (Vườn rêu) hoặc `night` (Trời đêm, nền vẫn sáng); hồ sơ cũ chưa có thì đọc thành `paper`.
 - `timezone`: ZoneId hợp lệ. `locale`: dạng `vi` hoặc `vi-VN`.
 - Trường gửi `null` hoặc không gửi = giữ nguyên.
 
@@ -64,11 +65,18 @@ Người dùng chọn JPEG/PNG, xem trước rồi lưu hoặc xóa ảnh hiện
 - **Web:** `app/onboarding` (`OnboardingWizard`), chặn truy cập qua `app/_components/AuthGate.tsx`; sửa hồ sơ ở `app/(app)/setting` (`SettingsView`).
 - **Mobile:** `(onboarding)/onboarding.tsx`, điều hướng trong `src/app/index.tsx` và `use-protected-profile.ts`; xong onboarding (hoặc đã xong từ trước) thì vào tab **Nhật ký** (`/journal`). Sửa hồ sơ ở tab **Tôi** (`(app)/(tabs)/profile.tsx`), gồm chọn linh vật hoặc tắt (`mascot`, lưu ngay bằng `PATCH /me` có `If-Match`) với hình xem trước và nút thử từng biểu cảm. Giá trị `console` cần backend chấp nhận `console` (PR #43).
 
+### Màu giao diện (theme) — 2026-12-25
+
+- **Web:** chọn ở Hồ sơ & cài đặt, có hình xem trước kệ sách của từng theme. Bấm là đổi ngay và lưu vào hồ sơ; lưu lỗi thì trả lại màu cũ và báo lỗi. Cookie `mylog_theme` chỉ giúp trang hiện đúng màu ngay lần tải đầu; hồ sơ là nguồn quyết định.
+- Theme đổi nền trang, giấy ấm, kệ sách, note, biểu đồ kỳ báo cáo và màu "đã xong". Viền đen, lime, màu cảm xúc và cảnh báo an toàn giữ nguyên; khu quản trị luôn dùng `paper`. Bảng màu: [THEME_PALETTES.md](../../front-end/THEME_PALETTES.md).
+- **Mobile:** chưa có chọn theme. Chưa có chế độ nền tối.
+
 ## 8. Tiêu chí chấp nhận
 
 - [x] Đọc hồ sơ, hoàn tất onboarding với `If-Match` qua HTTP (`IdentityFlowIntegrationTest`).
 - [x] Mobile: cập nhật hồ sơ với `If-Match`, version sai trả `409` (script `e2e-api-smoke.mjs`).
 - [x] Test backend cho giá trị `mascot` hợp lệ và không hợp lệ (`InsightPatternIntegrationTest.mascotChoiceIsStoredInTheProfile`).
+- [x] `theme`: lưu, giữ khi sửa phần khác, hồ sơ cũ đọc thành `paper`, từ chối giá trị lạ (`UserProfileAvatarTest`); web chọn, tải lại, lưu lỗi (`insight-bookcase.spec.ts`, API giả lập).
 - [ ] Test backend riêng cho các ràng buộc `onboardingGoals`.
 
 ## 9. Trạng thái triển khai

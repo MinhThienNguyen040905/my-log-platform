@@ -5,6 +5,7 @@ import { ToastProvider } from "@/providers/ToastProvider";
 import { AppQueryProvider } from "@/providers/AppQueryProvider";
 import { AppLanguageProvider } from "@/providers/AppLanguageProvider";
 import { isAppLocale } from "@/lib/i18n";
+import { THEME_COOKIE, toTheme } from "@/lib/theme";
 import { cookies } from "next/headers";
 
 const spaceGrotesk = Space_Grotesk({
@@ -42,12 +43,14 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const storedLocale = (await cookies()).get('mylog_locale')?.value;
+  const cookieStore = await cookies();
+  const storedLocale = cookieStore.get('mylog_locale')?.value;
   const locale = isAppLocale(storedLocale) ? storedLocale : 'vi';
   return (
     <html
       lang={locale}
       data-scroll-behavior="smooth"
+      data-theme={toTheme(cookieStore.get(THEME_COOKIE)?.value)}
       className={`${spaceGrotesk.variable} ${plusJakartaSans.variable} ${playfairDisplay.variable} ${patrickHand.variable} h-full antialiased scroll-smooth`}
     >
       <head>

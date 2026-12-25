@@ -47,7 +47,10 @@ public class UserProfileService implements UserProfileUseCase {
     }
 
     /** {@code mascot}: the Insight-page companion (sprout|cat|coffee|console|off); null or a retired value (palette, book) in older payloads. */
-    private record ProfilePayload(String displayName, String penName, List<String> onboardingGoals, String mascot, String avatarUrl, UUID avatarAssetId) {}
+    private record ProfilePayload(String displayName, String penName, List<String> onboardingGoals, String mascot, String avatarUrl, UUID avatarAssetId, String theme) {}
+
+    /** App colours (UC-04). Older payloads have none and read as the default, {@code paper}. */
+    static final java.util.Set<String> THEMES = java.util.Set.of("paper", "moss", "night");
 
     static final java.util.Set<String> MASCOTS = java.util.Set.of("sprout", "cat", "coffee", "console", "off");
 
@@ -62,7 +65,7 @@ public class UserProfileService implements UserProfileUseCase {
                               String privacyVersion, Instant now) {
         String zone = validTimezone(timezone);
         String language = validLocale(locale);
-        store.create(new UserStore.Profile(userId, encrypted(userId, new ProfilePayload("", "", List.of(), null, null, null)),
+        store.create(new UserStore.Profile(userId, encrypted(userId, new ProfilePayload("", "", List.of(), null, null, null, null)),
                 zone, language, null, 0), now);
         store.addConsent(ids.next(), userId, "TERMS", termsVersion, true, "ONBOARDING", now);
         store.addConsent(ids.next(), userId, "PRIVACY", privacyVersion, true, "ONBOARDING", now);
@@ -109,7 +112,7 @@ public class UserProfileService implements UserProfileUseCase {
         Instant now = clock.instant();
         if (assetId != null && !avatarAssets.activate(userId, assetId, now))
             throw new ConflictException("Avatar upload is no longer available.");
-        var payload = new ProfilePayload(old.displayName(), old.penName(), old.onboardingGoals(), old.mascot(), null, assetId);
+        var payload = new ProfilePayload(old.displayName(), old.penName(), old.onboardingGoals(), old.mascot(), null, assetId, old.theme());
         var next = new UserStore.Profile(userId, encrypted(userId, payload), current.timezone(), current.locale(),
                 current.onboardingCompletedAt(), expectedVersion + 1);
         if (!store.update(next, expectedVersion, now)) throw new ConflictException("Profile has changed. Please reload.");
@@ -136,7 +139,7 @@ public class UserProfileService implements UserProfileUseCase {
 
     @Override @Transactional
     public ProfileView update(UUID userId, String displayName, String penName, List<String> onboardingGoals, String timezone,
-                              String locale, String mascot, long expectedVersion) {
+                              String locale, String mascot, String theme, long expectedVersion) {
         UserStore.Profile current = require(userId);
         if (current.version() != expectedVersion) throw new ConflictException("Hồ sơ đã được cập nhật ở nơi khác.");
         ProfilePayload old = decrypted(current);
@@ -147,8 +150,10 @@ public class UserProfileService implements UserProfileUseCase {
         if (goals.size() > 5 || !WELLNESS_GOALS.containsAll(goals) || new java.util.HashSet<>(goals).size() != goals.size())
             throw new InvalidRequestException();
         if (mascot != null && !MASCOTS.contains(mascot)) throw new InvalidRequestException();
+        if (theme != null && !THEMES.contains(theme)) throw new InvalidRequestException();
         var updated = new ProfilePayload(displayName == null ? old.displayName() : displayName.trim(),
-                penName == null ? old.penName() : penName.trim(), goals, mascot == null ? old.mascot() : mascot, old.avatarUrl(), old.avatarAssetId());
+                penName == null ? old.penName() : penName.trim(), goals, mascot == null ? old.mascot() : mascot, old.avatarUrl(), old.avatarAssetId(),
+                theme == null ? old.theme() : theme);
         if (updated.displayName().length() > 120 || updated.penName().length() > 120)
             throw new InvalidRequestException();
         var next = new UserStore.Profile(userId, encrypted(userId, updated),
@@ -194,7 +199,8 @@ public class UserProfileService implements UserProfileUseCase {
                 profile.locale(), profile.onboardingCompletedAt(), profile.version(),
                 data.mascot() != null && MASCOTS.contains(data.mascot()) ? data.mascot() : "sprout", data.avatarAssetId() == null ? data.avatarUrl() : avatarAssets
                         .findOwnedActive(profile.userId(), data.avatarAssetId())
-                        .map(asset -> avatarStorage.signedUrl(asset.publicId())).orElse(null));
+                        .map(asset -> avatarStorage.signedUrl(asset.publicId())).orElse(null),
+                data.theme() != null && THEMES.contains(data.theme()) ? data.theme() : "paper");
     }
     private SensitiveDataCipher.Encrypted encrypted(UUID userId, ProfilePayload payload) {
         return cipher.encrypt("user_profiles.profile", userId, userId, mapper.writeValueAsString(payload));

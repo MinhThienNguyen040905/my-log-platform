@@ -11,7 +11,7 @@ import { downloadReportCsv } from '../utils/download-report-csv';
 import { formatDay } from '../utils/report-highlights';
 import { WeeklyBookPages } from './WeeklyBookPages';
 import { ReportDetailContent } from './ReportDetailContent';
-import bookStyles from './WeeklyBookshelf.module.css';
+import bookStyles from '@/components/ui/bookshelf/bookshelf.module.css';
 import { useTranslation } from 'react-i18next';
 import { formatDateRange } from '@/lib/date/format-date';
 import { useAppLanguage } from '@/providers/AppLanguageProvider';

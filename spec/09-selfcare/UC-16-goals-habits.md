@@ -56,7 +56,7 @@ Xem bảng API ở [README](README.md#4-api-contract).
 
 ## 7. Giao diện web và mobile
 
-- **Web:** `HabitTrackerCard`, `SelfCareGoalsChecklist` trên trang Insight; tạo thói quen từ mẫu trong editor.
+- **Web:** `HabitTrackerCard`, `SelfCareGoalsChecklist` là hai khung riêng dưới tủ sách ở trang Insight (không nằm trên kệ); tạo thói quen từ mẫu trong editor.
 - **Mobile:** trong tab **Góc thấu hiểu** (như `InsightView` của web):
   - **Thẻ theo dõi thói quen:** mỗi thói quen hiện 7 ngày của tuần, chạm để đánh dấu hoặc bỏ đánh dấu hôm nay, kèm chuỗi ngày.
   - **Mục tiêu:** danh sách theo nhóm; nút "Thêm mục tiêu" mở **pop-up** (nhóm, tên, mô tả); sửa và xóa mục tiêu.

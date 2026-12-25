@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAppLanguage } from '@/providers/AppLanguageProvider';
 import type { UserProfile } from '@/types';
+import { applyTheme, toTheme } from '@/lib/theme';
 import { getProfile, saveAvatar, updateProfile as saveProfile, completeOnboarding as finishOnboarding, type Profile } from '../api/client';
 
 export function useAccountProfile(profile: Profile) {
@@ -20,12 +21,16 @@ export function useAccountProfile(profile: Profile) {
     timezone: profile.timezone,
     avatarUrl: profile.avatarUrl || '/avatar.png',
     mascot: profile.mascot ?? 'sprout',
+    theme: toTheme(profile.theme),
     language: profile.locale === 'en' ? 'en' : 'vi',
     isOnboarded: profile.onboardingCompletedAt !== null,
     journalingGoals: profile.onboardingGoals,
     isAdmin: profile.isAdmin === true,
     canChangePassword: profile.canChangePassword ?? true,
   });
+
+  // Covers a new device, another account on this one, and a change made elsewhere.
+  useEffect(() => { applyTheme(toTheme(userProfile.theme)); }, [userProfile.theme]);
 
   const updateProfile = async (data: Partial<UserProfile>) => {
     const saved = await saveProfile({
@@ -34,6 +39,7 @@ export function useAccountProfile(profile: Profile) {
       ...(data.timezone !== undefined ? { timezone: data.timezone } : {}),
       ...(data.language !== undefined ? { locale: data.language } : {}),
       ...(data.mascot !== undefined ? { mascot: data.mascot } : {}),
+      ...(data.theme !== undefined ? { theme: data.theme } : {}),
       ...(data.journalingGoals !== undefined ? { onboardingGoals: data.journalingGoals.map((goal) => goal.toUpperCase()) } : {}),
     }, profileVersion.current);
     profileVersion.current = saved.version;
@@ -48,6 +54,7 @@ export function useAccountProfile(profile: Profile) {
       language: saved.locale === 'en' ? 'en' : 'vi',
       journalingGoals: saved.onboardingGoals,
       mascot: saved.mascot ?? previous.mascot,
+      theme: saved.theme ?? previous.theme,
       isAdmin: saved.isAdmin ?? previous.isAdmin,
       avatarUrl: saved.avatarUrl || '/avatar.png',
     }));
@@ -71,6 +78,7 @@ export function useAccountProfile(profile: Profile) {
       language: fresh.locale === 'en' ? 'en' : 'vi',
       journalingGoals: fresh.onboardingGoals,
       mascot: fresh.mascot ?? previous.mascot,
+      theme: fresh.theme ?? previous.theme,
       email: fresh.email ?? previous.email,
       plan: fresh.plan ?? 'FREE',
       planExpiresAt: fresh.planExpiresAt ?? null,

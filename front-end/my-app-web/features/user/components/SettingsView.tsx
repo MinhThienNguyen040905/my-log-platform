@@ -8,6 +8,7 @@ import { NeoButton } from '@/components/ui/NeoButton';
 import { useSettings } from '../hooks/useSettings';
 import { ConsentsPanel, SessionsPanel } from './AccountAccessPanel';
 import { ChangePasswordForm } from './ChangePasswordForm';
+import { ThemePicker } from './ThemePicker';
 import { ProfileAvatarCard } from './ProfileAvatarCard';
 import { AccountPlanCard } from './AccountPlanCard';
 import { StartOverCard } from './StartOverCard';
@@ -142,6 +143,7 @@ function ProfileTab({ settings, mascotPicker }: { settings: ReturnType<typeof us
     <section className={`${card} flex flex-col gap-5`}>
       {mascotPicker}
     </section>
+    <section className={card}><ThemePicker /></section>
 
     <form className={`${card} flex flex-col gap-5`} onSubmit={(event) => { event.preventDefault(); void handleSaveProfile(); }}>
       <h2 className="font-space text-base font-extrabold text-black">{t('settings.authorSection')}</h2>

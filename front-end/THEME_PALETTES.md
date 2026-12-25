@@ -1,7 +1,8 @@
 # Bảng màu theme
 
-Hai bộ màu được chọn ngày 2026-12-24 từ bản thử "Kệ sách tuần", để dành làm theme sau này. **Vườn rêu** đang dùng cho góc nhìn Nhìn lại tuần trên web (`my-app-web/app/globals.css`); **Trời đêm** chưa áp dụng. Khi mở rộng sang phần khác, cập nhật spec của tính năng trước.
+Ba theme của web, người dùng chọn ở Hồ sơ & cài đặt ([UC-04](../spec/02-profile-consent/UC-04-onboarding-profile.md)). Giá trị đang dùng nằm trong `my-app-web/app/globals.css` dưới `[data-theme]`; mobile chưa áp dụng. Vườn rêu và Trời đêm được chọn ngày 2026-12-24 từ bản thử "Kệ sách tuần".
 
+- **Giấy mực** (`paper`, mặc định): kệ kem giấy `#F3EBDD`, thanh kệ và chữ mực `#111111`; gáy trắng, xám giấy, kem và đen mực. Giá trị đầy đủ xem `globals.css`.
 - **Vườn rêu** (`moss`): Ấm, yên, cùng họ với lime và xanh của mylog.
 - **Trời đêm** (`night`): Tĩnh, hợp buổi tối, kệ xanh đêm.
 
@@ -50,8 +51,8 @@ Gáy sách xoay vòng theo thứ tự, sau cuốn mới nhất màu lime. Chữ 
 
 ```css
 /* Vườn rêu */
-[data-palette='moss'] {
-  --theme-canvas: #F6F3EA;
+[data-theme='moss'] {
+  --color-bg-canvas: #F6F3EA;
   --theme-shelf: #2F4F3A;
   --theme-on-shelf: #FFFAF0;
   --theme-shelf-board: #C9A876;
@@ -74,8 +75,8 @@ Gáy sách xoay vòng theo thứ tự, sau cuốn mới nhất màu lime. Chữ 
 }
 
 /* Trời đêm */
-[data-palette='night'] {
-  --theme-canvas: #F2F5F9;
+[data-theme='night'] {
+  --color-bg-canvas: #F2F5F9;
   --theme-shelf: #22344F;
   --theme-on-shelf: #FFFAF0;
   --theme-shelf-board: #B59B7A;

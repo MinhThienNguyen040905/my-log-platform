@@ -193,9 +193,9 @@ class InsightPatternIntegrationTest {
         UUID owner = user();
         assertEquals("sprout", users.get(owner).mascot(), "default mascot");
         long version = users.get(owner).version();
-        assertEquals("cat", users.update(owner, null, null, null, null, null, "cat", version).mascot());
+        assertEquals("cat", users.update(owner, null, null, null, null, null, "cat", null, version).mascot());
         assertEquals("cat", users.get(owner).mascot());
-        assertEquals("cat", users.update(owner, "Synthetic", null, null, null, null, null, version + 1).mascot(),
+        assertEquals("cat", users.update(owner, "Synthetic", null, null, null, null, null, null, version + 1).mascot(),
                 "omitting mascot keeps the choice");
         mvc.perform(patch("/api/v1/me").with(jwt().jwt(j -> j.subject(owner.toString())))
                         .header("If-Match", "\"" + (version + 2) + "\"").contentType("application/json")

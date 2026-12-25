@@ -158,7 +158,7 @@ class GoogleAuthFlowTest {
                 profileCreated[0] = true;
             }
             @Override public ProfileView get(UUID userId) { return null; }
-            @Override public ProfileView update(UUID userId, String displayName, String penName, List<String> onboardingGoals, String timezone, String locale, String mascot, long expectedVersion) { return null; }
+            @Override public ProfileView update(UUID userId, String displayName, String penName, List<String> onboardingGoals, String timezone, String locale, String mascot, String theme, long expectedVersion) { return null; }
             @Override public ProfileView completeOnboarding(UUID userId, long expectedVersion) { return null; }
             @Override public ProfileView updateAvatar(UUID userId, byte[] image, String mime, long expectedVersion) { return null; }
             @Override public void decideConsent(UUID userId, String type, String documentVersion, boolean granted) {}
@@ -275,7 +275,7 @@ class GoogleAuthFlowTest {
             @Override public void validateRegistrationPreferences(String timezone, String locale) {}
             @Override public void createDefault(UUID userId, String timezone, String locale, String termsVersion, String privacyVersion, Instant now) {}
             @Override public ProfileView get(UUID userId) { return null; }
-            @Override public ProfileView update(UUID userId, String displayName, String penName, List<String> onboardingGoals, String timezone, String locale, String mascot, long expectedVersion) { return null; }
+            @Override public ProfileView update(UUID userId, String displayName, String penName, List<String> onboardingGoals, String timezone, String locale, String mascot, String theme, long expectedVersion) { return null; }
             @Override public ProfileView completeOnboarding(UUID userId, long expectedVersion) { return null; }
             @Override public ProfileView updateAvatar(UUID userId, byte[] image, String mime, long expectedVersion) { return null; }
             @Override public void decideConsent(UUID userId, String type, String documentVersion, boolean granted) {}

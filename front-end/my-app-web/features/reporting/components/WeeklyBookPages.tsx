@@ -10,7 +10,7 @@ import { formatDateRange } from '@/lib/date/format-date';
 import type { Report } from '../api/reports';
 import { codeChanges, compareMetric, formatDay, formatScore, highlightDays } from '../utils/report-highlights';
 import { dailyPoints } from '../utils/bookshelf';
-import styles from './WeeklyBookshelf.module.css';
+import styles from '@/components/ui/bookshelf/bookshelf.module.css';
 
 const METRICS = [
   { key: 'averageMood', label: 'report.mood', unit: '/10', threshold: 0.3, divisor: 1 },
