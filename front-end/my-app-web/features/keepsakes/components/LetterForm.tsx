@@ -44,8 +44,9 @@ export function LetterForm({ today, onSave, onShowSupport }: LetterFormProps) {
     setError(null);
     try {
       await onSave({ title: title.trim() || undefined, body, openOn });
-      setTitle('');
-      setBody('');
+      // Keep what was typed while the request was running.
+      setTitle((current) => current === title ? '' : current);
+      setBody((current) => current === body ? '' : current);
     } catch (failure) {
       setError(letterErrorKey(failure));
     } finally {

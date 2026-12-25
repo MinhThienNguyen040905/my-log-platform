@@ -31,6 +31,8 @@ const routes: AllowedRoute[] = [
   { methods: ['GET', 'POST'], pattern: /^keepsakes\/letters$/ },
   { methods: ['PATCH', 'DELETE'], pattern: new RegExp(`^keepsakes/letters/${uuid}$`) },
   { methods: ['POST'], pattern: new RegExp(`^keepsakes/letters/${uuid}:(open|dismiss-card)$`) },
+  { methods: ['GET', 'POST'], pattern: /^keepsakes\/wins$/ },
+  { methods: ['PATCH', 'DELETE'], pattern: new RegExp(`^keepsakes/wins/${uuid}$`) },
   { methods: ['GET', 'PUT'], pattern: /^keepsakes\/preferences$/ },
   { methods: ['POST'], pattern: /^recommendations\/questions$/ },
   { methods: ['GET'], pattern: /^recommendations$/ },

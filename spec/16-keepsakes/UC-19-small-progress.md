@@ -2,7 +2,7 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 
-> **Trạng thái spec:** viết theo kế hoạch người dùng đã duyệt ngày 2026-12-25, **chưa có code**. Các mục ghi "đề xuất" là phần còn chờ xác nhận.
+> **Trạng thái spec:** viết theo kế hoạch người dùng đã duyệt ngày 2026-12-25, giai đoạn 1 đã có code trên backend và web, giai đoạn 2 **chưa có code**. Các mục ghi "đề xuất" là phần còn chờ xác nhận.
 
 - **Feature:** [Hộp lưu giữ](README.md)
 - **Catalog:** UC-19 trong [`USE_CASE_CATALOG.md`](../../backend/docs/USE_CASE_CATALOG.md) (bổ trợ, spec này được ưu tiên)
@@ -21,7 +21,7 @@ Người dùng đã đăng nhập.
 **Giai đoạn 1: tự ghi**
 
 1. Người dùng ghi một việc nhỏ có ý nghĩa với mình, chọn ngày (mặc định hôm nay).
-2. Có thể gắn với một bài nhật ký của mình.
+2. Có thể gắn với một bài nhật ký của mình, chọn trong 20 bài gần nhất.
 3. Xem, sửa, xóa trong Hộp lưu giữ; thẻ Lời nhắn hiện từng điều một.
 
 **Giai đoạn 2: gợi ý từ nhật ký**
@@ -35,15 +35,17 @@ Người dùng đã đăng nhập.
 - Không tìm được câu phù hợp: không hiện gì.
 - Bài đã sửa sau khi trích: bỏ gợi ý cũ.
 - Tắt gợi ý: xóa các gợi ý đang chờ, giữ những điều đã lưu.
-- Xóa bài đã gắn: tiến bộ nhỏ vẫn còn, liên kết trở về rỗng (đề xuất).
+- Xóa bài đã gắn: tiến bộ nhỏ vẫn còn, liên kết trở về rỗng ngay (đề xuất).
+- Lưu lỗi: giữ nguyên phần đang viết để thử lại.
 
 ## 5. Business rule
 
-- Nội dung 1–500 ký tự, tối đa 1.000 mục mỗi người (đề xuất). Ngày không ở tương lai.
+- Nội dung 1–500 ký tự, tối đa 1.000 mục mỗi người (đề xuất). Ngày không ở tương lai, tính theo múi giờ hồ sơ.
 - Gợi ý phải khớp nguyên văn một đoạn trong bài; backend kiểm tra lại và loại nếu không khớp. AI không thêm thành tích, không gắn nhãn "chiến thắng".
 - Gợi ý cần cả consent `AI_PROCESSING` và một consent riêng cho tính năng này.
 - Bài có kết quả an toàn không cho phép phản hồi AI thì không được trích.
 - Không gợi ý trên production cho tới khi bộ phân loại và policy safety được duyệt.
+- Không hiện tổng số, chuỗi ngày hay điểm.
 - `sentiment`, `emotions`, `topics` không đủ để suy ra tiến bộ nhỏ.
 
 ## 6. API liên quan
@@ -57,8 +59,8 @@ Nhóm `/keepsakes/wins` trong [README mục 4](README.md#4-api-contract). API g�
 
 ## 8. Tiêu chí chấp nhận
 
-- [ ] Tạo, sửa, xóa thủ công; chỉ gắn được bài của chính mình; người khác nhận `404`.
-- [ ] Có trong export; bị xóa khi xóa tài khoản và "Bắt đầu lại".
+- [x] Tạo, sửa, xóa thủ công; chỉ gắn được bài của chính mình; người khác nhận `404`.
+- [x] Có trong export; bị xóa khi xóa tài khoản và "Bắt đầu lại".
 - [ ] (Giai đoạn 2) Có tập đánh giá synthetic; câu không có trong bài luôn bị loại.
 - [ ] (Giai đoạn 2) Không có đường nào lưu gợi ý mà thiếu thao tác xác nhận.
 
@@ -66,8 +68,8 @@ Nhóm `/keepsakes/wins` trong [README mục 4](README.md#4-api-contract). API g�
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | chưa làm | |
-| Web | chưa làm | |
+| Backend | đang làm | Giai đoạn 1 đã kiểm chứng: `SmallWinService`, `KeepsakeController`, `V35` (chưa áp dụng lên database đang cấu hình); `KeepsakeIntegrationTest`, `M7IntegrationTest`, `DataResetIntegrationTest` |
+| Web | đang làm | Giai đoạn 1 đã kiểm chứng: ngăn Tiến bộ nhỏ, thẻ Lời nhắn; Playwright `keepsakes.spec.ts` với API giả lập |
 | Mobile | chưa làm | Làm sau web |
 
 ## 10. Câu hỏi mở

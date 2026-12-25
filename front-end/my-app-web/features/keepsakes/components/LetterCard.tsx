@@ -6,6 +6,7 @@ import { formatDate } from '@/lib/date/format-date';
 import { useAppLanguage } from '@/providers/AppLanguageProvider';
 import type { LetterSummary, UpdateLetter } from '../api/letters';
 import { letterErrorKey } from '../utils/letter-error';
+import { Confirm, MAIN_BUTTON, PLAIN_BUTTON } from './Confirm';
 import { Envelope } from './Envelope';
 import { LetterEditForm } from './LetterEditForm';
 
@@ -19,10 +20,6 @@ interface LetterCardProps {
   onUpdate: (input: UpdateLetter) => Promise<void>;
   onDelete: () => Promise<void>;
 }
-
-const BUTTON = 'min-h-11 rounded-xl border-2 border-black px-3 font-space text-sm font-bold cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black';
-const PLAIN = `${BUTTON} bg-white hover:bg-paper-warm`;
-const MAIN = `${BUTTON} bg-primary-container shadow-neo-sm`;
 
 export function LetterCard({ letter, body, today, onOpen, onFold, onUpdate, onDelete }: LetterCardProps) {
   const { t } = useTranslation();
@@ -71,30 +68,16 @@ export function LetterCard({ letter, body, today, onOpen, onFold, onUpdate, onDe
           )}
           {mode === 'idle' && (
             <div className="mt-auto flex flex-wrap gap-2">
-              {body !== null ? <button type="button" className={PLAIN} onClick={onFold}>{t('keepsakes.fold')}</button>
-                : letter.state === 'SEALED' ? <button type="button" className={PLAIN} onClick={() => setMode('early')}>{t('keepsakes.openEarly')}</button>
-                : <button type="button" className={opened ? PLAIN : MAIN} disabled={busy} onClick={() => run(() => onOpen(false))}>{t(opened ? 'keepsakes.readAgain' : 'keepsakes.open')}</button>}
-              {(!opened || body !== null) && <button type="button" className={PLAIN} onClick={() => setMode('edit')}>{t(opened ? 'keepsakes.edit' : 'keepsakes.changeDate')}</button>}
-              <button type="button" className={PLAIN} onClick={() => setMode('delete')}>{t('keepsakes.delete')}</button>
+              {body !== null ? <button type="button" className={PLAIN_BUTTON} onClick={onFold}>{t('keepsakes.fold')}</button>
+                : letter.state === 'SEALED' ? <button type="button" className={PLAIN_BUTTON} onClick={() => setMode('early')}>{t('keepsakes.openEarly')}</button>
+                : <button type="button" className={opened ? PLAIN_BUTTON : MAIN_BUTTON} disabled={busy} onClick={() => run(() => onOpen(false))}>{t(opened ? 'keepsakes.readAgain' : 'keepsakes.open')}</button>}
+              {(!opened || body !== null) && <button type="button" className={PLAIN_BUTTON} onClick={() => setMode('edit')}>{t(opened ? 'keepsakes.edit' : 'keepsakes.changeDate')}</button>}
+              <button type="button" className={PLAIN_BUTTON} onClick={() => setMode('delete')}>{t('keepsakes.delete')}</button>
             </div>
           )}
         </>}
         {error && <p role="alert" className="text-sm font-bold text-red-700">{t(error)}</p>}
       </div>
     </li>
-  );
-}
-
-function Confirm({ question, yes, no, busy, onYes, onNo }: {
-  question: string; yes: string; no: string; busy: boolean; onYes: () => void; onNo: () => void;
-}) {
-  return (
-    <div className="mt-auto flex flex-col gap-2">
-      <p className="text-sm">{question}</p>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className={PLAIN} disabled={busy} onClick={onYes}>{yes}</button>
-        <button type="button" autoFocus className={MAIN} disabled={busy} onClick={onNo}>{no}</button>
-      </div>
-    </div>
   );
 }

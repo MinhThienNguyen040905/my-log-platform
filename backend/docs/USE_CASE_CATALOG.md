@@ -180,7 +180,7 @@ Các nhãn trạng thái trong catalog bên dưới là ảnh chụp ngày 2026-
 
 **Luồng dự kiến:** Tự ghi, sửa, xóa trong Hộp lưu giữ. Gợi ý từ nhật ký làm sau, mặc định tắt và chỉ lưu khi người dùng xác nhận.
 
-**Hiện trạng:** Đã có [spec](../../spec/16-keepsakes/UC-19-small-progress.md), chưa có code.
+**Hiện trạng:** Phần tự ghi có backend và web theo [spec](../../spec/16-keepsakes/UC-19-small-progress.md); gợi ý từ nhật ký và mobile chưa làm.
 
 ### UC-33 — Xem thành tựu và nhìn lại động lực
 
