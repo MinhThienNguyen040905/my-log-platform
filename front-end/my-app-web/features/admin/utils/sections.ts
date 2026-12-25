@@ -1,11 +1,11 @@
-import { BarChart3, BookOpen, Cpu, HeartHandshake, LayoutDashboard, MessageSquare, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, BookOpen, Cpu, HeartHandshake, LayoutDashboard, MessageSquare, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
 
 export interface AdminSection {
   href: string;
   label: string;
   description: string;
   icon: LucideIcon;
-  /** Holding one of these opens the section (spec 14-admin §3); empty opens it to every admin. */
+  /** Holding one of these opens the section (spec 14-admin §3); empty: `useAdminAccess` decides. */
   anyOf: string[];
 }
 
@@ -25,6 +25,8 @@ export const ADMIN_SECTIONS = {
     description: 'Bài viết hỗ trợ, chỉ đến tay người dùng sau khi được duyệt.' },
   safety: { href: '/admin/safety', label: 'Nội dung an toàn', icon: HeartHandshake, anyOf: ['safety:manage'],
     description: 'Nơi người dùng có thể liên hệ khi cần giúp đỡ, và policy cho phép AI chạy.' },
+  security: { href: '/admin/security', label: 'Bảo mật', icon: ShieldCheck, anyOf: [],
+    description: 'Điện thoại tạo mã và mã khôi phục của riêng bạn.' },
 } satisfies Record<string, AdminSection>;
 
 export type AdminSectionId = keyof typeof ADMIN_SECTIONS;

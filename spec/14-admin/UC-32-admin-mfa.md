@@ -2,12 +2,12 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 >
-> **Trạng thái spec:** đã xác nhận ngày 2026-12-24. Chưa có code.
+> **Trạng thái spec:** đã xác nhận ngày 2026-12-24; đã có code (mục 9).
 
 - **Feature:** [Quản trị](README.md)
 - **Liên quan:** [01-identity-auth](../01-identity-auth/README.md), [`M8_THREAT_MODEL.md`](../../backend/docs/M8_THREAT_MODEL.md) (MFA cho admin là điều kiện phát hành)
 
-Vai trò `ADMIN` có mọi quyền quản trị. Hiện chỉ cần mật khẩu, hoặc tài khoản Google đã liên kết, là dùng được các quyền đó. UC này thêm một mã từ điện thoại trước khi vào `/admin`.
+Vai trò `ADMIN` có mọi quyền quản trị. Chỉ mật khẩu hoặc tài khoản Google thì chưa đủ để bảo vệ các quyền đó. UC này thêm một mã từ điện thoại trước khi vào `/admin`.
 
 ## 1. Tác nhân
 
@@ -56,7 +56,7 @@ Làm trong `/admin` khi phiên đã được mở, và phải nhập thêm một
 - **Mã khôi phục:** ngẫu nhiên, chỉ lưu hash. Tạo bộ mới thì bộ cũ hết hiệu lực.
 - **Mã QR vẽ ngay trong trình duyệt.** Không gửi khóa tới dịch vụ tạo QR nào.
 - **Cấu hình:** `MYLOG_ADMIN_MFA_REQUIRED`. Staging và production bắt buộc bật, tắt thì backend từ chối khởi động. Local và test mặc định tắt.
-- **Audit:** `ADMIN_MFA_ENABLED`, `ADMIN_MFA_VERIFIED`, `ADMIN_MFA_RECOVERY_USED`, `ADMIN_MFA_RESET`, `ADMIN_MFA_LOCKED`. Không ghi mã hay khóa.
+- **Audit:** `ADMIN_MFA_ENABLED`, `ADMIN_MFA_VERIFIED`, `ADMIN_MFA_RECOVERY_USED`, `ADMIN_MFA_RECOVERY_REGENERATED`, `ADMIN_MFA_RESET`, `ADMIN_MFA_LOCKED`. Không ghi mã hay khóa.
 - **Email báo cho chủ tài khoản** khi MFA được bật, đổi khóa, hoặc dùng mã khôi phục.
 - **Rủi ro còn lại:** ai có mật khẩu và vào trước khi admin bật MFA thì có thể tự gắn điện thoại của họ. Vì vậy phải bật MFA ngay sau khi được cấp vai trò; email báo giúp phát hiện. TOTP cũng không chống được trang giả mạo lừa lấy mã trong lúc đang gõ.
 
@@ -74,9 +74,9 @@ Làm trong `/admin` khi phiên đã được mở, và phải nhập thêm một
 - Tài khoản không có vai trò `ADMIN`: `403`. Chưa bật MFA mà gọi `:verify` hoặc `:regenerate`: `409`.
 - `setup` khi MFA đã bật cần phiên đã mở và `code` hợp lệ, thay cho `password`.
 - Khóa mới tạo hết hạn sau 10 phút nếu chưa xác nhận.
-- `GET /me` thêm `adminMfa`: `NOT_APPLICABLE`, `SETUP_REQUIRED`, `CODE_REQUIRED`, `VERIFIED`. `isAdmin` vẫn theo vai trò, để menu còn hiện liên kết `/admin`; `adminPermissions` rỗng cho đến khi phiên được mở.
+- `GET /me` thêm `adminMfa`: `NOT_APPLICABLE`, `SETUP_REQUIRED`, `CODE_REQUIRED`, `VERIFIED`, và `adminMfaVerifiedUntil` (chỉ có khi `VERIFIED`) để web biết lúc cần hỏi mã lại. `isAdmin` vẫn theo vai trò, để menu còn hiện liên kết `/admin`; `adminPermissions` rỗng cho đến khi phiên được mở.
 
-**Dữ liệu** (migration mới, `V33` nếu chưa ai dùng số này)
+**Dữ liệu** (migration `V33`)
 
 - Bảng `admin_mfa`: `user_id` (khóa chính, xóa theo tài khoản), khóa đã mã hóa, khóa đang chờ xác nhận và hạn của nó, `enabled_at`, chu kỳ mã dùng gần nhất.
 - Bảng `admin_mfa_recovery_codes`: `user_id`, hash, `used_at`.
@@ -84,26 +84,27 @@ Làm trong `/admin` khi phiên đã được mở, và phải nhập thêm một
 
 ## 7. Giao diện web và mobile
 
-- **Web:** `/admin` hiện màn thiết lập hoặc màn nhập mã thay cho nội dung, theo `adminMfa`. Ô mã hỗ trợ dán và tự điền (`autocomplete="one-time-code"`). Trang quản trị có mục đổi điện thoại và tạo lại mã khôi phục.
+- **Web:** `/admin` hiện màn thiết lập hoặc màn nhập mã thay cho nội dung, theo `adminMfa`. Ô mã hỗ trợ dán và tự điền (`autocomplete="one-time-code"`). Trang `/admin/security` (Bảo mật) để đổi điện thoại và tạo lại mã khôi phục; chỉ hiện khi MFA đang bật.
+- **Hết hạn khi đang mở trang:** màn nhập mã che trang đang mở; chữ đang gõ dở và hộp thoại đang mở vẫn còn sau khi nhập mã.
 - **Mobile:** không đổi; mobile không có trang quản trị.
 
 ## 8. Tiêu chí chấp nhận
 
-- [ ] Phiên chưa mở nhận `403` ở mọi endpoint `/api/v1/admin/**`, kể cả khi đăng nhập bằng Google; phần nhật ký vẫn dùng được.
-- [ ] Mở một phiên không mở phiên khác; làm mới token không kéo dài 12 giờ; quá 12 giờ thì bị hỏi lại.
-- [ ] Mã sai, quá hạn, dùng lại đều bị từ chối; sai 5 lần thì `429`; hai request cùng một mã chỉ một được chấp nhận.
-- [ ] Mã khôi phục dùng một lần; tạo bộ mới làm bộ cũ hết hiệu lực.
-- [ ] Đổi điện thoại thất bại giữa chừng thì khóa cũ vẫn dùng được.
-- [ ] Khóa và mã không có trong log, audit, bản xuất dữ liệu, hay response nào sau khi bật.
-- [ ] Staging và production không khởi động khi tắt MFA.
-- [ ] Web: thiết lập, nhập mã, mã khôi phục, hết hạn giữa chừng (Playwright); không cuộn ngang trên điện thoại.
+- [x] Phiên chưa mở nhận `403` ở mọi endpoint `/api/v1/admin/**`, kể cả khi đăng nhập bằng Google; phần nhật ký vẫn dùng được.
+- [x] Mở một phiên không mở phiên khác; làm mới token không kéo dài 12 giờ; quá 12 giờ thì bị hỏi lại.
+- [x] Mã sai, quá hạn, dùng lại đều bị từ chối; sai 5 lần thì `429`; hai request cùng một mã chỉ một được chấp nhận.
+- [x] Mã khôi phục dùng một lần; tạo bộ mới làm bộ cũ hết hiệu lực.
+- [x] Đổi điện thoại thất bại giữa chừng thì khóa cũ vẫn dùng được.
+- [x] Khóa và mã không có trong log, audit, bản xuất dữ liệu, hay response nào sau khi bật.
+- [x] Staging và production không khởi động khi tắt MFA.
+- [x] Web: thiết lập, nhập mã, mã khôi phục, hết hạn giữa chừng (Playwright); không cuộn ngang trên điện thoại.
 
 ## 9. Trạng thái triển khai
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | chưa làm | |
-| Web | chưa làm | Vẽ QR cần một thư viện nhỏ chạy trong trình duyệt; chọn khi làm |
+| Backend | đã kiểm chứng | `AdminMfaService`, `AdminMfaController`, `V33` (chưa áp dụng lên database đang cấu hình); `AdminMfaIntegrationTest`, `TotpTest` |
+| Web | đã kiểm chứng | `admin-console.spec.ts` (Playwright, API mock); QR vẽ bằng `qrcode.react`. Chưa thử với điện thoại thật và backend thật |
 | Mobile | không áp dụng | |
 
 ## 10. Câu hỏi mở

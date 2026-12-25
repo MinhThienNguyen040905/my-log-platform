@@ -33,6 +33,8 @@ management:
 mylog:
   identity:
     enabled: true
+    admin-mfa:
+      required: ${MYLOG_ADMIN_MFA_REQUIRED:true}
   web:
     allowed-origins: ${MYLOG_ALLOWED_ORIGINS}
   open-api:

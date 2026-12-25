@@ -91,7 +91,7 @@ Cho phép một người tạo tài khoản cá nhân, chứng minh sở hữu e
 | `users` | Tài khoản: email mã hóa + HMAC, hash mật khẩu (null với tài khoản chỉ Google), `status`, `failed_logins`, `locked_until`, `email_verified_at`, `auth_provider` | V2, V17, V19 |
 | `user_oauth_identities` | Liên kết `provider` + `sub` với user | V19 |
 | `roles`, `permissions`, `role_permissions`, `user_roles` | RBAC; user mới được gán vai trò người dùng | V2 |
-| `auth_sessions` | Phiên: hash refresh token, `family_id`, `device_name`, hạn, thu hồi | V2 |
+| `auth_sessions` | Phiên: hash refresh token, `family_id`, `device_name`, hạn, thu hồi, lần nhập mã MFA quản trị (`mfa_verified_at`, UC-32) | V2, V33 |
 | `auth_refresh_history` | Token đã dùng để phát hiện tái sử dụng | V2, V4 |
 | `auth_action_tokens` | Token/mã một lần cho `VERIFY_EMAIL`, `RESET_PASSWORD` | V2, V16 |
 | `auth_rate_limits` | Bộ đếm rate limit | V2 |

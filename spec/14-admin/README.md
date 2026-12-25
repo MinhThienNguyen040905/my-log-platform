@@ -10,7 +10,7 @@ Quản lý tài khoản, vận hành, tác vụ lỗi, nguồn hỗ trợ và qu
 - **API gốc:** `/api/v1/admin`
 - **Web:** [`features/admin`](../../front-end/my-app-web/features/admin) (trang `/admin` và các trang con, khung chung `AdminShell`)
 - **Mobile:** —
-- **Migration:** `V2` (`audit_logs`, vai trò/quyền), `V6`, `V12` (seed quyền quản trị), `V30` (một vai trò `ADMIN`), `V31` (duyệt nguồn hỗ trợ), `V32` (duyệt policy safety) (trong [`db/migration`](../../backend/src/main/resources/db/migration))
+- **Migration:** `V2` (`audit_logs`, vai trò/quyền), `V6`, `V12` (seed quyền quản trị), `V30` (một vai trò `ADMIN`), `V31` (duyệt nguồn hỗ trợ), `V32` (duyệt policy safety), `V33` (MFA) (trong [`db/migration`](../../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** [`M8_RELEASE_RUNBOOK.md`](../../backend/docs/M8_RELEASE_RUNBOOK.md), [`M8_THREAT_MODEL.md`](../../backend/docs/M8_THREAT_MODEL.md)
 
 ## 1. Mục tiêu và phạm vi
@@ -36,7 +36,7 @@ Quản lý tài khoản, vận hành, tác vụ lỗi, nguồn hỗ trợ và qu
 - [UC-28 — Duyệt nguồn hỗ trợ và quy tắc phản hồi an toàn](UC-28-safety-resources-rules.md)
 - [UC-30 — Quản lý gói tài khoản (Free/Pro)](UC-30-account-plan.md)
 - [UC-31 — Xem mức sử dụng API và tình trạng hệ thống](UC-31-usage-system-status.md)
-- [UC-32 — Xác minh hai lớp cho quản trị viên](UC-32-admin-mfa.md) (chưa làm)
+- [UC-32 — Xác minh hai lớp cho quản trị viên](UC-32-admin-mfa.md)
 
 ## 3. Business rule và phân quyền
 
@@ -52,6 +52,7 @@ Chỉ có **một vai trò quản trị: `ADMIN`** (`V30`), giữ mọi quyền 
 | Nội dung | `knowledge:write`, `knowledge:review` |
 | Safety | `safety:manage` |
 
+- Khi MFA bắt buộc (staging, production), phiên chưa nhập mã không có quyền nào ở bảng trên và nhận `403` ở mọi endpoint quản trị ([UC-32](UC-32-admin-mfa.md)).
 - Quyền quản trị mới phải được cấp cho `ADMIN` ngay trong migration tạo ra nó.
 - `V30` đổi tên `SYSTEM_ADMIN` thành `ADMIN`, nên người đang giữ `SYSTEM_ADMIN` thành `ADMIN` và giữ nguyên thời hạn. Năm vai trò `SUPPORT_AGENT`, `SAFETY_ADMIN`, `CONTENT_EDITOR`, `CONTENT_APPROVER`, `AUDITOR` bị xóa cùng các phân công; người chỉ giữ các vai trò đó **mất** quyền quản trị, không được tự nâng lên `ADMIN`.
 - Admin được tự duyệt nội dung mình soạn, kèm xác nhận đã kiểm tra và có audit (UC-27).
@@ -74,6 +75,7 @@ Trang `/admin` không phải "có hoặc không": mỗi phần chỉ hiện khi 
 | `/admin/feedback` Góp ý | `feedback:read` | Form cập nhật trạng thái: `feedback:manage` |
 | `/admin/knowledge` Kho kiến thức | `knowledge:write` hoặc `knowledge:review` | Tạo/sửa/gửi duyệt: `knowledge:write`; duyệt/từ chối/lưu trữ: `knowledge:review` |
 | `/admin/safety` Nội dung an toàn | `safety:manage` | — |
+| `/admin/security` Bảo mật | Phiên đã nhập mã MFA (UC-32) | — |
 
 - `isAdmin = true` (và Navbar hiện liên kết `/admin`) khi người dùng có `admin:dashboard` hoặc ít nhất một quyền ở cột "Hiện khi có". `audit:read` chỉ mở thêm lịch sử trong chi tiết tài khoản, nên không tính.
 - Menu chỉ có các trang người dùng được xem, theo thứ tự trong bảng. Chỉ gọi API của trang đang mở.
@@ -108,7 +110,8 @@ Trang `/admin` không phải "có hoặc không": mỗi phần chỉ hiện khi 
 - `audit_logs` (`V2`): `actor_user_id` (`ON DELETE SET NULL`), `actor_type`, `action`, `target_type`, `target_id`, `reason_code`, `safe_metadata`, `trace_id`, `occurred_at`. Index theo người thực hiện và theo đối tượng.
 - `api_usage_daily` và `ai_usage_records.user_id` (`V28`): mức sử dụng theo người dùng, giữ 90 ngày (UC-31).
 - `users.plan_tier`, `users.plan_expires_at` (`V27`): gói tài khoản (UC-30).
-- Action quản trị đang ghi: `USER_SUSPENDED`, `USER_RESTORED`, `USER_PLAN_SET_PRO`, `USER_PLAN_SET_FREE`, `USER_USAGE_READ`, `USER_LOOKED_UP` (`actor_type = ADMIN`), `AI_JOB_RETRIED` (`ADMIN`), `SAFETY_RESOURCE_APPROVED`, `SAFETY_RESOURCE_VERIFIED`, `SAFETY_RESOURCE_RETIRED`, `SAFETY_POLICY_APPROVED`, `SAFETY_POLICY_RETIRED` (`ADMIN`), `FEEDBACK_READ`, `FEEDBACK_UPDATED` (`USER`).
+- `admin_mfa`, `admin_mfa_recovery_codes`, `auth_sessions.mfa_verified_at` (`V33`): xác minh hai lớp (UC-32).
+- Action quản trị đang ghi: `USER_SUSPENDED`, `USER_RESTORED`, `USER_PLAN_SET_PRO`, `USER_PLAN_SET_FREE`, `USER_USAGE_READ`, `USER_LOOKED_UP` (`actor_type = ADMIN`), `AI_JOB_RETRIED` (`ADMIN`), `SAFETY_RESOURCE_APPROVED`, `SAFETY_RESOURCE_VERIFIED`, `SAFETY_RESOURCE_RETIRED`, `SAFETY_POLICY_APPROVED`, `SAFETY_POLICY_RETIRED` (`ADMIN`), `FEEDBACK_READ`, `FEEDBACK_UPDATED`, `ADMIN_MFA_*` ([UC-32 §5](UC-32-admin-mfa.md#5-business-rule)) (`USER`).
 - Chỉ đọc: `export_requests`, `reports`, `deletion_requests`, `outbox_events` (UC-25).
 - Bảng được thao tác: `users.status`, `auth_sessions` (thu hồi khi đình chỉ), `ai_jobs`, `journal_entries` (trạng thái phân tích khi chạy lại job), `safety_resources` và `safety_policy_versions` (`V7`, UC-28).
 
@@ -124,7 +127,7 @@ Trang `/admin` không phải "có hoặc không": mỗi phần chỉ hiện khi 
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đang làm | UC-24 đã kiểm chứng; UC-25 xong nhưng job chưa có test riêng; UC-28 đã kiểm chứng (classifier giả lập); UC-30 đã kiểm chứng backend; `adminPermissions` trong `GET /me` đã kiểm chứng (`IdentityFlowIntegrationTest`) |
+| Backend | đang làm | UC-24 đã kiểm chứng; UC-25 xong nhưng job chưa có test riêng; UC-28 đã kiểm chứng (classifier giả lập); UC-32 đã kiểm chứng; UC-30 đã kiểm chứng backend; `adminPermissions` trong `GET /me` đã kiểm chứng (`IdentityFlowIntegrationTest`) |
 | Web | đang làm | Các trang con và menu theo quyền, trạng thái job, tải thêm trang, đổi gói, đình chỉ/khôi phục: đã kiểm chứng (Playwright `selfcare-and-missing-features.spec.ts`, `admin-console.spec.ts`, API mock). UC-28: đã kiểm chứng (`admin-console.spec.ts`, API mock) |
 | Mobile | không áp dụng | Chỉ dành cho quản trị trên web |
 
@@ -156,5 +159,5 @@ Bản mẫu giao diện: [`artifacts/admin-mockup/index.html`](../../artifacts/a
 ## 8. Câu hỏi mở
 
 - ~~Gán/thu hồi vai trò có cần API không?~~ Quyết định 2026-12-24: chỉ một admin, gán qua DB.
-- MFA cho quản trị là điều kiện phát hành (M8). Spec [UC-32](UC-32-admin-mfa.md) đã xác nhận ngày 2026-12-24, chưa có code.
+- ~~MFA cho quản trị~~ (điều kiện phát hành M8): đã làm, bắt buộc ở staging và production ([UC-32](UC-32-admin-mfa.md)).
 - Phân tích AI ở môi trường thật vẫn bị chặn vì chưa có policy safety được duyệt. Mở được khi có một classifier đạt đánh giá và ít nhất một nguồn hỗ trợ đã duyệt ([UC-28](UC-28-safety-resources-rules.md)).

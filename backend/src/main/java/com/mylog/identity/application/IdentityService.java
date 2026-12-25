@@ -273,6 +273,24 @@ public class IdentityService {
         }
     }
 
+    private static final java.time.Duration RECENT_LOGIN = java.time.Duration.ofMinutes(10);
+
+    /**
+     * Before a sensitive action: accounts with a password confirm it (rate limited), passwordless (Google) accounts
+     * must have signed in within the last 10 minutes.
+     */
+    @Transactional(readOnly = true)
+    public void confirmIdentity(UUID userId, UUID sessionId, String password, String purpose) {
+        if (store.hasPassword(userId)) {
+            try { reauthenticateLimited(userId, password, purpose); }
+            catch (InvalidCredentialsException e) { throw new IdentityNotConfirmedException("PASSWORD_INCORRECT"); }
+            return;
+        }
+        Instant cutoff = clock.instant().minus(RECENT_LOGIN);
+        if (store.sessions(userId).stream().noneMatch(s -> s.id().equals(sessionId) && !s.createdAt().isBefore(cutoff)))
+            throw new IdentityNotConfirmedException("RECENT_LOGIN_REQUIRED");
+    }
+
     @Transactional(readOnly = true)
     public String exportEmail(UUID userId) {
         Account account = store.accountById(userId).orElseThrow(InvalidCredentialsException::new);

@@ -10,6 +10,10 @@ export type Profile = {
   isAdmin?: boolean;
   /** Admin permissions the user holds; drives which parts of /admin are shown (spec 14-admin §3). */
   adminPermissions?: string[];
+  /** Second factor of this session (UC-32). Missing from older backends, read as NOT_APPLICABLE. */
+  adminMfa?: 'NOT_APPLICABLE' | 'SETUP_REQUIRED' | 'CODE_REQUIRED' | 'VERIFIED';
+  /** Set only while VERIFIED. */
+  adminMfaVerifiedUntil?: string | null;
   canChangePassword?: boolean;
   /** Insight-page mascot: sprout | cat | coffee | console | off. */
   mascot?: string;

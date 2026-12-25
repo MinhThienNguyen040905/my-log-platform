@@ -1,5 +1,6 @@
 package com.mylog.platform.security;
 
+import com.mylog.identity.application.AdminMfaService;
 import com.mylog.identity.application.IdentityService;
 import com.mylog.identity.infrastructure.IdentityAuthenticationConverter;
 import com.mylog.identity.infrastructure.IdentityJwt;
@@ -53,6 +54,11 @@ class ProfileAvatarHttpTest {
         @Bean UserProfileUseCase profiles() { return mock(UserProfileUseCase.class); }
         @Bean IdentityService identity() { return mock(IdentityService.class); }
         @Bean DataResetService reset() { return mock(DataResetService.class); }
+        @Bean AdminMfaService adminMfa() {
+            AdminMfaService service = mock(AdminMfaService.class);
+            when(service.access(any(), any())).thenReturn(new AdminMfaService.Access(AdminMfaService.State.NOT_APPLICABLE, null));
+            return service;
+        }
         @Bean IdentityJwt tokens() { return mock(IdentityJwt.class); }
         @Bean IdentityAuthenticationConverter converter() { return mock(IdentityAuthenticationConverter.class); }
         @Bean Clock clock() { return Clock.systemUTC(); }

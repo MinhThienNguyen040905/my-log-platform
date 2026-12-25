@@ -158,7 +158,7 @@ Mọi endpoint dưới `/api/v1/admin/safety`, cần `safety:manage`; thiếu đ
 
 - [ ] Có ít nhất một nguồn hỗ trợ thật đã xác minh cho `vi-VN`/`VN`.
 - [ ] Classifier đạt ngưỡng đánh giá đã chốt trước khi chấm.
-- [ ] Admin có MFA ([UC-32](UC-32-admin-mfa.md)).
+- [x] Admin có MFA ([UC-32](UC-32-admin-mfa.md)).
 
 ## 9. Trạng thái triển khai
 

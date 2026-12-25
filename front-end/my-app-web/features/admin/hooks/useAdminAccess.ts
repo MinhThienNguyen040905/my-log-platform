@@ -6,9 +6,10 @@ export function useAdminAccess() {
   const { userId, accountProfile } = useAccount();
   const granted = new Set(accountProfile.adminPermissions ?? []);
   const has = (permission: string) => granted.has(permission);
-  const { overview, ...rest } = ADMIN_SECTIONS;
+  const mfa = accountProfile.adminMfa ?? 'NOT_APPLICABLE';
+  const { overview, security, ...rest } = ADMIN_SECTIONS;
   const opened: AdminSection[] = Object.values(rest).filter((section) => section.anyOf.some(has));
   const isAdmin = opened.length > 0 || has('admin:dashboard');
-  const sections: AdminSection[] = isAdmin ? [overview, ...opened] : [];
-  return { userId, has, sections };
+  const sections: AdminSection[] = isAdmin ? [overview, ...opened, ...(mfa === 'VERIFIED' ? [security] : [])] : [];
+  return { userId, has, sections, mfa };
 }

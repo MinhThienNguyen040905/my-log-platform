@@ -738,6 +738,176 @@ test.describe('Admin console (spec 14-admin)', () => {
     await expect(opener).toBeFocused();
   });
 
+  /** A session whose `adminMfa` the test changes; permissions follow it as in the backend. `/api/me` is the re-read. */
+  async function signInWithMfa(page: Page, state: { mfa: string; until?: string | null; google?: boolean }) {
+    await signIn(page, []);
+    const profile = () => json({
+      userId: id(1), email: 'synthetic-admin@example.test', displayName: 'Admin', penName: 'Admin', timezone: 'Asia/Ho_Chi_Minh',
+      locale: 'vi', onboardingCompletedAt: '2026-11-01T00:00:00Z', onboardingGoals: [], canChangePassword: !state.google, version: 1,
+      isAdmin: true, adminPermissions: state.mfa === 'VERIFIED' ? USERS : [], adminMfa: state.mfa,
+      adminMfaVerifiedUntil: state.mfa === 'VERIFIED' ? state.until ?? SOON(0.5) : null,
+    });
+    await page.route('**/api/auth/session', (route) => route.fulfill(profile()));
+    await page.route('**/api/me', (route) => route.fulfill(profile()));
+    const adminCalls: string[] = [];
+    await page.route('**/api/backend/admin/**', (route) => {
+      adminCalls.push(route.request().url());
+      if (state.mfa !== 'VERIFIED') return route.fulfill(problem(403, 'Forbidden'));
+      return route.fulfill(json({ items: [user(2)], nextCursor: null }));
+    });
+    return adminCalls;
+  }
+  const RECOVERY = Array.from({ length: 10 }, (_, n) => `abcd${n}-fghjk`.replace('0', 'x').replace('1', 'y'));
+  const SETUP_TEXT = 'ABCD'.repeat(8);
+  const setupReply = json({ secret: SETUP_TEXT, otpauthUri: `otpauth://totp/MyLog:admin?secret=${SETUP_TEXT}&issuer=MyLog` });
+  const noOverflow = async (page: Page) =>
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+  test('MFA routes pass the BFF (UC-32)', async ({ request, baseURL }) => {
+    const send = async (path: string) => (await request.post(`${baseURL}/api/backend/me/${path}`, { headers: { Origin: baseURL! }, data: {} })).status();
+    for (const path of ['admin-mfa/setup', 'admin-mfa/setup:confirm', 'admin-mfa:verify', 'admin-mfa/recovery-codes:regenerate'])
+      expect(await send(path), path).toBe(401);
+    expect(await send('admin-mfa')).toBe(404);
+    expect(await send('admin-mfa:disable')).toBe(404);
+  });
+
+  test('first visit sets up MFA before any admin request', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 740 });
+    const state = { mfa: 'SETUP_REQUIRED' };
+    const adminCalls = await signInWithMfa(page, state);
+    const outside: string[] = [];
+    page.on('request', (request) => { if (!/^(http:\/\/localhost|data:|blob:|https:\/\/fonts\.)/.test(request.url())) outside.push(request.url()); });
+    await page.route('**/api/backend/me/admin-mfa/setup', (route) =>
+      route.fulfill(route.request().postDataJSON().password === 'synthetic-password' ? setupReply : problem(403, 'PASSWORD_INCORRECT')));
+    await page.route('**/api/backend/me/admin-mfa/setup:confirm', (route) => {
+      if (route.request().postDataJSON().code !== '123456') return route.fulfill(problem(400, 'MFA_CODE_INVALID'));
+      state.mfa = 'VERIFIED';
+      return route.fulfill(json({ recoveryCodes: RECOVERY }));
+    });
+    await page.goto('/admin/users');
+    const password = page.getByLabel('Nhập lại mật khẩu của bạn');
+    await password.fill('wrong');
+    await page.getByRole('button', { name: 'Tiếp tục' }).click();
+    await expect(page.getByText('Mật khẩu không đúng.')).toBeVisible();
+    await password.fill('synthetic-password');
+    await page.getByRole('button', { name: 'Tiếp tục' }).click();
+    await expect(page.getByRole('img', { name: 'Mã QR' })).toBeVisible();
+    await page.getByText('Không quét được?').click();
+    await expect(page.getByText('ABCD ABCD')).toBeVisible();
+    await noOverflow(page);
+    const code = page.getByLabel('Mã 6 số trong ứng dụng');
+    await expect(code).toHaveAttribute('autocomplete', 'one-time-code');
+    await code.fill('000000');
+    await page.getByRole('button', { name: 'Xác nhận' }).click();
+    await expect(page.getByText('Mã không đúng')).toBeVisible();
+    await code.fill('123 456');
+    await page.getByRole('button', { name: 'Xác nhận' }).click();
+    await expect(page.getByRole('list', { name: 'Mã khôi phục' }).getByRole('listitem')).toHaveCount(10);
+    await noOverflow(page);
+    const done = page.getByRole('button', { name: 'Xong' });
+    await expect(done).toBeDisabled();
+    expect(adminCalls).toEqual([]);
+    await page.getByLabel('Tôi đã lưu các mã này').check();
+    await done.click();
+    await expect(page.getByRole('heading', { name: 'Người dùng' })).toBeVisible();
+    await expect(page.getByText(RECOVERY[5])).toHaveCount(0);
+    expect(outside, 'the key goes to no QR service').toEqual([]);
+  });
+
+  test('a Google account is told to sign in again when the sign-in is old', async ({ page }) => {
+    await signInWithMfa(page, { mfa: 'SETUP_REQUIRED', google: true });
+    await page.route('**/api/backend/me/admin-mfa/setup', (route) => route.fulfill(problem(403, 'RECENT_LOGIN_REQUIRED')));
+    await page.goto('/admin');
+    await page.getByRole('button', { name: 'Tiếp tục' }).click();
+    await expect(page.getByText('đăng nhập lại bằng Google')).toBeVisible();
+    await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  });
+
+  test('later visits ask for a code, or a recovery code', async ({ page }) => {
+    const state = { mfa: 'CODE_REQUIRED' };
+    const adminCalls = await signInWithMfa(page, state);
+    let attempts = 0;
+    await page.route('**/api/backend/me/admin-mfa:verify', (route) => {
+      const body = route.request().postDataJSON();
+      if (body.recoveryCode !== RECOVERY[0]) return route.fulfill(++attempts > 1 ? problem(429, 'x') : problem(400, 'MFA_CODE_INVALID'));
+      state.mfa = 'VERIFIED';
+      return route.fulfill(json({ verifiedUntil: SOON(0.5), recoveryCodesLeft: 9 }));
+    });
+    await page.goto('/admin/users');
+    const code = page.getByLabel('Mã 6 số trong ứng dụng');
+    await expect(code).toBeFocused();
+    for (const message of ['Mã không đúng', 'thử lại sau 15 phút']) {
+      await code.fill('111111');
+      await page.keyboard.press('Enter');
+      await expect(page.getByText(message)).toBeVisible();
+      await expect(code).toHaveValue('');
+    }
+    expect(adminCalls).toEqual([]);
+    await page.getByRole('button', { name: 'Mất điện thoại?' }).click();
+    await page.getByLabel('Mã khôi phục').fill(RECOVERY[0]);
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Còn 9 mã khôi phục')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Người dùng' })).toBeVisible();
+  });
+
+  test('when the 12 hours run out the open page and its text stay', async ({ page }) => {
+    const state = { mfa: 'VERIFIED', until: null as string | null };
+    await signInWithMfa(page, state);
+    await page.route('**/api/backend/me/admin-mfa:verify', (route) => {
+      state.mfa = 'VERIFIED';
+      return route.fulfill(json({ verifiedUntil: SOON(0.5), recoveryCodesLeft: 10 }));
+    });
+    await page.goto('/admin/users');
+    await page.getByRole('button', { name: 'Đình chỉ' }).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    state.mfa = 'CODE_REQUIRED';
+    // A refetch behind the open dialog is refused with 403.
+    await page.evaluate(() => [...document.querySelectorAll('button')].find((item) => item.textContent?.includes('Làm mới'))?.click());
+    await expect(page.getByText('Đã quá 12 giờ')).toBeVisible();
+    await expect(dialog).toBeHidden();
+    // The hidden dialog no longer reacts to the keyboard.
+    const code = page.getByLabel('Mã 6 số trong ứng dụng');
+    await expect(code).toBeFocused();
+    await page.keyboard.press('Escape');
+    await code.fill('123456');
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await expect(page.getByText('Đã quá 12 giờ')).toHaveCount(0);
+  });
+
+  test('the prompt appears by itself at the known time', async ({ page }) => {
+    const state = { mfa: 'VERIFIED', until: new Date(Date.now() + 15_000).toISOString() };
+    await signInWithMfa(page, state);
+    await page.goto('/admin/users');
+    await expect(page.getByRole('heading', { name: 'Người dùng' })).toBeVisible();
+    state.mfa = 'CODE_REQUIRED';
+    await expect(page.getByText('Đã quá 12 giờ')).toBeVisible({ timeout: 25_000 });
+  });
+
+  test('security page changes the phone and the recovery codes', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 740 });
+    await signInWithMfa(page, { mfa: 'VERIFIED' });
+    const sent: unknown[] = [];
+    await page.route('**/api/backend/me/admin-mfa/**', (route) => {
+      sent.push([new URL(route.request().url()).pathname.split('admin-mfa')[1], route.request().postDataJSON()]);
+      return route.fulfill(route.request().url().endsWith('/setup') ? setupReply : json({ recoveryCodes: RECOVERY }));
+    });
+    await page.goto('/admin');
+    await page.getByRole('navigation', { name: 'Mục quản trị' }).getByRole('link', { name: 'Bảo mật' }).click();
+    await page.getByLabel('Mã 6 số từ điện thoại hiện tại').fill('123456');
+    await page.getByRole('button', { name: 'Đổi điện thoại' }).click();
+    await page.getByLabel('Mã 6 số trong ứng dụng').first().fill('222222');
+    await page.getByRole('button', { name: 'Xác nhận' }).click();
+    await page.getByLabel('Tôi đã lưu các mã này').check();
+    await page.getByRole('button', { name: 'Xong' }).click();
+    await page.getByLabel('Mã 6 số trong ứng dụng').fill('333333');
+    await page.getByRole('button', { name: 'Tạo bộ mã mới' }).click();
+    await expect(page.getByText(RECOVERY[3])).toBeVisible();
+    await noOverflow(page);
+    expect(sent).toEqual([['/setup', { code: '123456' }], ['/setup:confirm', { code: '222222' }], ['/recovery-codes:regenerate', { code: '333333' }]]);
+  });
+
   test('no page scrolls sideways on a phone', async ({ page }) => {
     test.slow(); // Opens every admin page; the dev server compiles each one on first use.
     await page.setViewportSize({ width: 375, height: 740 });
