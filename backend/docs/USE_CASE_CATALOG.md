@@ -178,9 +178,9 @@ Các nhãn trạng thái trong catalog bên dưới là ảnh chụp ngày 2026-
 
 **Mục tiêu:** Nhớ lại các việc nhỏ có ý nghĩa mà mình từng ghi nhận.
 
-**Luồng dự kiến:** Tự ghi, sửa, xóa trong Hộp lưu giữ. Gợi ý từ nhật ký làm sau, mặc định tắt và chỉ lưu khi người dùng xác nhận.
+**Luồng dự kiến:** Tự ghi, sửa, xóa trong Hộp lưu giữ. Nếu người dùng bật, AI hiện thẳng tối đa một câu nguyên văn từ mỗi bài; sửa hoặc xóa được.
 
-**Hiện trạng:** Phần tự ghi có backend và web theo [spec](../../spec/16-keepsakes/UC-19-small-progress.md); gợi ý từ nhật ký và mobile chưa làm.
+**Hiện trạng:** Có backend và web theo [spec](../../spec/16-keepsakes/UC-19-small-progress.md). Phần từ nhật ký mặc định tắt, chỉ chạy local, chưa đo với model thật; mobile chưa làm.
 
 ### UC-33 — Xem thành tựu và nhìn lại động lực
 

@@ -32,7 +32,7 @@ Người dùng đã đăng nhập.
 | Bền bỉ | `DAYS_7`, `DAYS_30`, `DAYS_100`, `DAYS_365` | Tổng số ngày có viết, **cộng dồn**, không cần liên tục |
 | Quay lại | `CAME_BACK` | Viết lại sau ít nhất 14 ngày nghỉ |
 | Chăm sóc mình | `GOAL_DONE`, `HABIT_10`, `HABIT_50` | Hoàn thành một mục tiêu; tổng số lần hoàn thành thói quen |
-| Ghi nhận | `WINS_5`, `WINS_20` | Số tiến bộ nhỏ đã lưu |
+| Ghi nhận | `WINS_5`, `WINS_20` | Số tiến bộ nhỏ người dùng tự ghi hoặc đã sửa; không tính câu AI lấy từ nhật ký |
 
 ## 4. Luồng phụ và ngoại lệ
 

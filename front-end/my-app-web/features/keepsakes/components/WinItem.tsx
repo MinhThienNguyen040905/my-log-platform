@@ -41,10 +41,11 @@ export function WinItem({ win, today, onUpdate, onDelete }: WinItemProps) {
       {mode === 'edit' ? (
         <WinForm win={win} today={today} onCancel={() => setMode('idle')} onSave={async (input) => { await onUpdate(input); setMode('idle'); }} />
       ) : <>
-        <p className="text-sm text-on-surface-variant">{formatDate(win.occurredOn, locale)}</p>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-on-surface-variant">{formatDate(win.occurredOn, locale)}
+          {win.source === 'JOURNAL' && <span className="rounded-md border border-black bg-secondary-fixed px-2 py-0.5 text-xs font-bold text-black">{t('keepsakes.wins.journal.label')}</span>}</p>
         <p className="whitespace-pre-wrap break-words text-base">{win.text}</p>
         {mode === 'delete'
-          ? <Confirm question={t('keepsakes.wins.deleteQuestion')} yes={t('keepsakes.delete')} no={t('keepsakes.keep')} busy={busy} onYes={remove} onNo={() => setMode('idle')} />
+          ? <Confirm question={t(win.source === 'JOURNAL' ? 'keepsakes.wins.journal.deleteQuestion' : 'keepsakes.wins.deleteQuestion')} yes={t('keepsakes.delete')} no={t('keepsakes.keep')} busy={busy} onYes={remove} onNo={() => setMode('idle')} />
           : <div className="flex flex-wrap items-center gap-2">
               <button type="button" className={PLAIN_BUTTON} onClick={() => setMode('edit')}>{t('keepsakes.wins.edit')}</button>
               <button type="button" className={PLAIN_BUTTON} onClick={() => setMode('delete')}>{t('keepsakes.delete')}</button>

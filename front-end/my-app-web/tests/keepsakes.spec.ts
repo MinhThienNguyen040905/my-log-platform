@@ -11,9 +11,9 @@ type Letter = {
 const letter = (n: number, values: Partial<Letter>): Letter => ({
   id: letterId(n), title: `Thư ${n}`, body: `Nội dung ${n}`, openOn: null, openedAt: null, dismissed: false, version: 0, ...values,
 });
-type Win = { id: string; text: string; occurredOn: string; journalEntryId: string | null; version: number };
+type Win = { id: string; text: string; occurredOn: string; journalEntryId: string | null; version: number; source: string };
 const win = (n: number, values: Partial<Win> = {}): Win => ({
-  id: `01950000-0000-7000-8000-0000000002${String(n).padStart(2, '0')}`, text: `Việc ${n}`, occurredOn: '2026-10-01', journalEntryId: null, version: 0, ...values,
+  id: `01950000-0000-7000-8000-0000000002${String(n).padStart(2, '0')}`, text: `Việc ${n}`, occurredOn: '2026-10-01', journalEntryId: null, version: 0, source: 'USER', ...values,
 });
 const ENTRY = { id: '01950000-0000-7000-8000-000000000301', title: 'Buổi sáng', occurredAt: '2026-10-01T01:00:00Z', localDate: '2026-10-01',
   moodCode: null, favorite: false, riskLevel: 'NORMAL', analysisStatus: 'PENDING', rowVersion: 0 };
@@ -23,7 +23,7 @@ const problem = (status: number, detail: string) => ({
 });
 
 /** A small in-memory copy of the backend rules the page relies on. */
-async function mockApp(page: Page, letters: Letter[], options: { failCreate?: string; support?: boolean; wins?: Win[]; pageSize?: number; earned?: string[]; recorded?: string[] } = {}) {
+async function mockApp(page: Page, letters: Letter[], options: { failCreate?: string; support?: boolean; wins?: Win[]; pageSize?: number; earned?: string[]; recorded?: string[]; fromJournal?: boolean; aiOff?: boolean } = {}) {
   const requests: string[] = [];
   let dueCard = true;
   const today = new Date().toISOString().slice(0, 10);
@@ -46,7 +46,18 @@ async function mockApp(page: Page, letters: Letter[], options: { failCreate?: st
   })));
   await page.route('**/api/backend/keepsakes/preferences', (route) => {
     if (route.request().method() === 'PUT') dueCard = route.request().postDataJSON().letterDueCard;
-    return route.fulfill(json({ letterDueCard: dueCard }));
+    return route.fulfill(json({ letterDueCard: dueCard, journalWinsAvailable: !!options.fromJournal }));
+  });
+  // Like the server: sentences from the journal are visible only while the user agrees to it.
+  let journalWins = false;
+  await page.route('**/api/me/consents**', (route) => {
+    if (route.request().method() === 'PUT') {
+      requests.push(`consent ${route.request().url().split('/').pop()} ${route.request().postData()}`);
+      journalWins = route.request().postDataJSON().granted;
+      return route.fulfill({ status: 204 });
+    }
+    return route.fulfill(json([{ type: 'AI_PROCESSING', documentVersion: 'v1', granted: !options.aiOff, decidedAt: '2026-10-01T00:00:00Z' },
+      { type: 'SMALL_WINS', documentVersion: 'sw-v1', granted: journalWins, decidedAt: '2026-10-01T00:00:00Z' }]));
   });
   await page.route('**/api/backend/keepsakes/letters**', async (route: Route) => {
     const request = route.request();
@@ -105,7 +116,8 @@ async function mockApp(page: Page, letters: Letter[], options: { failCreate?: st
     if (request.method() === 'GET') {
       const start = Number(url.searchParams.get('cursor') ?? 0);
       const end = start + (options.pageSize ?? 50);
-      return route.fulfill(json({ items: wins.slice(start, end), nextCursor: end < wins.length ? String(end) : null }));
+      const shown = wins.filter((item) => item.source === 'USER' || journalWins);
+      return route.fulfill(json({ items: shown.slice(start, end), nextCursor: end < shown.length ? String(end) : null }));
     }
     const input = request.postDataJSON();
     requests.push(`${request.method()} win ${JSON.stringify(input)}`);
@@ -118,7 +130,7 @@ async function mockApp(page: Page, letters: Letter[], options: { failCreate?: st
     if (!item) return route.fulfill(problem(404, 'Not found'));
     if (request.method() === 'DELETE') { wins.splice(wins.indexOf(item), 1); return route.fulfill({ status: 204 }); }
     const { unlinkEntry, ...changes } = input;
-    Object.assign(item, changes, unlinkEntry ? { journalEntryId: null } : {}, { version: item.version + 1 });
+    Object.assign(item, changes, unlinkEntry ? { journalEntryId: null } : {}, { version: item.version + 1, source: 'USER' });
     return route.fulfill(json(item));
   });
   return requests;
@@ -398,4 +410,56 @@ test('thẻ Lời nhắn hiện thành tựu đã ghi nhận mà không làm m�
   await page.goto('/keepsakes');
   await page.getByRole('tab', { name: 'Thành tựu' }).click();
   await expect(page.getByRole('status').filter({ hasText: '5 tiến bộ nhỏ' })).toBeVisible();
+});
+
+test('tiến bộ nhỏ từ nhật ký: bật thì hiện thẳng, sửa thành của mình, bỏ được, tắt thì mất', async ({ page }) => {
+  const requests = await mockApp(page, [], { fromJournal: true, wins: [
+    win(1, { text: 'Mình đã nói không với việc thêm.', journalEntryId: ENTRY.id, source: 'JOURNAL' }),
+    win(2, { text: 'Mình đã ngủ sớm.', source: 'JOURNAL' }), win(3, { text: 'Tự ghi' }), win(4, { text: 'Mình đã gọi cho mẹ.', source: 'JOURNAL' })] });
+  await page.goto('/keepsakes');
+  await page.getByRole('tab', { name: 'Tiến bộ nhỏ' }).click();
+  const box = page.getByRole('checkbox', { name: 'Hiện tiến bộ nhỏ từ nhật ký' });
+  await expect(box).not.toBeChecked();
+  await expect(page.getByRole('listitem')).toHaveCount(1);
+  await box.click();
+  await expect(box).toBeChecked();
+  expect(requests.at(-1)).toBe('consent SMALL_WINS {"documentVersion":"sw-v1","granted":true}');
+  await expect(page.getByRole('listitem')).toHaveCount(4);
+  const found = page.getByRole('listitem').filter({ hasText: 'nói không' });
+  await expect(found.getByText('Từ nhật ký')).toBeVisible();
+  await expect(found.getByRole('link', { name: 'Xem bài nhật ký' })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Tự ghi' }).getByText('Từ nhật ký')).toHaveCount(0);
+  // Không có bước xác nhận nào.
+  await expect(page.getByRole('button', { name: /Bỏ qua|Xác nhận/ })).toHaveCount(0);
+
+  await found.getByRole('button', { name: 'Sửa' }).click();
+  await page.getByRole('listitem').getByLabel('Bạn đã làm được gì?').fill('Mình biết nói không.');
+  await page.getByRole('listitem').getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Mình biết nói không.' }).getByText('Từ nhật ký')).toHaveCount(0);
+
+  const other = page.getByRole('listitem').filter({ hasText: 'ngủ sớm' });
+  await other.getByRole('button', { name: 'Xóa' }).click();
+  await expect(other.getByText('không lấy câu nào từ bài đó nữa')).toBeVisible();
+  await other.getByRole('button', { name: 'Xóa' }).click();
+  await expect(other).toHaveCount(0);
+
+  await box.click();
+  await expect(box).not.toBeChecked();
+  await expect(page.getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByText('Mình đã gọi cho mẹ.')).toHaveCount(0);
+});
+
+test('tiến bộ nhỏ từ nhật ký: máy chủ chưa có thì không hiện công tắc; thiếu quyền phân tích thì nhắc', async ({ page }) => {
+  await mockApp(page, []);
+  await page.goto('/keepsakes');
+  await page.getByRole('tab', { name: 'Tiến bộ nhỏ' }).click();
+  await expect(page.getByText('Chưa có gì ở đây.')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Hiện tiến bộ nhỏ từ nhật ký' })).toHaveCount(0);
+  await page.unrouteAll();
+  await mockApp(page, [], { fromJournal: true, aiOff: true });
+  await page.reload();
+  await page.getByRole('tab', { name: 'Tiến bộ nhỏ' }).click();
+  await page.getByRole('checkbox', { name: 'Hiện tiến bộ nhỏ từ nhật ký' }).click();
+  await expect(page.getByText('Phần này cần bật thêm Phân tích bài viết.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Mở Cài đặt' })).toBeVisible();
 });

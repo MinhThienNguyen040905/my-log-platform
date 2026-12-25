@@ -1,3 +1,4 @@
 package com.mylog.keepsake.api.response;
 
-public record KeepsakePreferencesResponse(boolean letterDueCard) {}
+/** {@code journalWinsAvailable}: this server can look for small wins in journal entries. */
+public record KeepsakePreferencesResponse(boolean letterDueCard, boolean journalWinsAvailable) {}

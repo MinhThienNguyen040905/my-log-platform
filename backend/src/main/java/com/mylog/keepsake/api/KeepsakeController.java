@@ -19,6 +19,7 @@ import com.mylog.keepsake.api.response.WinResponse;
 import com.mylog.keepsake.api.response.WinsResponse;
 import com.mylog.keepsake.application.AchievementService;
 import com.mylog.keepsake.application.FutureLetterService;
+import com.mylog.keepsake.application.JournalWinService;
 import com.mylog.keepsake.application.SmallWinService;
 import com.mylog.keepsake.application.query.LetterView;
 import com.mylog.keepsake.application.query.MotivationView;
@@ -52,13 +53,16 @@ import java.util.UUID;
 public class KeepsakeController {
     private final FutureLetterService letters;
     private final SmallWinService wins;
+    private final JournalWinService journalWins;
     private final AchievementService achievements;
     private final CurrentUserProvider current;
 
-    public KeepsakeController(FutureLetterService letters, SmallWinService wins, AchievementService achievements,
+    public KeepsakeController(FutureLetterService letters, SmallWinService wins, JournalWinService journalWins,
+                              AchievementService achievements,
                               CurrentUserProvider current) {
         this.letters = letters;
         this.wins = wins;
+        this.journalWins = journalWins;
         this.achievements = achievements;
         this.current = current;
     }
@@ -155,13 +159,13 @@ public class KeepsakeController {
 
     @GetMapping("/preferences")
     public KeepsakePreferencesResponse preferences() {
-        return new KeepsakePreferencesResponse(letters.dueCardEnabled(user()));
+        return new KeepsakePreferencesResponse(letters.dueCardEnabled(user()), journalWins.available());
     }
 
     @PutMapping("/preferences")
     public KeepsakePreferencesResponse updatePreferences(@Valid @RequestBody UpdateKeepsakePreferencesRequest request) {
         letters.setDueCardEnabled(user(), request.letterDueCard());
-        return new KeepsakePreferencesResponse(request.letterDueCard());
+        return new KeepsakePreferencesResponse(request.letterDueCard(), journalWins.available());
     }
 
     private UUID user() { return current.requireCurrent().userId(); }

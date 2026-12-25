@@ -33,6 +33,8 @@ class JpaWinStore implements WinStore {
         row.createdAt = win.createdAt();
         row.updatedAt = win.updatedAt();
         row.rowVersion = win.version();
+        row.source = win.sourceVersion() == null ? "USER" : "JOURNAL";
+        row.sourceVersion = win.sourceVersion();
         em.persist(row);
     }
 
@@ -42,27 +44,32 @@ class JpaWinStore implements WinStore {
     }
 
     @Override public List<Win> list(UUID userId, LocalDate afterDay, UUID afterId, int limit) {
-        String after = afterDay == null ? "" : " and (w.occurredOn<:day or w.occurredOn=:day and w.id<:id)";
-        var query = em.createQuery("select w from SmallWin w where w.userId=:user" + after
-                + " order by w.occurredOn desc, w.id desc", SmallWin.class).setParameter("user", userId);
+        String after = afterDay == null ? "" : " AND (w.occurred_on<:day OR (w.occurred_on=:day AND w.id<:id))";
+        var query = em.createNativeQuery("SELECT w.* FROM small_wins w WHERE w.user_id=:user AND " + JpaJournalWinStore.VISIBLE + after
+                + " ORDER BY w.occurred_on DESC, w.id DESC", SmallWin.class).setParameter("user", userId);
         if (afterDay != null) query.setParameter("day", afterDay).setParameter("id", afterId);
-        return query.setMaxResults(limit).getResultList().stream().map(JpaWinStore::win).toList();
+        @SuppressWarnings("unchecked")
+        List<SmallWin> rows = query.setMaxResults(limit).getResultList();
+        return rows.stream().map(JpaWinStore::win).toList();
     }
 
     @Override public List<Instant> createdTimes(UUID userId) {
-        return em.createQuery("select w.createdAt from SmallWin w where w.userId=:user order by w.createdAt", Instant.class)
+        return em.createQuery("select w.createdAt from SmallWin w where w.userId=:user and w.source='USER' order by w.createdAt", Instant.class)
                 .setParameter("user", userId).getResultList();
     }
 
     @Override public Optional<Win> find(UUID userId, UUID id) {
-        return em.createQuery("select w from SmallWin w where w.userId=:user and w.id=:id", SmallWin.class)
-                .setParameter("user", userId).setParameter("id", id).getResultStream().findFirst().map(JpaWinStore::win);
+        @SuppressWarnings("unchecked")
+        List<SmallWin> rows = em.createNativeQuery("SELECT w.* FROM small_wins w WHERE w.user_id=:user AND w.id=:id AND "
+                + JpaJournalWinStore.VISIBLE, SmallWin.class).setParameter("user", userId).setParameter("id", id).getResultList();
+        return rows.stream().findFirst().map(JpaWinStore::win);
     }
 
     @Override public boolean update(Win win, long expectedVersion) {
         int changed = em.createQuery("""
                 update SmallWin w set w.encryptedText=:text, w.textIv=:iv, w.textWrappedKey=:key, w.textKeyVersion=:keyVersion,
-                    w.occurredOn=:day, w.journalEntryId=:entry, w.updatedAt=:at, w.rowVersion=:next
+                    w.occurredOn=:day, w.journalEntryId=:entry, w.updatedAt=:at, w.rowVersion=:next,
+                    w.source='USER', w.sourceVersion=null
                 where w.userId=:user and w.id=:id and w.rowVersion=:expected
                 """).setParameter("text", win.text().ciphertext()).setParameter("iv", win.text().iv())
                 .setParameter("key", win.text().wrappedKey()).setParameter("keyVersion", win.text().keyVersion())
@@ -81,6 +88,7 @@ class JpaWinStore implements WinStore {
 
     private static Win win(SmallWin row) {
         return new Win(row.id, row.userId, new Encrypted(row.encryptedText, row.textIv, row.textWrappedKey, row.textKeyVersion),
-                row.occurredOn, row.journalEntryId, row.createdAt, row.updatedAt, row.rowVersion);
+                row.occurredOn, row.journalEntryId, row.createdAt, row.updatedAt, row.rowVersion,
+                row.sourceVersion);
     }
 }

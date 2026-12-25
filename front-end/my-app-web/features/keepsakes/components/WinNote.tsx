@@ -18,7 +18,7 @@ export function WinNote({ wins }: { wins: Win[] }) {
       <h4 className="font-space text-sm font-extrabold">{t('keepsakes.wins.noteTitle')}</h4>
       <div aria-live="polite" className="rounded-2xl border-2 border-black bg-white p-4">
         <p className="whitespace-pre-wrap break-words text-base">{win.text}</p>
-        <p className="mt-1 text-sm text-on-surface-variant">{formatDate(win.occurredOn, locale)}</p>
+        <p className="mt-1 text-sm text-on-surface-variant">{formatDate(win.occurredOn, locale)}{win.source === 'JOURNAL' && ` · ${t('keepsakes.wins.journal.label')}`}</p>
       </div>
       {wins.length > 1 && <button type="button" className="min-h-11 self-start text-sm font-bold underline cursor-pointer" onClick={() => setStep(step + 1)}>{t('keepsakes.wins.another')}</button>}
     </section>

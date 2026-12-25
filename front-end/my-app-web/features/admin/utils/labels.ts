@@ -94,6 +94,7 @@ export const aiOperationLabel = label({
   COMPANION_TURN: 'Gợi ý viết',
   INSIGHT_NARRATIVE: 'Diễn giải insight',
   PATTERN_EXTRACTION: 'Kiểu suy nghĩ',
+  SMALL_WIN_READING: 'Tiến bộ nhỏ từ nhật ký',
   TOPIC_GROUPING: 'Gom chủ đề',
   TOPIC_MERGE: 'Gộp chủ đề',
   FADED_CHECK: 'Kiểm tra chủ đề đã phai',

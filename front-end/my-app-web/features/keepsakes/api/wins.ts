@@ -1,7 +1,7 @@
 import { apiJson, apiJsonBody, apiQuery, apiResponse } from '@/lib/api/client';
 
-/** `journalEntryId` is null without a link and after the linked entry is deleted. */
-export type Win = { id: string; text: string; occurredOn: string; journalEntryId: string | null; version: number };
+/** `journalEntryId` is null without a link and after the linked entry is deleted. `JOURNAL`: a sentence AI found in that entry, not edited yet. */
+export type Win = { id: string; text: string; occurredOn: string; journalEntryId: string | null; version: number; source: 'USER' | 'JOURNAL' };
 export type WinPage = { items: Win[]; nextCursor: string | null };
 export type WinInput = { text: string; occurredOn: string; journalEntryId: string | null };
 

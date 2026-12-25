@@ -24,7 +24,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
-/** Small wins the user writes down (UC-19). Nothing is derived from the journal and AI never reads them. */
+/** Small wins (UC-19): what the user writes down, plus sentences {@link JournalWinService} found. AI never reads the user's notes. */
 @Service
 @ConditionalOnProperty(prefix = "mylog.identity", name = "enabled", havingValue = "true")
 public class SmallWinService {
@@ -32,19 +32,21 @@ public class SmallWinService {
     static final int MAX_TEXT = 500;
     static final int MAX_PAGE = 50;
     private static final LocalDate EARLIEST = LocalDate.of(1900, 1, 1);
-    private static final String TEXT = "small_wins.text";
+    static final String TEXT = "small_wins.text";
     private static final String CHANGED_ELSEWHERE = "Tiến bộ nhỏ đã được cập nhật ở nơi khác.";
 
     private final WinStore store;
+    private final JournalWinStore readings;
     private final JournalService journals;
     private final SensitiveDataCipher cipher;
     private final IdGenerator ids;
     private final UserProfileUseCase profiles;
     private final Clock clock;
 
-    public SmallWinService(WinStore store, JournalService journals, SensitiveDataCipher cipher, IdGenerator ids,
+    public SmallWinService(WinStore store, JournalWinStore readings, JournalService journals, SensitiveDataCipher cipher, IdGenerator ids,
                            UserProfileUseCase profiles, Clock clock) {
         this.store = store;
+        this.readings = readings;
         this.journals = journals;
         this.cipher = cipher;
         this.ids = ids;
@@ -70,12 +72,12 @@ public class SmallWinService {
         if (store.count(userId) >= MAX_WINS) throw new ConflictException("WIN_LIMIT_REACHED");
         UUID id = ids.next();
         Instant now = clock.instant();
-        var win = new WinStore.Win(id, userId, cipher.encrypt(TEXT, userId, id, clean), occurredOn, journalEntryId, now, now, 0);
+        var win = new WinStore.Win(id, userId, cipher.encrypt(TEXT, userId, id, clean), occurredOn, journalEntryId, now, now, 0, null);
         store.create(win);
         return view(win, journalEntryId);
     }
 
-    /** Partial update: {@code null} keeps the stored value and {@code unlinkEntry} removes the journal link. */
+    /** An edited sentence from the journal becomes the user's own note. Partial update: {@code null} keeps the stored value and {@code unlinkEntry} removes the journal link. */
     @Transactional
     public WinView update(UUID userId, UUID id, String text, LocalDate occurredOn, UUID journalEntryId,
                           boolean unlinkEntry, long expectedVersion) {
@@ -87,13 +89,17 @@ public class SmallWinService {
         var next = new WinStore.Win(id, userId, text == null ? old.text() : cipher.encrypt(TEXT, userId, id, text(text)),
                 occurredOn == null ? old.occurredOn() : occurredOn,
                 unlinkEntry ? null : journalEntryId == null ? old.journalEntryId() : journalEntryId,
-                old.createdAt(), clock.instant(), old.version() + 1);
+                old.createdAt(), clock.instant(), old.version() + 1, null);
         if (!store.update(next, expectedVersion)) throw new ConflictException(CHANGED_ELSEWHERE);
+        if (old.fromJournal()) readings.close(userId, old.journalEntryId(), clock.instant());
         return views(userId, List.of(next)).getFirst();
     }
 
     @Transactional
     public void delete(UUID userId, UUID id) {
+        var win = store.find(userId, id).orElseThrow(SmallWinService::notFound);
+        // Close first: a reading that is just finishing waits for this row and then stops.
+        if (win.fromJournal()) readings.close(userId, win.journalEntryId(), clock.instant());
         if (!store.delete(userId, id)) throw notFound();
     }
 
@@ -112,7 +118,7 @@ public class SmallWinService {
 
     private WinView view(WinStore.Win win, UUID entryId) {
         return new WinView(win.id(), cipher.decrypt(TEXT, win.userId(), win.id(), win.text()), win.occurredOn(), entryId,
-                win.createdAt(), win.updatedAt(), win.version());
+                win.createdAt(), win.updatedAt(), win.version(), win.fromJournal() ? "JOURNAL" : "USER");
     }
 
     private void checkDay(UUID userId, LocalDate day) {
