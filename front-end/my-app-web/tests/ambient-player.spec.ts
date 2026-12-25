@@ -147,7 +147,7 @@ test.describe('ambient music player', () => {
     await expect.poll(() => contextStates(page)).toEqual(['running']);
     await expect(miniPlayer(page)).toHaveCount(0); // the panel already shows the player
 
-    await page.getByRole('tab', { name: 'Thở 2 phút' }).click();
+    await page.getByRole('tab', { name: 'Thở chậm' }).click();
     await page.getByRole('button', { name: 'Bắt đầu thở' }).click();
     await expect(page.getByRole('button', { name: 'Dừng thở' })).toBeVisible();
     await expect(miniPlayer(page)).toContainText('Tiếng mưa rơi êm dịu');

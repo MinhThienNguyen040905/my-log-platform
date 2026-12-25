@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, type ReactNode } from 'react';
-import { Disc3, Mail, Wind, X } from 'lucide-react';
+import { Disc3, Mail, ToyBrick, Wind, X } from 'lucide-react';
 import type { AmbientPlayer } from '../../hooks/useAmbientPlayer';
 import type { BreathPhase } from '../../hooks/useBreathingTimer';
 import { VinylPlayer } from '../ambient-player/VinylPlayer';
 import { BreathingExercise } from './BreathingExercise';
+import { CalmPlayTab } from './CalmPlayTab';
 
-export type CalmingTab = 'BREATHING' | 'MUSIC' | 'NOTES';
+export type CalmingTab = 'BREATHING' | 'MUSIC' | 'PLAY' | 'NOTES';
 
 interface CalmingToolsPanelProps {
   tab: CalmingTab;
@@ -22,14 +23,15 @@ interface CalmingToolsPanelProps {
 }
 
 const TABS: { id: CalmingTab; label: string; icon: typeof Wind }[] = [
-  { id: 'BREATHING', label: 'Thở 2 phút', icon: Wind },
+  { id: 'BREATHING', label: 'Thở chậm', icon: Wind },
   { id: 'MUSIC', label: 'Nhạc dịu', icon: Disc3 },
+  { id: 'PLAY', label: 'Chơi dịu', icon: ToyBrick },
   { id: 'NOTES', label: 'Lời nhắn', icon: Mail },
 ];
 
 /**
  * Panel Công cụ dịu: cùng khung và cách xếp chỗ với panel Trợ lý (bottom sheet dưới 640px, panel nổi
- * bên phải tới 1279px, cột thứ hai của trang viết từ 1280px). Thở và nhạc không gọi mạng, không cần
+ * bên phải tới 1279px, cột thứ hai của trang viết từ 1280px). Thở, nhạc và chơi không gọi API, không cần
  * consent; chỉ thẻ Lời nhắn tải thư của người dùng khi được mở.
  */
 export function CalmingToolsPanel({
@@ -38,7 +40,8 @@ export function CalmingToolsPanel({
   const tabs = notes ? TABS : TABS.filter(({ id }) => id !== 'NOTES');
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      // Escape trước hết thu nhỏ Chơi dịu đang mở toàn màn hình.
+      if (event.key === 'Escape' && !document.querySelector('dialog:modal')) onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -110,6 +113,8 @@ export function CalmingToolsPanel({
           />
         ) : tab === 'MUSIC' ? (
           <VinylPlayer player={player} />
+        ) : tab === 'PLAY' ? (
+          <CalmPlayTab onBackToWriting={onClose} onBreathe={() => { onTabChange('BREATHING'); if (!breathing.running) onStartBreathing(); }} />
         ) : notes}
       </div>
     </div>

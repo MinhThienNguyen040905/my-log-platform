@@ -4,7 +4,7 @@
 
 > **Trạng thái spec:** điền từ code ngày 2026-11-20, **chờ xác nhận**.
 
-Mục tiêu, thói quen, đánh dấu hoàn thành, chuỗi ngày, liên hệ giữa thói quen và tâm trạng. Chơi dịu trong bảng Công cụ dịu đã có spec, chưa có code.
+Mục tiêu, thói quen, đánh dấu hoàn thành, chuỗi ngày, liên hệ giữa thói quen và tâm trạng. Chơi dịu nằm trong bảng Công cụ dịu của trang viết.
 
 - **Module backend:** `com.mylog.selfcare`
 - **API gốc:** `/api/v1/self-care`
@@ -23,7 +23,7 @@ Giúp người dùng duy trì những việc nhỏ chăm sóc bản thân, trong
 ## 2. Use case
 
 - [UC-16 — Đặt mục tiêu và theo dõi thói quen tự chăm sóc](UC-16-goals-habits.md)
-- [UC-34 — Chơi dịu](UC-34-calm-play.md) (chưa có code)
+- [UC-34 — Chơi dịu](UC-34-calm-play.md)
 
 ## 3. Business rule và phân quyền chung
 
@@ -71,7 +71,7 @@ Giúp người dùng duy trì những việc nhỏ chăm sóc bản thân, trong
 | Backend | đã kiểm chứng | UC-16: `M5IntegrationTest`, `HabitScheduleTest`, `HabitMoodAssociationTest` |
 | Web | xong | UC-16: thẻ thói quen và danh sách mục tiêu trên trang Insight; chưa có Playwright riêng |
 | Mobile | xong | UC-16 trong tab Góc thấu hiểu: pop-up mục tiêu/thói quen (mẫu, `DAILY`/`WEEKLY`), thẻ theo dõi tuần, sửa/xóa. Pop-up đã kiểm tra trên Expo web; luồng tạo thật nằm trong `e2e-expo-web.mjs` (chưa chạy) |
-| UC-34 | chưa làm | |
+| UC-34 | đang làm | Web xong, không cần backend; mobile chưa làm |
 
 ## 8. Câu hỏi mở
 
