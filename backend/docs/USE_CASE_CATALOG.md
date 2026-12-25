@@ -196,7 +196,7 @@ Các nhãn trạng thái trong catalog bên dưới là ảnh chụp ngày 2026-
 
 **Luồng dự kiến:** Mở Công cụ dịu → chọn bong bóng hoặc cục tức. Không lưu gì.
 
-**Hiện trạng:** Đã có [spec](../../spec/09-selfcare/UC-34-calm-play.md), chưa có code.
+**Hiện trạng:** Có trên web theo [spec](../../spec/09-selfcare/UC-34-calm-play.md); mobile chưa làm.
 
 ## E. Người dùng: phản hồi và quyền đối với dữ liệu
 
