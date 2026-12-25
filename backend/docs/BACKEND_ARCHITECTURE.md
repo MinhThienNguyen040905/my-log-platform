@@ -367,7 +367,7 @@ Chỉ tính/hiển thị correlation khi đạt minimum sample size được c�
 
 ### Đề xuất sản phẩm sau M5: self-compassion
 
-Hai luồng **chưa triển khai** được mô tả trong [spec Hộp lưu giữ](../../spec/16-keepsakes/README.md): thư do người dùng viết để tự đọc lại, và kho điểm sáng nhỏ có xác nhận trước khi lưu. Đây không phải đầu ra mặc định của `JournalAnalyzer` hoặc report hiện có.
+Hai luồng được mô tả trong [spec Hộp lưu giữ](../../spec/16-keepsakes/README.md): thư do người dùng viết để tự đọc lại (đã có, module `keepsake`), và kho điểm sáng nhỏ có xác nhận trước khi lưu (**chưa triển khai**). Đây không phải đầu ra mặc định của `JournalAnalyzer` hoặc report hiện có.
 
 - Điểm check-in thấp không mở, gửi hay mời đọc thư; không thay thế `SAFETY_FLOW` bằng nội dung cũ.
 - Trích xuất điểm sáng, nếu được bổ sung, chỉ dùng bài/phiên bản đã lưu, sau consent và safety; người dùng sửa hoặc từ chối trước khi tạo mục riêng. Không dùng `sentiment` làm bằng chứng một sự kiện đã xảy ra.

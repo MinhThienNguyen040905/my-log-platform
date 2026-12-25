@@ -12,12 +12,14 @@ export interface SafetyModalProps {
   onClose: () => void;
   onNavigateHome?: () => void;
   detectedKeywords?: string[];
+  closeLabel?: string;
 }
 
 export function SafetyModal({
   isOpen,
   onClose,
   onNavigateHome,
+  closeLabel = 'Tiếp tục viết sổ',
 }: SafetyModalProps) {
   const [resources, setResources] = useState<ApprovedSafetyResource[]>([]);
 
@@ -125,7 +127,7 @@ export function SafetyModal({
             onClick={onClose}
             className="text-xs font-space font-bold ml-auto"
           >
-            Tiếp tục viết sổ
+            {closeLabel}
           </NeoButton>
         </div>
       </div>

@@ -53,6 +53,7 @@ class M7IntegrationTest {
     @Autowired SensitiveDataCipher cipher;
     @Autowired UserProfileUseCase profiles;
     @Autowired ExportService exports;
+    @Autowired com.mylog.keepsake.application.FutureLetterService letters;
     @Autowired AccountDeletionService deletion;
     @Autowired FeedbackService feedback;
     @Autowired IdentityStore identity;
@@ -85,6 +86,7 @@ class M7IntegrationTest {
     @Test void exportIsEncryptedOwnerScopedAndGrantExpires() throws Exception {
         UUID owner=user(), stranger=user();
         feedback.submit(owner,"OTHER","Nhật ký thử nghiệm 😀");
+        letters.create(owner,"Synthetic envelope","Synthetic sealed letter",java.time.LocalDate.of(2030,1,1));
         var deletedEntry=journal.create(owner,new CreateJournalEntryCommand("Retained soft deleted journal",
                 mapper.readTree("{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"A past day\"}]}]}"),
                 null,NOW,"Asia/Ho_Chi_Minh",null,null,null,null,null),
@@ -104,6 +106,7 @@ class M7IntegrationTest {
         String csv=new String(exports.download(owner,request.id(),expires,signature).bytes(),java.nio.charset.StandardCharsets.UTF_8);
         assertTrue(csv.contains("@example.test"));
         assertTrue(csv.contains("Retained soft deleted journal"));
+        assertTrue(csv.contains("future_letter") && csv.contains("Synthetic sealed letter"));
         mvc.perform(get("/api/v1/exports/{id}/file",request.id())
                 .param("expires",Long.toString(expires)).param("signature",signature))
                 .andExpect(status().isUnauthorized());

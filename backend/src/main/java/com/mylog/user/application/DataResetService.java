@@ -14,7 +14,7 @@ import java.util.UUID;
 
 /**
  * "Start a new journey": permanently deletes the user's journal, check-ins, analyses, insights, reports,
- * self-care data, exports, feedback and safety events, keeping the account. Accounts with a password confirm
+ * self-care data, letters, exports, feedback and safety events, keeping the account. Accounts with a password confirm
  * it (rate limited); passwordless (Google) accounts must have signed in within the last 10 minutes.
  * Stored image files are removed after the database commit.
  */

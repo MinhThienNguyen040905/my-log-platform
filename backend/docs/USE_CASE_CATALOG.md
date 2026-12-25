@@ -172,7 +172,7 @@ Các nhãn trạng thái trong catalog bên dưới là ảnh chụp ngày 2026-
 
 **Luồng dự kiến:** Viết thư → chọn ngày mở hoặc mở lúc nào cũng được → đến ngày có thẻ báo nhỏ trong ứng dụng, tắt được. Không gửi email, không mời đọc vì điểm tâm trạng thấp.
 
-**Hiện trạng:** Đã có [spec](../../spec/16-keepsakes/UC-18-future-self-letter.md), chưa có code.
+**Hiện trạng:** Có backend và web theo [spec](../../spec/16-keepsakes/UC-18-future-self-letter.md); mobile chưa làm.
 
 ### UC-19 — Lưu và xem lại những tiến bộ nhỏ
 

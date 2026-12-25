@@ -7,6 +7,7 @@ import com.mylog.journal.application.JournalTagService;
 import com.mylog.analysis.application.AnalysisQueries;
 import com.mylog.insight.application.InsightService;
 import com.mylog.insight.application.ThinkingPatternService;
+import com.mylog.keepsake.application.FutureLetterService;
 import com.mylog.reporting.application.ReportService;
 import com.mylog.feedback.application.FeedbackService;
 import com.mylog.selfcare.application.SelfCareService;
@@ -31,14 +32,17 @@ class ExportSnapshot {
     private final CheckinService checkins;
     private final SelfCareService selfcare;
     private final ThinkingPatternService patterns;
+    private final FutureLetterService letters;
     ExportSnapshot(IdentityService identity, UserProfileUseCase profiles, JournalService journals,
                    JournalTagService tags,AnalysisQueries analyses,InsightService insights,ReportService reports,
                    FeedbackService feedback,
-                   CheckinService checkins, SelfCareService selfcare, ThinkingPatternService patterns) {
+                   CheckinService checkins, SelfCareService selfcare, ThinkingPatternService patterns,
+                   FutureLetterService letters) {
         this.identity=identity; this.profiles=profiles; this.journals=journals;
         this.tags=tags;this.analyses=analyses;this.insights=insights;this.reports=reports;
         this.feedback=feedback;
         this.checkins=checkins; this.selfcare=selfcare; this.patterns=patterns;
+        this.letters=letters;
     }
     record Row(String section, String id, Object value) {}
     List<Row> capture(UUID userId) {
@@ -58,6 +62,7 @@ class ExportSnapshot {
         checkins.exportAll(userId).forEach(c -> rows.add(new Row("checkin",c.id().toString(),c)));
         selfcare.goals(userId).forEach(g -> rows.add(new Row("goal",g.id().toString(),g)));
         selfcare.exportCompletions(userId).forEach(c -> rows.add(new Row("habit_completion",c.id().toString(),c)));
+        letters.exportAll(userId).forEach(l -> rows.add(new Row("future_letter",l.id().toString(),l)));
         feedback.exportOwn(userId).forEach(f -> rows.add(new Row("feedback",f.id().toString(),f)));
         // Code, period and feedback only; quotes of the user's own words are not exported.
         patterns.exportAll(userId).forEach(p -> rows.add(new Row("thinking_pattern",String.valueOf(p.get("id")),p)));

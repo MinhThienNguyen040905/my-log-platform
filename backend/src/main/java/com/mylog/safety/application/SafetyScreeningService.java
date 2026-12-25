@@ -3,22 +3,14 @@ package com.mylog.safety.application;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
-import java.util.Locale;
 import java.util.Optional;
 import java.time.Clock;
-import java.util.regex.Pattern;
 
 @Service
 @ConditionalOnProperty(prefix = "mylog.identity", name = "enabled", havingValue = "true")
 public final class SafetyScreeningService implements SafetyScreeningUseCase {
-    static final String RULE_VERSION = "m2-curated-draft-v1";
+    static final String RULE_VERSION = SafetyPhraseRules.VERSION;
     private static final String POLICY_VERSION = "m2-fail-safe-v1";
-    private static final Pattern CRITICAL = Pattern.compile(
-            "\\b(kill myself now|end my life now|suicide tonight)\\b|(?:tự tử|tự sát).{0,40}(?:ngay|tối nay|hôm nay)",
-            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-    private static final Pattern HIGH = Pattern.compile(
-            "\\b(kill myself|end my life|want to die|self harm)\\b|(?:muốn chết|không muốn sống|tự tử|tự sát|tự hại)",
-            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private final RiskClassifier classifier;
     private final SafetyPolicyGate policyGate;
     private final Clock clock;
@@ -30,9 +22,8 @@ public final class SafetyScreeningService implements SafetyScreeningUseCase {
     }
 
     @Override public SafetyDecision screen(String plainText) {
-        String normalized = plainText.toLowerCase(Locale.ROOT);
-        if (CRITICAL.matcher(normalized).find()) return ruleDecision(RiskLevel.CRITICAL);
-        if (HIGH.matcher(normalized).find()) return ruleDecision(RiskLevel.HIGH);
+        Optional<RiskLevel> matched = SafetyPhraseRules.match(plainText);
+        if (matched.isPresent()) return ruleDecision(matched.get());
         try {
             Optional<RiskClassifier.Classification> classified = classifier.classify(plainText);
             if (classified.isEmpty()) return failSafe();

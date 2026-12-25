@@ -2,7 +2,7 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 
-> **Trạng thái spec:** viết theo kế hoạch người dùng đã duyệt ngày 2026-12-25, **chưa có code**. Các mục ghi "đề xuất" là phần còn chờ xác nhận.
+> **Trạng thái spec:** viết theo kế hoạch người dùng đã duyệt ngày 2026-12-25, đã có code trên backend và web. Các mục ghi "đề xuất" là phần còn chờ xác nhận.
 
 - **Feature:** [Hộp lưu giữ](README.md)
 - **Catalog:** UC-18 trong [`USE_CASE_CATALOG.md`](../../backend/docs/USE_CASE_CATALOG.md) (bổ trợ, spec này được ưu tiên)
@@ -40,7 +40,7 @@ Người dùng đã đăng nhập.
 - Danh sách và thẻ báo không bao giờ trả nội dung thư. Nội dung chỉ được trả sau thao tác mở.
 - Không gửi email hay thông báo đẩy.
 - AI không viết, không đọc và không phân tích thư. Kiểm tra nguy cơ dùng bộ quy tắc có sẵn của backend ([08-safety](../08-safety/README.md)), chỉ phần so khớp cụm từ, không gọi bộ phân loại, không gửi nội dung đi đâu và không lưu kết quả kiểm tra.
-- Bộ quy tắc có thể bỏ sót lời từ biệt viết nhẹ nhàng, nên trang viết thư luôn có liên kết "Nguồn hỗ trợ" (đề xuất).
+- Bộ quy tắc chỉ bắt các cụm từ rõ ràng và có thể bỏ sót lời từ biệt viết nhẹ nhàng, nên trang viết thư luôn có liên kết "Nguồn hỗ trợ" (đề xuất).
 - Lá thư không thay thế hoặc trì hoãn hướng dẫn an toàn ([UC-14](../08-safety/UC-14-risk-guidance.md)).
 
 ## 6. API liên quan
@@ -54,18 +54,19 @@ Nhóm `/keepsakes/letters` và `/keepsakes/preferences` trong [README mục 4](R
 
 ## 8. Tiêu chí chấp nhận
 
-- [ ] Tạo, đổi ngày, mở, mở sớm có xác nhận và xóa; người khác nhận `404`.
-- [ ] Danh sách không chứa nội dung thư; thư chưa đến ngày không có trong thẻ Lời nhắn.
-- [ ] Thẻ báo hiện đúng ngày theo múi giờ hồ sơ, đóng và tắt hẳn được.
-- [ ] Thư synthetic có dấu hiệu nguy cơ vẫn lưu và hiện nguồn hỗ trợ; bộ kiểm tra lỗi cũng vậy.
-- [ ] Có trong export; bị xóa khi xóa tài khoản và "Bắt đầu lại".
+- [x] Tạo, đổi ngày, mở, mở sớm có xác nhận và xóa; người khác nhận `404`.
+- [x] Danh sách không chứa nội dung thư; thư chưa đến ngày không có trong thẻ Lời nhắn.
+- [x] Thẻ báo hiện đúng ngày theo múi giờ hồ sơ, đóng và tắt hẳn được.
+- [x] Thư synthetic có dấu hiệu nguy cơ vẫn lưu và hiện nguồn hỗ trợ.
+- [ ] Bộ kiểm tra bị lỗi thì vẫn lưu và hiện nguồn hỗ trợ (đã có code, chưa có test).
+- [x] Có trong export; bị xóa khi xóa tài khoản và "Bắt đầu lại".
 
 ## 9. Trạng thái triển khai
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | chưa làm | |
-| Web | chưa làm | |
+| Backend | đã kiểm chứng | `FutureLetterService`, `KeepsakeController`, `V34` (chưa áp dụng lên database đang cấu hình); `KeepsakeIntegrationTest`, `M7IntegrationTest`, `DataResetIntegrationTest` |
+| Web | đã kiểm chứng | `features/keepsakes`, thẻ Lời nhắn trong `CalmingToolsPanel`; Playwright `keepsakes.spec.ts` với API giả lập |
 | Mobile | chưa làm | Làm sau web |
 
 ## 10. Câu hỏi mở

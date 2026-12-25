@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect } from 'react';
-import { Disc3, Wind, X } from 'lucide-react';
+import { useEffect, type ReactNode } from 'react';
+import { Disc3, Mail, Wind, X } from 'lucide-react';
 import type { AmbientPlayer } from '../../hooks/useAmbientPlayer';
 import type { BreathPhase } from '../../hooks/useBreathingTimer';
 import { VinylPlayer } from '../ambient-player/VinylPlayer';
 import { BreathingExercise } from './BreathingExercise';
 
-export type CalmingTab = 'BREATHING' | 'MUSIC';
+export type CalmingTab = 'BREATHING' | 'MUSIC' | 'NOTES';
 
 interface CalmingToolsPanelProps {
   tab: CalmingTab;
@@ -17,20 +17,25 @@ interface CalmingToolsPanelProps {
   onStartBreathing: () => void;
   onStopBreathing: () => void;
   player: AmbientPlayer;
+  /** Nội dung thẻ Lời nhắn, do trang ghép vào để journal không phụ thuộc feature keepsakes. */
+  notes?: ReactNode;
 }
 
 const TABS: { id: CalmingTab; label: string; icon: typeof Wind }[] = [
   { id: 'BREATHING', label: 'Thở 2 phút', icon: Wind },
   { id: 'MUSIC', label: 'Nhạc dịu', icon: Disc3 },
+  { id: 'NOTES', label: 'Lời nhắn', icon: Mail },
 ];
 
 /**
  * Panel Công cụ dịu: cùng khung và cách xếp chỗ với panel Trợ lý (bottom sheet dưới 640px, panel nổi
- * bên phải tới 1279px, cột thứ hai của trang viết từ 1280px). Không gọi mạng, không cần consent.
+ * bên phải tới 1279px, cột thứ hai của trang viết từ 1280px). Thở và nhạc không gọi mạng, không cần
+ * consent; chỉ thẻ Lời nhắn tải thư của người dùng khi được mở.
  */
 export function CalmingToolsPanel({
-  tab, onTabChange, onClose, breathing, onStartBreathing, onStopBreathing, player,
+  tab, onTabChange, onClose, breathing, onStartBreathing, onStopBreathing, player, notes,
 }: CalmingToolsPanelProps) {
+  const tabs = notes ? TABS : TABS.filter(({ id }) => id !== 'NOTES');
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -65,8 +70,8 @@ export function CalmingToolsPanel({
         </button>
       </div>
 
-      <div role="tablist" aria-label="Chọn công cụ dịu" className="grid grid-cols-2 gap-2 border-b border-black/15 p-3">
-        {TABS.map(({ id, label, icon: Icon }) => {
+      <div role="tablist" aria-label="Chọn công cụ dịu" className="flex gap-2 border-b border-black/15 p-3">
+        {tabs.map(({ id, label, icon: Icon }) => {
           const selected = tab === id;
           return (
             <button
@@ -77,7 +82,7 @@ export function CalmingToolsPanel({
               aria-selected={selected}
               aria-controls={`calming-tabpanel-${id}`}
               onClick={() => onTabChange(id)}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-black px-3 py-2 font-space text-xs font-extrabold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
+              className={`inline-flex flex-1 flex-col items-center justify-center gap-1 rounded-xl border-2 border-black px-1 py-2 font-space text-xs font-extrabold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
                 selected ? 'bg-primary-container shadow-neo-sm' : 'bg-white hover:bg-lime-100'
               }`}
             >
@@ -103,9 +108,9 @@ export function CalmingToolsPanel({
             onStart={onStartBreathing}
             onStop={onStopBreathing}
           />
-        ) : (
+        ) : tab === 'MUSIC' ? (
           <VinylPlayer player={player} />
-        )}
+        ) : notes}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { JournalEditor } from '@/features/journal';
+import { KeepsakeNotes } from '@/features/keepsakes';
 
 export const metadata = {
   title: 'Soạn thảo nhật ký - MyLog',
@@ -6,5 +7,5 @@ export const metadata = {
 };
 
 export default function JournalEditorPage() {
-  return <JournalEditor />;
+  return <JournalEditor notes={<KeepsakeNotes />} />;
 }
