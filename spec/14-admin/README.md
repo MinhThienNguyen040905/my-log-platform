@@ -36,6 +36,7 @@ Quản lý tài khoản, vận hành, tác vụ lỗi, nguồn hỗ trợ và qu
 - [UC-28 — Duyệt nguồn hỗ trợ và quy tắc phản hồi an toàn](UC-28-safety-resources-rules.md)
 - [UC-30 — Quản lý gói tài khoản (Free/Pro)](UC-30-account-plan.md)
 - [UC-31 — Xem mức sử dụng API và tình trạng hệ thống](UC-31-usage-system-status.md)
+- [UC-32 — Xác minh hai lớp cho quản trị viên](UC-32-admin-mfa.md) (chưa làm)
 
 ## 3. Business rule và phân quyền
 
@@ -155,5 +156,5 @@ Bản mẫu giao diện: [`artifacts/admin-mockup/index.html`](../../artifacts/a
 ## 8. Câu hỏi mở
 
 - ~~Gán/thu hồi vai trò có cần API không?~~ Quyết định 2026-12-24: chỉ một admin, gán qua DB.
-- MFA cho quản trị là điều kiện phát hành (M8). Chưa có thiết kế.
+- MFA cho quản trị là điều kiện phát hành (M8). Spec [UC-32](UC-32-admin-mfa.md) đã xác nhận ngày 2026-12-24, chưa có code.
 - Phân tích AI ở môi trường thật vẫn bị chặn vì chưa có policy safety được duyệt. Mở được khi có một classifier đạt đánh giá và ít nhất một nguồn hỗ trợ đã duyệt ([UC-28](UC-28-safety-resources-rules.md)).

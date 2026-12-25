@@ -88,7 +88,7 @@ Quản trị viên (vai trò `ADMIN`), quyền `safety:manage`.
 - **Duyệt policy mở nhiều tính năng cùng lúc:** phân tích nhật ký, companion, và lời văn AI cho insight. Mỗi tính năng vẫn cần cấu hình riêng và consent `AI_PROCESSING` như hiện nay.
 - **Bài tồn:** mọi bài từng bị `FAIL_SAFE` vẫn nằm trong hàng đợi sàng lọc lại, thử lại cách nhau tối đa khoảng 21 phút, không hết hạn. Sau khi duyệt policy, các bài này lần lượt được sàng lọc lại; bài đạt và chủ bài còn consent sẽ được phân tích, có tốn chi phí AI. Vì vậy phải hiện số bài chờ trước khi duyệt.
 - **Đổi policy không được làm kẹt bài.** Bài đã được cho phép theo policy cũ mà chưa phân tích xong sẽ chuyển `BLOCKED_BY_SAFETY` khi policy đổi. Lúc đó bài được đưa vào hàng đợi sàng lọc lại, và khi đạt theo policy mới thì job đã dừng vì `POLICY_BLOCKED` được chạy lại từ đầu.
-- **Giới hạn đã biết:** bài ở `ANALYSIS_FAILED` hoặc `NOT_REQUESTED` được sàng lọc theo policy cũ thì sau khi đổi policy, chủ bài bấm phân tích lại sẽ nhận `409` cho đến khi sửa bài. Admin chạy lại job lỗi (UC-25) thì bài được sàng lọc lại.
+- Bài đã dừng từ trước (`ANALYSIS_FAILED`, `NOT_REQUESTED`) không tự chạy lại khi đổi policy. Chủ bài bấm phân tích lại thì bài được sàng lọc lại theo policy hiện tại ([05-ai-analysis](../05-ai-analysis.md)).
 - Luật từ khóa vẫn nằm trong code (`m2-curated-draft-v1`). Trang safety chỉ hiện phiên bản, không sửa được luật.
 
 ### 5.4 Ngoài phạm vi giai đoạn này
@@ -158,7 +158,7 @@ Mọi endpoint dưới `/api/v1/admin/safety`, cần `safety:manage`; thiếu đ
 
 - [ ] Có ít nhất một nguồn hỗ trợ thật đã xác minh cho `vi-VN`/`VN`.
 - [ ] Classifier đạt ngưỡng đánh giá đã chốt trước khi chấm.
-- [ ] Admin có MFA ([14-admin](README.md#8-câu-hỏi-mở)).
+- [ ] Admin có MFA ([UC-32](UC-32-admin-mfa.md)).
 
 ## 9. Trạng thái triển khai
 

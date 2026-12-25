@@ -43,7 +43,8 @@ class JournalAnalysisOutboxHandler implements OutboxHandler {
         if (!List.of("PENDING", "ANALYSIS_OUTDATED").contains(rows.getFirst()[2].toString())) return;
         String key = "journal-analysis:" + entryId + ":" + version;
         UUID jobId = ids.next();
-        // A job stopped by a policy change runs again once the entry passed screening under the new policy.
+        // A finished job of this version runs again: the entry waits for analysis, so it was screened again after
+        // the job stopped or failed. A repeated event changes nothing, because the entry is no longer waiting.
         int queued = em.createNativeQuery("""
                 INSERT INTO ai_jobs (id,job_type,aggregate_type,aggregate_id,user_id,status,
                     priority,attempt,max_attempts,available_at,idempotency_key,payload,payload_version,created_at)
@@ -51,7 +52,7 @@ class JournalAnalysisOutboxHandler implements OutboxHandler {
                     jsonb_build_object('aggregateId',cast(?2 as text),'contentVersion',?6),1,?4)
                 ON CONFLICT (idempotency_key) DO UPDATE SET status='PENDING', attempt=0, available_at=excluded.available_at,
                     last_error_code=NULL, last_error_summary=NULL, finished_at=NULL
-                    WHERE ai_jobs.status='FAILED' AND ai_jobs.last_error_code='POLICY_BLOCKED'
+                    WHERE ai_jobs.status IN ('FAILED','DEAD')
                 """).setParameter(1, jobId).setParameter(2, entryId).setParameter(3, rows.getFirst()[0])
                 .setParameter(4, clock.instant())
                 .setParameter(5, key)

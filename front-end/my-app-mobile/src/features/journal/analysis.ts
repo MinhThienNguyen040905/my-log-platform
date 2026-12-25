@@ -26,8 +26,10 @@ export async function getAnalysis(entryId: string): Promise<JournalAnalysis> {
   return (await apiRequest(`/journal-entries/${encodeURIComponent(entryId)}/analysis`)).json() as Promise<JournalAnalysis>;
 }
 
-export async function retryAnalysis(entryId: string): Promise<void> {
-  await apiRequest(`/journal-entries/${encodeURIComponent(entryId)}/analysis:retry`, { method: 'POST' });
+/** Trả về trạng thái mới: bài có thể được sàng lọc lại và bị chặn ngay trong lần thử lại này. */
+export async function retryAnalysis(entryId: string): Promise<string> {
+  const response = await apiRequest(`/journal-entries/${encodeURIComponent(entryId)}/analysis:retry`, { method: 'POST' });
+  return ((await response.json()) as { status: string }).status;
 }
 
 /** Nhãn cho mã cảm xúc / chủ đề mà backend chấp nhận (AnalysisOutputValidator). Mã lạ không hiển thị. */

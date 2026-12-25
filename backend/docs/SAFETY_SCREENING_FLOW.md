@@ -286,6 +286,8 @@ Response `JournalEntryResponse` và `JournalSummaryResponse` trả về `riskLev
 
 Nếu policy bị thu hồi hoặc hết hiệu lực giữa chừng, job dừng với `POLICY_BLOCKED` và bài chuyển sang `BLOCKED_BY_SAFETY`; kết quả đang có không được dùng. Cùng lúc, `JournalService.block` phát `SafetyRescreenRequested`, nên bài được sàng lọc lại như mục 8.1; khi đạt theo policy mới, job đã dừng được chạy lại từ đầu.
 
+Bài đã dừng từ trước (`ANALYSIS_FAILED`, `NOT_REQUESTED`) được sàng lọc lại khi chủ bài bấm phân tích lại (`JournalService.rescreenForRetry`).
+
 ## 9. Sàng lọc gợi ý viết và đầu ra AI
 
 Cùng `SafetyScreeningUseCase` được dùng ở các luồng khác, với cùng luật và policy:

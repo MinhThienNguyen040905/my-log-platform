@@ -15,12 +15,13 @@ export function AnalysisCard({ entryId, initialStatus, onSafety, showSafety }: P
   const { analysis, error, timedOut, restart } = useEntryAnalysis(entryId, initialStatus);
   const [busy, setBusy] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
+  const [blockedByRetry, setBlockedByRetry] = useState(false);
   const [open, setOpen] = useState(false);
   const status = analysis?.status ?? initialStatus;
 
   const retry = async () => {
     setBusy(true); setRetryError(null);
-    try { await retryAnalysis(entryId); restart(); }
+    try { setBlockedByRetry(await retryAnalysis(entryId) === 'BLOCKED_BY_SAFETY'); restart(); }
     catch (cause) { setRetryError(retryErrorMessage(cause)); }
     finally { setBusy(false); }
   };
@@ -56,7 +57,7 @@ export function AnalysisCard({ entryId, initialStatus, onSafety, showSafety }: P
           ? 'Bạn vừa sửa bài, gợi ý đang được cập nhật…' : 'Đang đọc trang viết của bạn…'}</AppText>)
     : status === 'BLOCKED_BY_SAFETY' ? <>
       <AppText>Trang này không có gợi ý tự động. Nếu bạn đang thấy khó khăn, bạn có thể xem các cách tìm hỗ trợ.</AppText>
-      {showSafety ? <AppButton title="Xem hỗ trợ an toàn" variant="secondary" onPress={onSafety} /> : null}
+      {showSafety || blockedByRetry ? <AppButton title="Xem hỗ trợ an toàn" variant="secondary" onPress={onSafety} /> : null}
     </> : status === 'ANALYSIS_FAILED'
       ? <AppText>Chưa tạo được gợi ý cho trang này.</AppText>
       : <AppText>Trang này chưa được phân tích.</AppText>}

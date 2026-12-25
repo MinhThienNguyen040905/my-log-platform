@@ -260,6 +260,61 @@ class AiPipelineIntegrationTest {
         assertEquals(0, jdbc.queryForObject("select count(*) from outbox_events where aggregate_id=? and status<>'PUBLISHED'", Integer.class, entry));
     }
 
+    @Test void retryAfterAPolicyChangeScreensTheEntryAgain() throws Exception {
+        UUID owner = user();
+        approve(owner);
+        UUID withoutConsent = journal.create(owner, command("Synthetic consent later"), "retry-" + UUID.randomUUID()).id();
+        outbox.poll();
+        jobs.poll();
+        assertEquals("NOT_REQUESTED", journal.get(owner, withoutConsent).analysisStatus());
+        users.decideConsent(owner, "AI_PROCESSING", "v1", true);
+        UUID failed = failedEntry(owner), risky = failedEntry(owner), undecided = failedEntry(owner);
+
+        // A new policy: the entries passed under the old one.
+        approve(owner);
+        for (UUID entry : List.of(withoutConsent, failed)) {
+            retry(owner, entry, 200, "PENDING");
+            outbox.poll();
+            jobs.poll();
+            assertEquals("ANALYZED", journal.get(owner, entry).analysisStatus());
+            assertEquals(List.of("SUCCEEDED"), jdbc.queryForList("select status from ai_jobs where aggregate_id=?", String.class, entry));
+        }
+
+        // Without a policy the entry waits, and is analyzed once one is approved.
+        retirePolicies();
+        retry(owner, undecided, 200, "BLOCKED_BY_SAFETY");
+        approve(owner);
+        outbox.poll();
+        outbox.poll();
+        jobs.poll();
+        assertEquals("ANALYZED", journal.get(owner, undecided).analysisStatus());
+
+        // The new screening counts, not the old permission.
+        when(classifier.classify(anyString())).thenReturn(Optional.of(new RiskClassifier.Classification(
+                "synthetic-test", "v1", RiskLevel.HIGH, new BigDecimal("0.99"))));
+        retry(owner, risky, 200, "BLOCKED_BY_SAFETY");
+        assertEquals("HIGH", journal.get(owner, risky).riskLevel());
+        outbox.poll();
+        jobs.poll();
+        assertEquals("DEAD", jdbc.queryForObject("select status from ai_jobs where aggregate_id=?", String.class, risky));
+        retry(owner, risky, 409, null);
+    }
+
+    /** An entry whose analysis was allowed but ran out of attempts just now. */
+    private UUID failedEntry(UUID owner) {
+        UUID entry = journal.create(owner, command("Synthetic failure"), "retry-" + UUID.randomUUID()).id();
+        outbox.poll();
+        jdbc.update("update ai_jobs set status='DEAD', last_error_code='PROVIDER_UNAVAILABLE', finished_at=now() where aggregate_id=?", entry);
+        jdbc.update("update journal_entries set analysis_status='ANALYSIS_FAILED' where id=?", entry);
+        return entry;
+    }
+
+    private void retry(UUID owner, UUID entry, int expected, String analysisStatus) throws Exception {
+        var result = mvc.perform(post("/api/v1/journal-entries/{id}/analysis:retry", entry)
+                .with(jwt().jwt(jwt -> jwt.subject(owner.toString())))).andExpect(status().is(expected));
+        if (analysisStatus != null) result.andExpect(jsonPath("$.status").value(analysisStatus));
+    }
+
     private void dueNow(UUID entry) {
         jdbc.update("update outbox_events set available_at=now()-interval '1 second' where aggregate_id=? and status='FAILED'", entry);
     }

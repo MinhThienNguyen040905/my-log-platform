@@ -36,7 +36,9 @@ public class AnalysisRetryService {
         if ("PENDING".equals(entry.analysisStatus()) || "ANALYZING".equals(entry.analysisStatus()))
             return entry.analysisStatus();
         if (!users.isConsentGranted(userId, "AI_PROCESSING")) throw new ConflictException("Cần đồng ý xử lý AI.");
-        if (!safety.permits(userId, entryId)) throw new ConflictException("Chưa đủ điều kiện phân tích an toàn.");
+        if (!safety.permits(userId, entryId))
+            return journal.rescreenForRetry(userId, entryId, entry.contentVersion())
+                    .orElseThrow(() -> new ConflictException("Chưa đủ điều kiện phân tích an toàn."));
         AnalysisRetryStore.State state = jobs.requeue(userId, entryId, entry.contentVersion(), clock.instant());
         if (state == AnalysisRetryStore.State.TOO_SOON) throw new RateLimitExceededException();
         if (state == AnalysisRetryStore.State.MISSING) throw new ConflictException("Job phân tích chưa sẵn sàng.");

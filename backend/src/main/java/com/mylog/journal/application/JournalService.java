@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -350,6 +351,22 @@ public class JournalService implements JournalAnalysisAccess {
     public boolean retry(UUID userId, UUID entryId, int contentVersion, Instant now) {
         return store.transitionAnalysis(userId, entryId, contentVersion,
                 List.of("ANALYSIS_FAILED", "NOT_REQUESTED"), "PENDING", null, now);
+    }
+
+    /**
+     * Screens an entry again when its owner asks for an analysis but it passed under a policy no longer in force.
+     * An undecided result leaves the entry blocked with a queued rescreen, like a newly saved entry.
+     *
+     * @return the new analysis status, or empty when the entry is not in a state that can be retried
+     */
+    @Transactional
+    public Optional<String> rescreenForRetry(UUID userId, UUID entryId, int contentVersion) {
+        Instant now = clock.instant();
+        if (!store.transitionAnalysis(userId, entryId, contentVersion,
+                List.of("ANALYSIS_FAILED", "NOT_REQUESTED"), "BLOCKED_BY_SAFETY", null, now)) return Optional.empty();
+        if (!rescreen(userId, entryId, contentVersion))
+            outbox.publish("JOURNAL_ENTRY", entryId, "SafetyRescreenRequested", contentVersion, now);
+        return Optional.of(require(userId, entryId).analysisStatus());
     }
 
     @Transactional
