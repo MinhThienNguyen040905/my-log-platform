@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { AppText } from '@/components/ui';
-import { Palette, Spacing } from '@/constants/theme';
+import { Palette, Shelf, Spacing } from '@/constants/theme';
 import { formatShortDay } from '@/lib/date';
 import type { DailyMetric } from './api';
 import { movingAverage } from './metric-trend';
@@ -11,8 +11,8 @@ import { movingAverage } from './metric-trend';
 export type TrendView = 'both' | 'mood' | 'stress';
 /** Cùng màu với `MoodStressTrendChart` của web. */
 const SERIES = {
-  mood: { line: '#111111', dot: '#70E000', label: 'Tâm trạng' },
-  stress: { line: '#C62828', dot: '#FF6B6B', label: 'Stress' },
+  mood: { line: Shelf.chartMood, dot: '#70E000', label: 'Tâm trạng' },
+  stress: { line: Shelf.chartStress, dot: '#D9B8F2', label: 'Áp lực' },
 } as const;
 const HEIGHT = 200;
 const PAD = { top: 10, right: 8, bottom: 22, left: 24 };
@@ -24,7 +24,7 @@ const oneDecimal = (value: number) => (Math.round(value * 10) / 10).toString().r
  * Điểm từng ngày là chấm mờ, đường đậm là trung bình 7 ngày để thấy hướng đi dù số liệu từng ngày dao động
  * (giống web). Không tô vùng: hai chuỗi không che nhau. Trục ngày đủ mọi ngày trong khoảng đã chọn.
  */
-export function MoodStressChart({ days, view }: { days: DailyMetric[]; view: TrendView }) {
+export function MoodStressChart({ days, view }: { days: Pick<DailyMetric, 'date' | 'moodScore' | 'stressScore'>[]; view: TrendView }) {
   const [width, setWidth] = useState(0);
   const shown = (['mood', 'stress'] as const).filter((key) => view === 'both' || view === key);
   const values = { mood: days.map((day) => day.moodScore), stress: days.map((day) => day.stressScore) };
@@ -68,7 +68,7 @@ export function MoodStressChart({ days, view }: { days: DailyMetric[]; view: Tre
         {shown.flatMap((key) => values[key].map((value, index) => value === null ? null
           : <Circle key={`${key}-${index}`} cx={x(index)} cy={y(value)} r={3} fill={SERIES[key].dot} fillOpacity={0.7}
             stroke={SERIES[key].line} strokeWidth={1} />))}
-        {shown.map((key) => <Path key={`${key}-avg`} d={path(averages[key])} stroke={SERIES[key].line} strokeWidth={3}
+        {shown.map((key) => <Path key={`${key}-avg`} d={path(averages[key])} stroke={SERIES[key].line} strokeWidth={3} strokeDasharray={key === 'stress' ? '7 6' : undefined}
           strokeLinejoin="round" strokeLinecap="round" fill="none" />)}
       </Svg> : <View style={{ height: HEIGHT }} />}
     </View>

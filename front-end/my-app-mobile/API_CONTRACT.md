@@ -61,6 +61,9 @@ Additional journal calls present in source: `/journal-entries/search`, `/journal
 | `GET /dashboard` | `range=7d\|30d\|90d` | `200` totals and daily timeline | Dashboard shows only returned metrics. |
 | `GET /insights`, `GET /reports` | `cursor`, `limit` | `200` `{items,nextCursor}` | Empty state when backend has no result. |
 | `GET /reports/{id}` | — | `200` report detail | Detail screen. |
+| `GET /reports/availability` | — | `200 {enabled}` | Authenticated configuration availability, not worker health. Overview checks before creating/polling. Saved snapshots remain readable when disabled. |
+
+2026-12-16: `POST /reports` and `POST /reports/{id}:regenerate` return `503 REPORTS_UNAVAILABLE` without enqueue/quota consumption when report processing is disabled. Overview owns the weekly shelf, monthly reports open at `/monthly`, and a report opens at `/report/[id]`; the insight tab keeps thinking patterns and self-care.
 | `GET/POST /self-care/goals` | POST `{category,title}` | `200` list / `201` goal | Category is one of `SLEEP`, `MINDFULNESS`, `EXERCISE`, `SOCIAL`, `CUSTOM`. |
 | `POST /self-care/goals/{id}/habits` | `{title,targetValue,unit,frequencyType,daysOfWeek?,toolCode?}` | `201` habit | UI supports DAILY/WEEKLY; goal/habit PATCH sends If-Match, DELETE calls also exist. |
 | `PUT/DELETE /self-care/habits/{id}/completions/{localDate}` | PUT `{value}` | `200`/`204` | Uses profile timezone for the local date. |

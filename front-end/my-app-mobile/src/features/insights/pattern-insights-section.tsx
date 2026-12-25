@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import { AppButton, AppText, Chip, PaperCard } from '@/components/ui';
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import { formatShortDay } from '@/lib/date';
-import { hideInsight, refreshInsights, type Insight } from '@/features/overview/api';
-import { summarizeEvidence } from './evidence';
+import { hideInsight, listInsights, refreshInsights, type Insight } from '@/features/overview/api';
+import { isPatternInsight, summarizeEvidence } from './evidence';
 
 const TYPES: Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap }> = {
   WEEKDAY_PATTERN: { label: 'Nhịp trong tuần', icon: 'calendar-outline' },
@@ -26,33 +27,33 @@ const METRICS: Record<string, string> = {
 /** Cảm xúc, thẻ, chủ đề đếm theo bài; các loại khác đếm theo ngày có dữ liệu. */
 const COUNTS_ENTRIES = new Set(['EMOTION_TOPIC_COOCCURRENCE', 'TAG_MOOD_ASSOCIATION', 'TOPIC_SHIFT']);
 
-type Props = { insights: Insight[]; loading: boolean; onChanged: () => void };
-
-/** "Nhịp của bạn trong 30 ngày" (spec UC-15): góc nhìn từ các bộ phát hiện mẫu hình, có làm mới, căn cứ và ẩn. */
-export function PatternInsightsSection({ insights, loading, onChanged }: Props) {
+/** "Nhịp của bạn trong 30 ngày" ở Tổng quan (spec UC-15): luôn tính 30 ngày; có làm mới, căn cứ và ẩn. */
+export function PatternInsightsSection() {
+  const [insights, setInsights] = useState<Insight[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try { setInsights((await listInsights()).items.filter(isPatternInsight)); setError(null); }
+    catch { setError('Chưa tải được nhịp 30 ngày, bạn thử lại nhé.'); }
+  }, []);
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
   const refresh = async () => {
     setRefreshing(true); setError(null);
-    try { await refreshInsights(); onChanged(); }
+    try { await refreshInsights(); await load(); }
     catch (cause) { setError(cause instanceof Error && cause.message ? cause.message : 'Chưa làm mới được, bạn thử lại sau ít phút nhé.'); }
     finally { setRefreshing(false); }
   };
   return <View style={styles.section}>
     <View style={styles.header}>
-      <AppText variant="title" accessibilityRole="header" style={styles.flex}>Nhịp của bạn trong 30 ngày</AppText>
+      <AppText variant="hand" accessibilityRole="header" style={styles.flex}>Nhịp của bạn trong 30 ngày</AppText>
       <AppButton title={refreshing ? 'Đang tính…' : 'Làm mới'} variant="secondary" style={styles.small} disabled={refreshing}
         onPress={() => void refresh()} />
     </View>
-    <AppText variant="caption">Những điều thường đi cùng nhau, những ngày khác thường và thay đổi so với 30 ngày trước đó, tính từ
-      điểm số, thẻ và sắc thái bài viết. Đây là quan sát để bạn suy ngẫm, không phải nguyên nhân hay chẩn đoán.</AppText>
     {error ? <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}
-    {loading && !insights.length ? <AppText variant="caption">Đang tải…</AppText> : null}
-    {!loading && !insights.length ? <PaperCard style={styles.card}>
-      <AppText variant="heading">Chưa thấy nhịp nào đủ rõ</AppText>
-      <AppText variant="caption">Viết và check-in thêm vài ngày, rồi bấm &quot;Làm mới&quot; để MyLog tìm lại nhé.</AppText>
-    </PaperCard> : null}
-    {insights.map((insight) => <InsightCard key={insight.id} insight={insight} onHidden={onChanged} />)}
+    {!insights && !error ? <AppText variant="caption">Đang tải…</AppText> : null}
+    {insights?.length === 0 ? <AppText variant="caption">Chưa thấy nhịp nào đủ rõ. Viết và check-in thêm vài ngày rồi bấm Làm mới nhé.</AppText> : null}
+    {insights?.map((insight) => <InsightCard key={insight.id} insight={insight} onHidden={() => void load()} />)}
+    {insights?.length ? <AppText variant="caption">Đây là quan sát từ dữ liệu để bạn suy ngẫm, không phải kết luận tuyệt đối hay chẩn đoán.</AppText> : null}
   </View>;
 }
 

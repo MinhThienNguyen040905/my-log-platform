@@ -25,6 +25,20 @@ export const Fonts = Platform.select({
   web: { sans: 'system-ui', serif: "'Noto Serif', 'Times New Roman', serif", rounded: 'system-ui', mono: 'monospace' },
 });
 
+/** Chữ viết tay cho tiêu đề (Patrick Hand, có đủ tiếng Việt), nạp trong `app/_layout.tsx`. Không giả đậm. */
+export const HandFont = 'PatrickHand';
+
+/** Kệ sách và biểu đồ của theme Giấy mực; giá trị theo `front-end/THEME_PALETTES.md` và `globals.css` của web. */
+export const Shelf = {
+  background: '#F3EBDD', text: '#111111', board: '#111111', page: '#FFFAF0',
+  chartMood: '#466800', chartStress: '#8433C4',
+  covers: [
+    { background: '#FFFFFF', text: '#111111' }, { background: '#D9D7D2', text: '#111111' },
+    { background: '#111111', text: '#FFFAF0' }, { background: '#FBF6EA', text: '#111111' },
+    { background: '#BDB8AD', text: '#111111' }, { background: '#3A3833', text: '#FFFAF0' },
+  ],
+} as const;
+
 export const Spacing = { half: 2, one: 4, two: 8, three: 16, four: 24, five: 32, six: 64 } as const;
 export const Radius = { control: 14, card: 18, paper: 8 } as const;
 export const Border = { width: 2, color: Palette.ink } as const;

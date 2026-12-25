@@ -80,9 +80,9 @@ try {
   step('calendar-sheet');
 
   await tab('Tổng quan').click();
-  await page.getByText('Những ngày đã qua.').waitFor();
+  await page.getByText('Kệ sách của bạn').waitFor();
   await tab('Góc thấu hiểu').click();
-  await page.getByText('Điều dữ liệu kể lại.').waitFor();
+  await page.getByText('Nhìn lại chính mình.').waitFor();
   await visibleButton('Thêm mục tiêu').click();
   await page.getByRole('textbox', { name: 'Tên mục tiêu' }).fill('Synthetic daily reflection');
   await visibleButton('Tạo mục tiêu').click();

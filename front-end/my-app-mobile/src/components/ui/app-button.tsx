@@ -9,7 +9,7 @@ export function AppButton({ title, variant = 'primary', loading = false, disable
   return <Pressable
     {...props}
     accessibilityRole="button"
-    accessibilityLabel={title}
+    accessibilityLabel={props.accessibilityLabel ?? title}
     accessibilityState={{ disabled: inactive, busy: loading }}
     disabled={inactive}
     style={(state) => [styles.base, variant === 'primary' ? styles.primary : styles.secondary,

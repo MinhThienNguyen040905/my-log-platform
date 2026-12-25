@@ -74,8 +74,8 @@ Checkin: `{id, localDate, timezone, moodCode, moodScore, stressScore, energyScor
 #### 7. Giao diện web và mobile
 
 - **Web:** `DailyCheckinCard` trên dashboard, hộp thoại `CheckinDialog`.
-- **Mobile (2026-12-01):** thẻ **Check-in hôm nay** ở đầu tab Tổng quan (`src/features/checkin`), giống `DailyCheckinCard` của web:
-  - Chưa check-in: nút mở pop-up check-in. Đã check-in: tóm tắt (cảm xúc, áp lực, năng lượng, giấc ngủ, hoạt động) và nút **Sửa**.
+- **Mobile (2026-12-01, đổi bố cục 2026-12-25):** hai nút ở đầu tab Tổng quan (`CheckinActions` trong `src/features/checkin`), cùng thứ tự ưu tiên với web:
+  - Chưa check-in: **Check-in** là nút chính, đứng trước **Viết nhật ký**. Đã check-in: **Viết nhật ký** là nút chính, bên cạnh là **Sửa check-in**, bên dưới có một dòng tóm tắt (cảm xúc, áp lực, năng lượng, giấc ngủ, hoạt động).
   - Pop-up: cảm xúc (thanh pin 5 mức như editor, bắt buộc chọn), áp lực và năng lượng 1–10 bước 0,5, giấc ngủ 0–24 giờ bước 0,5 (gửi `sleepMinutes`), hoạt động (cùng danh mục 16 mã và nhãn với web, giữ mã lạ do client khác đã lưu), ghi chú ≤ 4.000 ký tự.
   - `localDate` theo múi giờ của hồ sơ; mặc định áp lực/năng lượng 5, giấc ngủ 7 giờ như web; luôn gửi `activities` rõ ràng (không chọn = xóa). Lưu xong đọc lại dashboard.
   - Lưu lỗi: giữ nguyên dữ liệu đã nhập trong pop-up.
