@@ -316,7 +316,7 @@ Backend chỉ chấp nhận schema TipTap đã allowlist: `paragraph`, `heading`
 
 - Duyệt policy safety, classifier, provider AI, nguồn hỗ trợ thật và các release gate M8.
 - Đăng nhập Apple, thông báo đẩy, chế độ offline đầy đủ cho mobile.
-- Thư gửi tương lai, Micro-Wins Vault, bản chuẩn bị buổi tham vấn ([`SELF_COMPASSION_FEATURE_PROPOSALS.md`](SELF_COMPASSION_FEATURE_PROPOSALS.md)).
+- Thư gửi tương lai, Micro-Wins Vault ([`SELF_COMPASSION_FEATURE_PROPOSALS.md`](SELF_COMPASSION_FEATURE_PROPOSALS.md)).
 
 ## 6. Tài liệu cần cập nhật khi làm xong từng hạng mục
 

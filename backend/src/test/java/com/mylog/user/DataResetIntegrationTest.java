@@ -53,6 +53,7 @@ class DataResetIntegrationTest {
     @Autowired UserProfileUseCase profiles;
     @Autowired FeedbackService feedback;
     @Autowired JournalService journal;
+    @Autowired com.mylog.keepsake.application.FutureLetterService letters;
     @Autowired ObjectMapper mapper;
     @Autowired MockMvc mvc;
     @MockitoBean VerificationDelivery delivery;
@@ -70,7 +71,7 @@ class DataResetIntegrationTest {
         mvc.perform(reset(owner, session, PASSWORD)).andExpect(status().isNoContent());
         for (String table : new String[] {"journal_entries", "journal_tags", "daily_checkins", "feedback", "safety_events",
                 "ai_jobs", "insights", "reports", "idempotency_keys", "entry_pattern_extractions", "entry_pattern_signals",
-                "pattern_recognitions"})
+                "pattern_recognitions", "future_letters", "keepsake_settings"})
             assertEquals(0, count(table + " where user_id=?", owner), table + " is emptied");
         assertEquals(0, count("outbox_events where aggregate_id=?", entry));
         assertEquals("ACTIVE", jdbc.queryForObject("select status from users where id=?", String.class, owner));
@@ -82,6 +83,7 @@ class DataResetIntegrationTest {
         assertEquals(1, count("journal_entries where id=?", otherEntry), "another user's data is untouched");
         assertEquals(1, count("daily_checkins where user_id=?", other));
         assertEquals(1, count("feedback where user_id=?", other));
+        assertEquals(1, count("future_letters where user_id=?", other));
 
         // Resetting again is harmless.
         mvc.perform(reset(owner, session, PASSWORD)).andExpect(status().isNoContent());
@@ -134,6 +136,8 @@ class DataResetIntegrationTest {
                         .contentType("application/json").content("{\"timezone\":\"Asia/Ho_Chi_Minh\",\"moodCode\":\"happy\",\"moodScore\":8}"))
                 .andExpect(status().isOk());
         feedback.submit(user, "IDEA", "Synthetic idea");
+        letters.create(user, "Synthetic title", "Synthetic letter", null);
+        letters.setDueCardEnabled(user, false);
         jdbc.update("insert into safety_events(id,user_id,subject_ref,journal_entry_id,risk_level,decision,policy_version,created_at)"
                 + " values (?,?,?,?,'LOW','ALLOW','test',?)", UUID.randomUUID(), user, new byte[] {1}, entry, Timestamp.from(NOW));
         // A thinking-pattern extraction with one signal, and a card citing it.

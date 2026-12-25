@@ -42,7 +42,7 @@ Người dùng đã đăng nhập, tài khoản `ACTIVE`.
 
 ## 5. Business rule
 
-- **Xóa vĩnh viễn:** nhật ký (kể cả bài đã xóa mềm), ảnh, nhãn, check-in, kết quả phân tích, job AI, outbox, bản ghi chi phí AI, số đếm request ([UC-31](../14-admin/UC-31-usage-system-status.md)), sự kiện safety, insight, báo cáo, kiểu suy nghĩ, mục tiêu, thói quen, lần hoàn thành, tùy chọn companion, yêu cầu export, phản hồi, idempotency key.
+- **Xóa vĩnh viễn:** nhật ký (kể cả bài đã xóa mềm), ảnh, nhãn, check-in, kết quả phân tích, job AI, outbox, bản ghi chi phí AI, số đếm request ([UC-31](../14-admin/UC-31-usage-system-status.md)), sự kiện safety, insight, báo cáo, kiểu suy nghĩ, mục tiêu, thói quen, lần hoàn thành, tùy chọn companion, yêu cầu export, phản hồi, thư và tùy chọn của [Hộp lưu giữ](../16-keepsakes/README.md), idempotency key.
 - **Đưa về mặc định** *(thay đổi)*: hồ sơ — `displayName`, `penName`, `onboardingGoals`, `mascot` về rỗng/mặc định. Giữ `timezone`, `locale`, `onboardingCompletedAt` để người dùng không phải làm lại onboarding.
 - **Giữ nguyên:** tài khoản (email, mật khẩu, trạng thái), consent, phiên đăng nhập, vai trò, audit log.
 - Không có quota riêng ngoài giới hạn nhập sai mật khẩu.

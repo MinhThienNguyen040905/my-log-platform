@@ -8,6 +8,7 @@ import { useJournal, SafetyModal, getRecentEntries } from '@/features/journal';
 import { useAccount } from '@/features/user';
 import { INSIGHT_HISTORY_RANGE, INSIGHT_MIN_JOURNAL_DAYS, MascotPanel, PinnedInsightNotes, ShelfMascot, toMascotChoice } from '@/features/insights';
 import { TodayTasksCard, WeeklyHabitCard } from '@/features/selfcare';
+import { LetterDueCard } from '@/features/keepsakes';
 import { HeroActions } from './HeroActions';
 import styles from './DashboardView.module.css';
 import { MetricCard } from './MetricCard';
@@ -120,6 +121,8 @@ export function DashboardView() {
           </Link>
         </div>
       </div>}
+
+      <LetterDueCard />
 
       {/* 1. HERO: greeting, one main action for today, and the mascot's 7-day message. */}
       <section className="relative w-full">
@@ -359,6 +362,7 @@ export function DashboardView() {
       <footer className="flex flex-wrap items-center justify-between gap-4 text-sm font-bold">
         <Link href="/insight" className="underline">{t('dashboard.evidence')}</Link>
         <Link href="/history-calendar" className="underline">{t('dashboard.viewAll')}</Link>
+        <Link href="/keepsakes" className="underline">{t('keepsakes.title')}</Link>
         {view !== 'recent' && <button className="underline" onClick={() => setIsSafetyModalOpen(true)}>{t('dashboard.openSupport')}</button>}
       </footer>
       {/* Safety Modal */}

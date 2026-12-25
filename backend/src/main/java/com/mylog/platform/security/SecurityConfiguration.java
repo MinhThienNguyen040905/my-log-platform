@@ -89,7 +89,8 @@ class SecurityConfiguration {
                                         "/api/v1/patterns", "/api/v1/patterns:refresh", "/api/v1/patterns/*",
                                         "/api/v1/reports", "/api/v1/reports/**",
                                         "/api/v1/self-care/goals", "/api/v1/self-care/goals/**",
-                                        "/api/v1/self-care/habits/**")
+                                        "/api/v1/self-care/habits/**",
+                                        "/api/v1/keepsakes/**")
                                 .authenticated();
                         authorize.requestMatchers("/api/v1/admin/**").authenticated();
                         authorize.requestMatchers(HttpMethod.GET, "/api/v1/recommendations").authenticated();

@@ -105,15 +105,15 @@ GĐ3 Phân tích AI bất đồng bộ
 
 - **Đã có:** tổng hợp theo ngày, insight có evidence/ẩn/làm mới, báo cáo tuần/tháng và tạo lại, dashboard với so kỳ trước/phổ cảm xúc/chủ đề; mobile có UI và chia sẻ CSV/PDF báo cáo.
 - **Thử nghiệm (2026-11):** nhận diện kiểu suy nghĩ (V22) với consent `THINKING_PATTERNS` riêng. Việc trích tín hiệu hiện chỉ chạy qua endpoint dev ở profile `local`; cần cơ chế kích hoạt và extractor được duyệt cho môi trường thật.
-- **Còn mở:** narrative AI đã có validator/sàng lọc đầu ra và fallback template trong luồng insight, nhưng còn eval/phê duyệt production; tiến bộ nhỏ (UC-19) và bản tóm tắt cho buổi tham vấn (UC-20) mới là đề xuất.
+- **Còn mở:** narrative AI đã có validator/sàng lọc đầu ra và fallback template trong luồng insight, nhưng còn eval/phê duyệt production.
 
 ### GĐ5 — Tự chăm sóc và companion (M5) 🟡
 
 **Mục tiêu:** mục tiêu, thói quen, chuỗi ngày; đồng hành khi viết.
 **Spec:** [09-selfcare](spec/09-selfcare/README.md), [10-companion](spec/10-companion.md).
 
-- **Đã có:** mục tiêu, thói quen DAILY/WEEKLY, hoàn thành, streak; công cụ giúp bình tĩnh; companion gợi ý khi viết và gợi ý thói quen (V21) trên web/mobile, mặc định tắt trong cấu hình được commit.
-- **Còn mở:** policy và nội dung được duyệt để giữ mục tiêu trong phạm vi wellness (không thành kế hoạch điều trị); duyệt provider cho companion; lời nhắn cho bản thân tương lai (UC-18) mới là đề xuất.
+- **Đã có:** mục tiêu, thói quen DAILY/WEEKLY, hoàn thành, streak; công cụ giúp bình tĩnh; thư gửi bản thân tương lai trên web (UC-18, V34); companion gợi ý khi viết và gợi ý thói quen (V21) trên web/mobile, mặc định tắt trong cấu hình được commit.
+- **Còn mở:** policy và nội dung được duyệt để giữ mục tiêu trong phạm vi wellness (không thành kế hoạch điều trị); duyệt provider cho companion; tiến bộ nhỏ (UC-19), thành tựu (UC-33) và Chơi dịu (UC-34) đã có spec, chưa có code ([16-keepsakes](spec/16-keepsakes/README.md)).
 
 ### GĐ6 — Kho kiến thức, RAG, quản trị (M6) 🟡
 
@@ -156,7 +156,6 @@ GĐ3 Phân tích AI bất đồng bộ
 
 Chỉ bắt đầu sau khi thử nghiệm với người dùng; trước khi làm phải chốt consent, retention, mã hóa, export/xóa, safety và contract.
 
-- Thư cho chính mình đọc lại vào ngày khó khăn; bản chuẩn bị buổi tham vấn một trang (xem [`SELF_COMPASSION_FEATURE_PROPOSALS.md`](backend/docs/SELF_COMPASSION_FEATURE_PROPOSALS.md)).
 - SSE thay polling, tương quan nâng cao.
 - Thiết bị đeo, giọng nói, nhắc nhở.
 - Tìm kiếm toàn văn trên nhật ký mã hóa.

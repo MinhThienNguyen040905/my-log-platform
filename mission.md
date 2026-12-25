@@ -20,7 +20,7 @@ mylog **không chẩn đoán, không điều trị** và không thay thế chuy�
 ## mylog giúp người dùng làm gì
 
 1. **Ghi lại:** viết nhật ký có định dạng, ảnh, nhãn, tâm trạng; check-in cảm xúc nhanh mỗi ngày.
-2. **Nhìn lại:** lịch, tìm kiếm, xu hướng cảm xúc, báo cáo, những tiến bộ nhỏ, bản tóm tắt mang đến buổi tham vấn.
+2. **Nhìn lại:** lịch, tìm kiếm, xu hướng cảm xúc, báo cáo, những tiến bộ nhỏ, thành tựu đã đạt được.
 3. **Được đồng hành khi viết:** gợi ý câu hỏi và công cụ giúp bình tĩnh, nhận ra các kiểu suy nghĩ lặp lại. Chỉ chạy khi người dùng đồng ý cho AI xử lý.
 4. **Được hỗ trợ an toàn:** khi bài viết có dấu hiệu nguy cơ, hiển thị hướng dẫn và nguồn hỗ trợ **đã được con người duyệt**, thay vì phản hồi do AI tự sinh.
 5. **Chăm sóc bản thân:** mục tiêu, thói quen, lời nhắn cho chính mình trong tương lai.
@@ -47,7 +47,7 @@ Danh sách đầy đủ và chi tiết từng tính năng nằm trong [`spec/muc
 
 - Backend, web và mobile đã nối API cho các luồng chính. Mobile có editor rich text native, ảnh, companion, dashboard và báo cáo; spec ghi nhận kiểm tra Android emulator đến 2026-12-03. Chưa có bằng chứng kiểm chứng đầy đủ trên điện thoại thật/iOS.
 - Các tính năng phân tích AI và companion mặc định **tắt** trong cấu hình được commit; môi trường chạy có thể ghi đè. Model safety mới là baseline; chưa có bằng chứng phê duyệt production cho classifier/provider/nội dung safety trong đợt đối chiếu này.
-- Tiến bộ nhỏ, tóm tắt tham vấn và thư cho bản thân tương lai ở phần định hướng trên vẫn là đề xuất, chưa có code. Xóa tài khoản có API backend nhưng chưa có UI tự phục vụ trên web/mobile.
+- Tiến bộ nhỏ, thành tựu và thư cho bản thân tương lai đã có spec, chưa có code. Xóa tài khoản có API backend nhưng chưa có UI tự phục vụ trên web/mobile.
 - Chưa đạt điều kiện phát hành: còn cần môi trường staging, kiểm thử khôi phục dữ liệu, duyệt provider AI và nội dung safety.
 
 Chi tiết và bằng chứng: [tiến độ hiện tại](backend/docs/PROJECT_STATUS.md). Việc đọc code không thay thế chạy test hoặc xác nhận môi trường triển khai.

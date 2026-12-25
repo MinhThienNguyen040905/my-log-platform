@@ -371,7 +371,7 @@ daily_checkins + journal_entries + active ai_analyses → insights/reports + evi
 - **Phạm vi kiểm chứng 2026-11-22:** database đang cấu hình có đủ V1–V22, Flyway validate không báo checksum sai; Hibernate validate đạt với 45 JPA entity. Đối chiếu tên bảng/cột với migration ghi nhận 50 bảng nghiệp vụ, 587 cột và đủ 69 index khai báo tường minh. Cả 50 bảng bật RLS; truy vấn metadata không ghi nhận grant cho `PUBLIC`, `anon`, `authenticated`. Đây là kiểm tra schema của một môi trường, không thay cho kiểm thử nghiệp vụ, query plan hoặc toàn bộ constraint/index definition. Docker daemon không hoạt động nên chưa chạy lại PostgreSQL integration test trong lần đối chiếu này.
 - **Sơ đồ:** repository hiện không có `docs/database/mylog.dbml`; Mermaid trong DATABASE_OVERVIEW chỉ minh họa quan hệ chính. Không dùng số bảng trong sơ đồ để suy ra schema triển khai.
 - **Bảng trong blueprint khác:** `system_configs` được nhắc trong DATABASE_OVERVIEW nhưng **chưa có `CREATE TABLE system_configs`** trong V1–V22. Không coi là bảng đang chạy.
-- **Ba đề xuất self-compassion:** Thư gửi tương lai, Micro-Wins Vault và Therapist Handout [mới là đề xuất](SELF_COMPASSION_FEATURE_PROPOSALS.md); chưa có bảng riêng hoặc migration. Không tự dùng `journal_entries` hay `reports` như kho dữ liệu mới nếu chưa chốt consent, mã hóa, retention, owner check, export/deletion và migration mới.
+- **Tiến bộ nhỏ và thành tựu (UC-19, UC-33):** đã có [spec](../../spec/16-keepsakes/README.md), chưa có bảng hoặc migration. Không tự dùng `journal_entries` hay `reports` làm kho dữ liệu cho chúng.
 - **Migration sau V15:** V16 thêm mã xác minh; V17 tạo đăng ký tạm; V18 thêm index embedding; V19 thêm Google OAuth; V20 thêm `position`/`is_cover`, cho phép ảnh chưa gắn bài và trạng thái `PENDING_ATTACH`; V21 thêm liên kết công cụ/thói quen; V22 thêm bốn bảng nhận diện kiểu suy nghĩ cùng consent `THINKING_PATTERNS`. Migration đã áp dụng là bất biến; thay đổi tiếp theo dùng V25 trở lên sau khi kiểm tra version hiện có, cập nhật mapping, tài liệu và test cùng lúc.
 
 
@@ -418,3 +418,11 @@ V33 thêm 2 bảng, thành 61 bảng; hành vi ở [spec 14 UC-32](../../spec/14
 - `admin_mfa_recovery_codes`: hash của mã khôi phục và `used_at`, cascade theo `admin_mfa`.
 - `auth_sessions.mfa_verified_at`: lần phiên này nhập mã gần nhất, có hiệu lực 12 giờ.
 - RLS và grant theo ADR-0008. Không bảng nào có trong bản xuất dữ liệu.
+
+## Bổ sung V34 (2026-12-25): Thư gửi bản thân tương lai
+
+V34 thêm 2 bảng, thành 63 bảng; hành vi ở [spec 16 UC-18](../../spec/16-keepsakes/UC-18-future-self-letter.md). **Chưa áp dụng lên database đang cấu hình**; kiểm chứng bằng Testcontainers (`KeepsakeIntegrationTest`).
+
+- `future_letters`: tiêu đề (rỗng được) và nội dung mã hóa bằng `SensitiveDataCipher`; `open_on` rỗng nghĩa là mở lúc nào cũng được; `opened_at` là lần mở đầu tiên; `due_card_dismissed` ghi nhận người dùng đã đóng thẻ báo của lá thư đó; `row_version` dùng cho `If-Match`.
+- `keepsake_settings`: PK `user_id`, chỉ có dòng khi người dùng đổi tùy chọn hiện thẻ báo.
+- Cả hai cascade theo user, bị xóa khi "Bắt đầu lại", có RLS và grant theo ADR-0008. Thư có trong bản xuất dữ liệu, kể cả thư chưa mở.

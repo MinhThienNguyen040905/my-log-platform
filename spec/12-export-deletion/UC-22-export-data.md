@@ -26,7 +26,7 @@ Người dùng đã đăng nhập, tài khoản `ACTIVE`.
 
 ### Nội dung file
 
-Theo `ExportSnapshot.java:44-77`: email tài khoản, hồ sơ, consent, phiên đăng nhập, nhật ký (kể cả bài đã xóa mềm còn được giữ, tối đa 30 ngày), kết quả phân tích của bài `ANALYZED`, nhãn và liên kết nhãn, check-in, mục tiêu, lần hoàn thành thói quen, phản hồi, kiểu suy nghĩ (chỉ mã, khoảng thời gian, phản hồi; **không** có trích dẫn), insight, báo cáo.
+Theo `ExportSnapshot.java:44-77`: email tài khoản, hồ sơ, consent, phiên đăng nhập, nhật ký (kể cả bài đã xóa mềm còn được giữ, tối đa 30 ngày), kết quả phân tích của bài `ANALYZED`, nhãn và liên kết nhãn, check-in, mục tiêu, lần hoàn thành thói quen, phản hồi, kiểu suy nghĩ (chỉ mã, khoảng thời gian, phản hồi; **không** có trích dẫn), insight, báo cáo, thư gửi bản thân tương lai (kể cả thư chưa mở, [UC-18](../16-keepsakes/UC-18-future-self-letter.md)).
 
 **Không có trong file:** ảnh trong nhật ký, sự kiện safety.
 

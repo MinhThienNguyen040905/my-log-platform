@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useJournal } from '@/features/journal';
@@ -17,6 +18,7 @@ export function InsightView() {
     <header>
       <h1 className="font-space text-2xl sm:text-4xl font-extrabold">{t('insight.title')}</h1>
       <p className="mt-2 text-sm text-on-surface-variant">{t('overview.insightDescription')}</p>
+      <Link href="/keepsakes" className="mt-2 inline-flex min-h-11 items-center text-sm font-bold underline">{t('keepsakes.openBox')}</Link>
     </header>
     <HabitTrackerCard />
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

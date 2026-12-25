@@ -38,7 +38,7 @@ import {
   X,
 } from 'lucide-react';
 
-export function JournalEditor() {
+export function JournalEditor({ notes }: { notes?: React.ReactNode }) {
   return (
     <Suspense
       fallback={
@@ -47,7 +47,7 @@ export function JournalEditor() {
         </div>
       }
     >
-      <JournalEditorContent />
+      <JournalEditorContent notes={notes} />
     </Suspense>
   );
 }
@@ -64,7 +64,7 @@ function formatEntryTimestamp(date: Date) {
   return `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${time}`;
 }
 
-function JournalEditorContent() {
+function JournalEditorContent({ notes }: { notes?: React.ReactNode }) {
   const { showToast } = useToast();
   const metricsButtonRef = React.useRef<HTMLButtonElement>(null);
   const calmingToolsButtonRef = React.useRef<HTMLButtonElement>(null);
@@ -479,6 +479,7 @@ function JournalEditorContent() {
               onStartBreathing={() => calmingTools.startBreathing()}
               onStopBreathing={calmingTools.stop}
               player={ambient}
+              notes={notes}
             />
           )}
         </main>

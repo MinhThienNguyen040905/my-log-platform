@@ -4,27 +4,25 @@
 
 > **Trạng thái spec:** điền từ code ngày 2026-11-20, **chờ xác nhận**.
 
-Dashboard, xu hướng cảm xúc, nhận định (insight) có bằng chứng, báo cáo tuần/tháng, linh vật trang Insight. Thêm hai tính năng mới ở mức đề xuất: những tiến bộ nhỏ và bản tóm tắt cho buổi tham vấn.
+Dashboard, xu hướng cảm xúc, nhận định (insight) có bằng chứng, báo cáo tuần/tháng, linh vật trang Insight.
 
 - **Module backend:** `com.mylog.insight`, `com.mylog.reporting`
 - **API gốc:** `/api/v1/dashboard`, `/api/v1/insights`, `/api/v1/reports`
 - **Web:** [`features/dashboard`](../../front-end/my-app-web/features/dashboard), [`features/insights`](../../front-end/my-app-web/features/insights), [`features/reporting`](../../front-end/my-app-web/features/reporting)
 - **Mobile:** [`src/features/overview`](../../front-end/my-app-mobile/src/features/overview), [`src/features/insights`](../../front-end/my-app-mobile/src/features/insights), màn hình `(app)/(tabs)/dashboard.tsx`, `(app)/(tabs)/insights.tsx`, `(app)/report/[id].tsx`
 - **Migration:** `V9` (trong [`db/migration`](../../backend/src/main/resources/db/migration))
-- **Tài liệu bổ trợ:** [`AI_ANALYSIS_GUIDE.md`](../../backend/docs/AI_ANALYSIS_GUIDE.md), [`SELF_COMPASSION_FEATURE_PROPOSALS.md`](../../backend/docs/SELF_COMPASSION_FEATURE_PROPOSALS.md)
+- **Tài liệu bổ trợ:** [`AI_ANALYSIS_GUIDE.md`](../../backend/docs/AI_ANALYSIS_GUIDE.md)
 
 ## 1. Mục tiêu và phạm vi
 
 Giúp người dùng hiểu sự thay đổi của mình theo thời gian, dựa trên **số liệu thật, đủ mẫu, có nguồn**, không phải suy đoán của AI.
 
 - **Trong phạm vi:** dashboard 7/30/90 ngày, insight dạng mẫu hình 30 ngày, báo cáo tuần/tháng có phiên bản, linh vật, ẩn insight.
-- **Ngoài phạm vi:** nhận diện kiểu suy nghĩ ([06-thinking-patterns](../06-thinking-patterns.md)), phân tích từng bài ([05-ai-analysis](../05-ai-analysis.md)).
+- **Ngoài phạm vi:** nhận diện kiểu suy nghĩ ([06-thinking-patterns](../06-thinking-patterns.md)), phân tích từng bài ([05-ai-analysis](../05-ai-analysis.md)), tiến bộ nhỏ ([16-keepsakes](../16-keepsakes/README.md)).
 
 ## 2. Use case
 
 - [UC-15 — Xem xu hướng cảm xúc và báo cáo](UC-15-mood-trends-reports.md)
-- [UC-19 — Xem lại những tiến bộ nhỏ](UC-19-small-progress.md) (đề xuất, chưa có code)
-- [UC-20 — Tạo bản tóm tắt mang đến buổi tham vấn](UC-20-counseling-summary.md) (đề xuất, chưa có code)
 
 ## 3. Business rule và phân quyền chung
 
@@ -87,8 +85,7 @@ Thiết kế thử Tổng quan web ngày 2026-12-19: giấy kem nét vẽ tay, c
 |---|---|---|
 | Backend | đã kiểm chứng | UC-15. Worker báo cáo và làm mới insight theo lịch mặc định **tắt** (`MYLOG_REPORTS_ENABLED`, `MYLOG_INSIGHTS_REFRESH_ENABLED`). 2026-12-10: `NarrativeRewriter` dùng chung `mylog.ai.*` nên giờ gọi Cloudflare Workers AI (xem [05-ai-analysis](../05-ai-analysis.md)); schema gửi đi có thứ tự trường cố định và nhận tên model `@cf/...` (`InsightNarrativeTest`). Chưa gọi thật narrative qua Cloudflare |
 | Web | đã kiểm chứng | UC-15 |
-| Mobile | xong | UC-15: Tổng quan gộp số liệu gần đây và bản nhìn lại tuần/tháng; Góc thấu hiểu giữ nhịp 30 ngày có căn cứ, kiểu suy nghĩ/hành trình và tự chăm sóc. Đợt gộp 2026-12-16: TypeScript/lint và bundle Android đạt, chưa thử bố cục mới trên native/iOS. Các kiểm chứng lịch sử xem UC-15. UC-19, UC-20 chưa làm |
-| UC-19, UC-20 | chưa làm | Chỉ có đề xuất |
+| Mobile | xong | UC-15: Tổng quan gộp số liệu gần đây và bản nhìn lại tuần/tháng; Góc thấu hiểu giữ nhịp 30 ngày có căn cứ, kiểu suy nghĩ/hành trình và tự chăm sóc. Đợt gộp 2026-12-16: TypeScript/lint và bundle Android đạt, chưa thử bố cục mới trên native/iOS. Các kiểm chứng lịch sử xem UC-15. |
 
 ## 8. Câu hỏi mở
 
