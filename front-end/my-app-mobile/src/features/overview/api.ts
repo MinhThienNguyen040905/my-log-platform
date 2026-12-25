@@ -24,7 +24,7 @@ export async function getReportAvailability(): Promise<{ enabled: boolean }> {
 }
 export type Page<T> = { items: T[]; nextCursor: string | null };
 export type AccountSession = { id: string; deviceName: string | null; createdAt: string;
-  lastUsedAt: string | null; expiresAt: string };
+  lastUsedAt: string | null; expiresAt: string; current?: boolean };
 
 export async function getDashboard(range: '7d' | '30d' | '90d' = '30d'): Promise<Dashboard> {
   return (await apiRequest(`/dashboard?range=${range}`)).json() as Promise<Dashboard>;

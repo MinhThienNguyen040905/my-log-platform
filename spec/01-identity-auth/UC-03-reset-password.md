@@ -76,7 +76,7 @@ File này gồm hai luồng: **quên mật khẩu** (chưa đăng nhập) và **
 |---|---|---|
 | Backend | đã kiểm chứng | Các test ở mục 8 |
 | Web | đã kiểm chứng | Playwright mục 8 |
-| Mobile | đang làm | Reset bằng mã có script `scripts/e2e-password-reset.mjs`. Đổi mật khẩu (2026-12-02): mới qua `tsc`, lint, bundle Android; chưa gọi API thật |
+| Mobile | đang làm | Reset bằng mã có script `scripts/e2e-password-reset.mjs`. Đổi mật khẩu: Expo web với API giả lập ở 360 và 390 px (2026-12-25); chưa thử điện thoại thật và API thật từ UI |
 
 ## 10. Câu hỏi mở
 

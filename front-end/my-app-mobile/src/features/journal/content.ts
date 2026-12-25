@@ -40,6 +40,16 @@ export function prepareContent(node: TipTapNode): TipTapNode {
   return { type: node.type, ...attrs, ...(node.content?.length ? { content: node.content.map(prepareContent) } : {}) };
 }
 
+/** Dấu nhận biết nội dung, bỏ qua khác biệt không phải do người viết (thuộc tính editor tự thêm, URL ảnh, dòng trống cuối bài). */
+export function contentMark(doc: TipTapNode | null | undefined): string {
+  if (!doc) return '[]';
+  let clean = doc;
+  try { clean = prepareContent(doc); } catch { /* Nội dung lạ: so nguyên bản. */ }
+  const blocks = [...(clean.content ?? [])];
+  while (blocks.length && blocks[blocks.length - 1].type === 'paragraph' && !blocks[blocks.length - 1].content?.length) blocks.pop();
+  return JSON.stringify(blocks);
+}
+
 function some(node: TipTapNode | undefined, test: (node: TipTapNode) => boolean): boolean {
   if (!node || typeof node !== 'object') return false;
   return test(node) || (node.content ?? []).some((child) => some(child, test));

@@ -45,7 +45,7 @@ Người dùng đã đăng nhập.
 ## 7. Giao diện web và mobile
 
 - **Web:** `features/user/components/AccountAccessPanel.tsx` trong trang cài đặt.
-- **Mobile:** `(app)/settings.tsx`, mở từ tab Tôi.
+- **Mobile:** `features/user/devices-card.tsx` trong `(app)/settings.tsx`, mở từ tab Tôi. Như web: thiết bị đang dùng ghi "Thiết bị này" và không có nút đăng xuất; phiên khác gộp theo tên máy; hỏi lại trước khi đăng xuất.
 
 ## 8. Tiêu chí chấp nhận
 

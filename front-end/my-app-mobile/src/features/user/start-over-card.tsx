@@ -4,13 +4,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppButton, AppText, PaperCard, Sheet, TextField } from '@/components/ui';
 import { Palette, Spacing } from '@/constants/theme';
 import { clearUserDrafts } from '@/features/journal/drafts';
+import { clearKeepsakeDrafts } from '@/features/keepsakes/use-draft';
 import { successFeedback } from '@/lib/haptics';
 import { resetAccountData, resetErrorMessage } from './api';
 import { forgetExport } from './export-api';
 
 const CONFIRM_PHRASE = 'BẮT ĐẦU LẠI';
 const DELETED = ['Tất cả bài nhật ký, nhãn và ảnh đính kèm', 'Check-in hằng ngày và hoạt động',
-  'Phân tích cảm xúc, góc nhìn, báo cáo tuần/tháng', 'Mục tiêu và thói quen tự chăm sóc',
+  'Phân tích cảm xúc, góc nhìn, báo cáo tuần/tháng', 'Mục tiêu và thói quen tự chăm sóc', 'Thư gửi tương lai, tiến bộ nhỏ, thành tựu và câu động lực',
   'Bản xuất dữ liệu đã tạo, góp ý đã gửi', 'Bản nháp đang lưu trên máy này'];
 const KEPT = ['Tài khoản, email và cách đăng nhập', 'Tên, bút danh, linh vật, ngôn ngữ, múi giờ', 'Các quyền bạn đã cho phép'];
 
@@ -22,7 +23,7 @@ export function StartOverCard({ userId, hasPassword }: { userId: string; hasPass
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ready = understood && phrase.trim().toUpperCase() === CONFIRM_PHRASE && (!hasPassword || password.length > 0);
+  const ready = understood && phrase.normalize('NFC').trim().toUpperCase() === CONFIRM_PHRASE && (!hasPassword || password.length > 0);
 
   const close = () => {
     if (busy) return;
@@ -35,6 +36,7 @@ export function StartOverCard({ userId, hasPassword }: { userId: string; hasPass
       await resetAccountData(hasPassword ? password : null);
       setPassword('');
       // Dữ liệu trên máy chỉ là bản sao tiện ích; lỗi khi dọn không làm hỏng việc xóa trên máy chủ.
+      clearKeepsakeDrafts();
       await Promise.all([clearUserDrafts(userId), forgetExport(userId)]).catch(() => {});
       successFeedback();
       setBusy(false); setOpen(false);

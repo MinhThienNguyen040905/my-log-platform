@@ -78,6 +78,15 @@ function Toolbar({ editor, onPickImage, imageBusy }: { editor: EditorBridge; onP
   </ScrollView>;
 }
 
+/** Tên cho screen reader đọc khi chạm vào vùng viết trong WebView. Tách riêng để vùng viết không vẽ lại theo từng phím. */
+function WritingLabel({ editor }: { editor: EditorBridge }) {
+  const { isReady } = useBridgeState(editor);
+  useEffect(() => {
+    if (isReady) editor.injectJS("document.querySelector('.ProseMirror')?.setAttribute('aria-label', 'Nội dung nhật ký'); true;");
+  }, [isReady, editor]);
+  return null;
+}
+
 /**
  * Vùng viết TipTap trên native (tentap, TipTap trong WebView): ghi/đọc đúng `contentJson` như web.
  * WebView tự cao theo nội dung nên cuộn cùng các ô phía trên; thanh định dạng nằm dưới, ngay trên bàn phím.
@@ -112,6 +121,7 @@ export function RichEditorArea({ initialContent, placeholder, editable, onChange
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       {header}
       <View style={styles.body} accessibilityLabel="Nội dung">
+        <WritingLabel editor={editor} />
         <RichText editor={editor} style={styles.web} containerStyle={styles.web} />
       </View>
       {footer}

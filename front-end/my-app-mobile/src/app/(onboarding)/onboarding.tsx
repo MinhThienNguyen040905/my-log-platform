@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppButton, AppText, PaperCard, Screen, StatusView, TextField } from '@/components/ui';
+import { consentInfo } from '@/features/user/consents';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { completeOnboarding, getConsents, revokeConsent, updateProfile, type Consent } from '@/features/user/api';
 import { Palette, Spacing } from '@/constants/theme';
@@ -78,9 +79,9 @@ export default function OnboardingScreen() {
       <AppText variant="heading">Quyền tùy chọn</AppText>
       {!consents ? <AppText>Đang tải trạng thái quyền đồng ý...</AppText> : optionalTypes.map((type) => {
         const item = consents.find((value) => value.type === type);
-        return <Pressable key={type} disabled={!item?.granted} onPress={() => setRevocations((current) => current.includes(type)
+        return <Pressable key={type} accessibilityRole="button" disabled={!item?.granted} onPress={() => setRevocations((current) => current.includes(type)
           ? current.filter((value) => value !== type) : [...current, type])} style={styles.row}>
-          <AppText>{type}: {item?.granted ? (revocations.includes(type) ? 'Sẽ thu hồi' : 'Đã đồng ý · chạm để thu hồi') : 'Chưa cấp; chưa thể bật tại đây'}</AppText>
+          <AppText>{consentInfo(type).title}: {item?.granted ? (revocations.includes(type) ? 'Sẽ thu hồi' : 'Đã đồng ý · chạm để thu hồi') : 'Chưa cấp; chưa thể bật tại đây'}</AppText>
         </Pressable>;
       })}
       {error ? <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}

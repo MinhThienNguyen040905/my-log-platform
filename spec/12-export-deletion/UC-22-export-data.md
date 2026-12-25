@@ -64,7 +64,7 @@ Từ 2026-12-06, hồ sơ được export qua `ProfileView` có thêm `avatarUrl
 ## 7. Giao diện web và mobile
 
 - **Web:** `features/export/components/AccountDataExport.tsx` trong tab "Dữ liệu" của cài đặt; tải file qua route `app/api/backend/export-download/route.ts`.
-- **Mobile:** `(app)/settings.tsx` (mở từ tab Tôi), API ở `src/features/user/export-api.ts`: nút "CSV"/"PDF", làm mới trạng thái thủ công, nhập mật khẩu để tải; nhớ id export gần nhất theo user.
+- **Mobile:** `(app)/settings.tsx` (mở từ tab Tôi), API ở `src/features/user/export-api.ts`: `features/user/export-card.tsx`: nút "CSV"/"PDF", tự hỏi trạng thái mỗi 5 giây trong 2 phút (sau đó bấm "Kiểm tra lại"), nhập mật khẩu để tải; nhớ id export gần nhất theo user. Sai mật khẩu chỉ báo lỗi, không đăng xuất, kể cả khi backend còn trả `401`. Tài khoản chỉ Google thấy lời giải thích là chưa tải được, không có nút tạo (backend chưa hỗ trợ, xem mục 4).
 
 ## 8. Tiêu chí chấp nhận
 
@@ -84,7 +84,7 @@ Từ 2026-12-06, hồ sơ được export qua `ProfileView` có thêm `avatarUrl
 |---|---|---|
 | Backend | đã kiểm chứng | `M7IntegrationTest`; một phần chỉ test ở mức service |
 | Web | đang làm | Chưa xử lý tài khoản Google; chưa có Playwright |
-| Mobile | đang làm | Tạo bản CSV có trong smoke API và Playwright trên Expo web. Chưa xử lý tài khoản Google; chưa kiểm chứng tải và chia sẻ tệp trên thiết bị thật |
+| Mobile | đang làm | Tạo bản CSV có trong smoke API và Playwright trên Expo web. Thẻ xuất mới: Expo web với API giả lập ở 360 và 390 px (2026-12-25); chưa thử điện thoại thật và API thật từ UI. Chưa kiểm chứng tải và chia sẻ tệp trên thiết bị thật |
 
 ## 10. Câu hỏi mở
 

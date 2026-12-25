@@ -56,7 +56,7 @@ Người dùng đã đăng nhập.
 ## 7. Giao diện web và mobile
 
 - **Web:** onboarding hỏi `AI_PROCESSING`, `ANALYTICS`, `MODEL_TRAINING` (`useOnboarding.ts`); cài đặt hiển thị cả 6 loại kèm mô tả dễ hiểu (`AccountAccessPanel.tsx`).
-- **Mobile:** onboarding hỏi 3 loại tùy chọn như web; cài đặt hiển thị các consent đang có.
+- **Mobile:** onboarding hỏi 3 loại tùy chọn như web; màn Cài đặt (`features/user/consents-card.tsx`) hiện các consent đang có bằng tên và mô tả như web, thu hồi được loại tùy chọn sau khi hỏi lại. Không bật lại ở đây: `THINKING_PATTERNS` bật ở Góc thấu hiểu, `SMALL_WINS` ở Hộp lưu giữ, loại khác bật trên web. Tab Tôi không lặp lại danh sách này.
 
 ## 8. Tiêu chí chấp nhận
 
