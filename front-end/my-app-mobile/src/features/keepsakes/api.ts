@@ -55,6 +55,9 @@ export type Achievements = {
 /** Ghi nhận những gì đạt được từ lần trước; `newlyEarned` chỉ nêu mỗi mã một lần, nên chỉ gọi khi người dùng mở ngăn. */
 export const refreshAchievements = () => read<Achievements>('achievements:refresh', { method: 'POST', ...jsonBody({}) });
 
+/** Những gì đã ghi nhận, mới nhất trước; chỉ đọc nên không làm mất lời báo ở ngăn Thành tựu. */
+export const listAchievements = async () => (await read<{ earned: Achievement[] }>('achievements')).earned;
+
 /** `version` bằng 0 tới lần lưu đầu tiên; gửi chuỗi rỗng để xóa câu. */
 export type Motivation = { text: string | null; version: number };
 export const getMotivation = () => read<Motivation>('motivation');

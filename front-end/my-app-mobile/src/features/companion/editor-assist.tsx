@@ -99,7 +99,8 @@ export function useEditorAssist({ controllerRef, getDraft, moodCode, pickedMood,
       onInsertQuestion={(question) => insert(question, 'prompt')} onApplyTitle={onApplyTitle} onRunAction={runAction}
       onAcceptHabit={acceptHabit} onOpenTools={() => openTools('BREATHING')} />
     <CalmingSheet visible={calmingOpen} tab={calmingTab} onTabChange={setCalmingTab} onClose={() => setCalmingOpen(false)}
-      breathing={breathing} player={player} onVent={() => insert(VENT_PROMPT_TEXT, 'plain')} />
+      breathing={breathing} player={player} onVent={() => insert(VENT_PROMPT_TEXT, 'plain')}
+      timezone={timezone} onOpenKeepsakes={() => router.push('/keepsakes')} />
     <SafetySupportModal visible={safetyOpen} onClose={() => setSafetyOpen(false)} onGoHome={() => router.replace('/journal')} />
   </>;
   return { fab, overlays, ambientChip };

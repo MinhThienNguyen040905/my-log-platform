@@ -50,7 +50,7 @@ Nhóm `/keepsakes/letters` và `/keepsakes/preferences` trong [README mục 4](R
 ## 7. Giao diện web và mobile
 
 - **Web:** ngăn Thư trong Hộp lưu giữ; thẻ Lời nhắn trong Công cụ dịu; thẻ báo nhỏ trên Tổng quan.
-- **Mobile:** ngăn Thư trong Hộp lưu giữ, viết và đọc thư trong pop-up; thẻ báo nhỏ trên Tổng quan. Nội dung thư chỉ nằm trong pop-up đang đọc. Mở sớm và xóa đều hỏi lại. Lời nhắn chưa có.
+- **Mobile:** ngăn Thư trong Hộp lưu giữ, viết và đọc thư trong pop-up; thẻ báo nhỏ trên Tổng quan. Nội dung thư chỉ nằm trong pop-up đang đọc. Mở sớm và xóa đều hỏi lại. Thẻ Lời nhắn mở thư ngay trong Công cụ dịu; đóng bảng là bỏ nội dung khỏi bộ nhớ.
 
 ## 8. Tiêu chí chấp nhận
 
@@ -67,7 +67,7 @@ Nhóm `/keepsakes/letters` và `/keepsakes/preferences` trong [README mục 4](R
 |---|---|---|
 | Backend | đã kiểm chứng | `FutureLetterService`, `KeepsakeController`, `V34` (chưa áp dụng lên database đang cấu hình); `KeepsakeIntegrationTest`, `M7IntegrationTest`, `DataResetIntegrationTest` |
 | Web | đã kiểm chứng | `features/keepsakes`, thẻ Lời nhắn trong `CalmingToolsPanel`; Playwright `keepsakes.spec.ts` với API giả lập |
-| Mobile | đang làm | Ngăn Thư, thẻ báo ở Tổng quan, công tắc thẻ báo. Kiểm tra trên Expo web với API giả lập; chưa thử với API thật và điện thoại thật. Thẻ Lời nhắn chưa có trên mobile |
+| Mobile | đang làm | Thẻ Lời nhắn. Ngăn Thư, thẻ báo ở Tổng quan, công tắc thẻ báo. Kiểm tra trên Expo web với API giả lập; chưa thử với API thật và điện thoại thật. |
 
 ## 10. Câu hỏi mở
 

@@ -61,7 +61,7 @@ Nhóm `/keepsakes/wins` trong [README mục 4](README.md#4-api-contract). Bật/
 ## 7. Giao diện web và mobile
 
 - **Web:** ngăn Tiến bộ nhỏ trong Hộp lưu giữ; thẻ Lời nhắn; công tắc "Hiện tiến bộ nhỏ từ nhật ký" ở đầu danh sách. Cài đặt liệt kê quyền này và cho thu hồi.
-- **Mobile:** ngăn Tiến bộ nhỏ, ghi và sửa trong pop-up, gắn được với một trong 20 bài gần nhất; cùng công tắc và nhãn "Từ nhật ký" như web. Lời nhắn chưa có.
+- **Mobile:** ngăn Tiến bộ nhỏ, ghi và sửa trong pop-up, gắn được với một trong 20 bài gần nhất; cùng công tắc và nhãn "Từ nhật ký" như web. Thẻ Lời nhắn hiện từng điều một.
 
 ## 8. Tiêu chí chấp nhận
 
@@ -78,7 +78,7 @@ Nhóm `/keepsakes/wins` trong [README mục 4](README.md#4-api-contract). Bật/
 |---|---|---|
 | Backend | đã kiểm chứng | Giai đoạn 1: `SmallWinService`, `KeepsakeController`, `V35`; `KeepsakeIntegrationTest`, `M7IntegrationTest`, `DataResetIntegrationTest`. Giai đoạn 2: `JournalWinService`, `SmallWinReadingService`, `V37`; `JournalWinIntegrationTest` với bộ đọc giả, `SmallWinQuotesTest`, `OpenAiSmallWinReaderTest`. Mặc định tắt (`MYLOG_SMALL_WINS_READER_PROVIDER=none`), đo với model thật một lượt (mục 8). `V35`, `V37` chưa áp dụng lên database đang cấu hình |
 | Web | đã kiểm chứng | Ngăn Tiến bộ nhỏ với công tắc và nhãn "Từ nhật ký", thẻ Lời nhắn; Playwright `keepsakes.spec.ts` với API giả lập |
-| Mobile | đang làm | Ngăn Tiến bộ nhỏ với công tắc và nhãn "Từ nhật ký". Kiểm tra trên Expo web với API giả lập; chưa thử với API thật và điện thoại thật. Thẻ Lời nhắn chưa có trên mobile |
+| Mobile | đang làm | Thẻ Lời nhắn. Ngăn Tiến bộ nhỏ với công tắc và nhãn "Từ nhật ký". Kiểm tra trên Expo web với API giả lập; chưa thử với API thật và điện thoại thật. |
 
 ## 10. Câu hỏi mở
 

@@ -1,11 +1,15 @@
 # Tổng quan trạng thái MyLog mobile — đối chiếu source 2026-12-06
 
+## Chơi dịu và Lời nhắn — 2026-12-25
+
+- Công cụ dịu có bốn thẻ: Thở, Nhạc, Chơi dịu (Bong bóng, Cục tức; `src/features/calming`), Lời nhắn (`src/features/keepsakes/keepsake-notes.tsx`). Không thêm thư viện. Spec: UC-34 và 16-keepsakes.
+- Kiểm tra: `tsc`, lint, test logic, Expo web với API giả lập ở 360 và 390 px (gồm giảm chuyển động), bundle Android. **Chưa** thử rung, âm thanh, độ mượt trên điện thoại thật và iOS.
+
 ## Hộp lưu giữ — 2026-12-25
 
 - Màn `/keepsakes` (`src/features/keepsakes`) có ba ngăn Thư, Tiến bộ nhỏ, Thành tựu; vào từ tab Tôi và cuối Góc thấu hiểu. Tổng quan hiện thẻ báo khi có thư đến ngày mở. Spec: UC-18, UC-19, UC-33.
 - Sửa lỗi: thêm thói quen hằng ngày từ gợi ý trong màn viết bị máy chủ từ chối (`daysOfWeek` gửi kèm `DAILY`).
 - Kiểm tra: `tsc`, lint, test logic, Expo web với API giả lập ở 360 và 390 px, bundle Android. **Chưa** thử với API thật (cần backend có `V34`–`V37`), điện thoại Android thật và iOS.
-- Còn mở: thẻ Lời nhắn trong Công cụ dịu, làm cùng Chơi dịu.
 
 ## Góc thấu hiểu mới — 2026-12-25
 

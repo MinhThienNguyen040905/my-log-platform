@@ -60,7 +60,7 @@ Người dùng đã đăng nhập.
 ## 7. Giao diện web và mobile
 
 - **Web:** ngăn Thành tựu trong Hộp lưu giữ; phần rút gọn trong thẻ Lời nhắn. Mỗi thành tựu dùng icon huy chương (`Medal` của lucide).
-- **Mobile:** ngăn Thành tựu với icon huy chương và phần "Nhìn lại động lực". Thành tựu mới chỉ được ghi nhận và báo khi người dùng mở ngăn. Lời nhắn chưa có.
+- **Mobile:** ngăn Thành tựu với icon huy chương và phần "Nhìn lại động lực". Thành tựu mới chỉ được ghi nhận và báo khi người dùng mở ngăn. Thẻ Lời nhắn hiện ba thành tựu gần nhất.
 
 ## 8. Tiêu chí chấp nhận
 
@@ -76,7 +76,7 @@ Người dùng đã đăng nhập.
 |---|---|---|
 | Backend | đã kiểm chứng | `Achievement`, `AchievementService`, `KeepsakeController`, `V36` (chưa áp dụng lên database đang cấu hình); `AchievementTest`, `KeepsakeIntegrationTest`, `M7IntegrationTest`, `DataResetIntegrationTest` |
 | Web | đã kiểm chứng | Ngăn Thành tựu, thẻ Lời nhắn; Playwright `keepsakes.spec.ts` với API giả lập |
-| Mobile | đang làm | Ngăn Thành tựu và "Nhìn lại động lực". Kiểm tra trên Expo web với API giả lập; chưa thử với API thật và điện thoại thật. Thẻ Lời nhắn chưa có trên mobile |
+| Mobile | đang làm | Thẻ Lời nhắn. Ngăn Thành tựu và "Nhìn lại động lực". Kiểm tra trên Expo web với API giả lập; chưa thử với API thật và điện thoại thật. |
 
 ## 10. Câu hỏi mở
 
