@@ -43,6 +43,7 @@ class JpaAccountDataReset implements AccountDataReset {
             "DELETE FROM selfcare_goals WHERE user_id=:user",
             "DELETE FROM future_letters WHERE user_id=:user",
             "DELETE FROM small_wins WHERE user_id=:user",
+            "DELETE FROM user_achievements WHERE user_id=:user",
             "DELETE FROM keepsake_settings WHERE user_id=:user",
             "DELETE FROM companion_habit_preferences WHERE user_id=:user",
             "DELETE FROM export_requests WHERE user_id=:user",

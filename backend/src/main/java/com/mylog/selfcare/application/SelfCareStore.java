@@ -40,6 +40,9 @@ public interface SelfCareStore {
     List<Habit> habits(UUID userId, UUID goalId);
     List<Completion> completions(UUID userId, UUID habitId, LocalDate from, LocalDate to);
     List<Completion> exportAllCompletions(UUID userId);
+    /** One local day per completion, oldest first. */
+    List<LocalDate> completionDays(UUID userId);
+    Optional<Instant> firstGoalCompletedAt(UUID userId);
     void putCompletion(Completion completion);
     void deleteCompletion(UUID userId, UUID habitId, LocalDate date);
 }

@@ -38,7 +38,7 @@ Tiến độ tổng hợp đối chiếu code ngày 2026-12-06: [PROJECT_STATUS.
 | 09 | **Tự chăm sóc** | — | [`09-selfcare/`](09-selfcare/README.md) | Mục tiêu, thói quen, chơi dịu. |
 | | | UC-16 | [`UC-16-goals-habits.md`](09-selfcare/UC-16-goals-habits.md) | Đặt mục tiêu và theo dõi thói quen tự chăm sóc |
 | | | UC-34 | [`UC-34-calm-play.md`](09-selfcare/UC-34-calm-play.md) | Chơi dịu: bong bóng, cục tức (chưa có code) |
-| 16 | **Hộp lưu giữ** | — | [`16-keepsakes/`](16-keepsakes/README.md) | Thư, tiến bộ nhỏ, thành tựu của người dùng (chưa có code phần thành tựu). |
+| 16 | **Hộp lưu giữ** | — | [`16-keepsakes/`](16-keepsakes/README.md) | Thư, tiến bộ nhỏ, thành tựu của người dùng. |
 | | | UC-18 | [`UC-18-future-self-letter.md`](16-keepsakes/UC-18-future-self-letter.md) | Viết thư cho chính mình trong tương lai |
 | | | UC-19 | [`UC-19-small-progress.md`](16-keepsakes/UC-19-small-progress.md) | Lưu và xem lại những tiến bộ nhỏ |
 | | | UC-33 | [`UC-33-achievements.md`](16-keepsakes/UC-33-achievements.md) | Xem thành tựu và nhìn lại động lực |

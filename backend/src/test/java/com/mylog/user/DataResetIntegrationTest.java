@@ -55,6 +55,7 @@ class DataResetIntegrationTest {
     @Autowired JournalService journal;
     @Autowired com.mylog.keepsake.application.FutureLetterService letters;
     @Autowired com.mylog.keepsake.application.SmallWinService wins;
+    @Autowired com.mylog.keepsake.application.AchievementService achievements;
     @Autowired ObjectMapper mapper;
     @Autowired MockMvc mvc;
     @MockitoBean VerificationDelivery delivery;
@@ -72,7 +73,7 @@ class DataResetIntegrationTest {
         mvc.perform(reset(owner, session, PASSWORD)).andExpect(status().isNoContent());
         for (String table : new String[] {"journal_entries", "journal_tags", "daily_checkins", "feedback", "safety_events",
                 "ai_jobs", "insights", "reports", "idempotency_keys", "entry_pattern_extractions", "entry_pattern_signals",
-                "pattern_recognitions", "future_letters", "small_wins", "keepsake_settings"})
+                "pattern_recognitions", "future_letters", "small_wins", "user_achievements", "keepsake_settings"})
             assertEquals(0, count(table + " where user_id=?", owner), table + " is emptied");
         assertEquals(0, count("outbox_events where aggregate_id=?", entry));
         assertEquals("ACTIVE", jdbc.queryForObject("select status from users where id=?", String.class, owner));
@@ -86,6 +87,7 @@ class DataResetIntegrationTest {
         assertEquals(1, count("feedback where user_id=?", other));
         assertEquals(1, count("future_letters where user_id=?", other));
         assertEquals(1, count("small_wins where user_id=?", other));
+        assertEquals(3, count("user_achievements where user_id=?", other), "first entry, check-in and letter");
 
         // Resetting again is harmless.
         mvc.perform(reset(owner, session, PASSWORD)).andExpect(status().isNoContent());
@@ -141,6 +143,8 @@ class DataResetIntegrationTest {
         letters.create(user, "Synthetic title", "Synthetic letter", null);
         letters.setDueCardEnabled(user, false);
         wins.create(user, "Synthetic win", java.time.LocalDate.of(2020, 1, 1), entry);
+        achievements.refresh(user);
+        achievements.saveMotivation(user, "Synthetic reason", 0);
         jdbc.update("insert into safety_events(id,user_id,subject_ref,journal_entry_id,risk_level,decision,policy_version,created_at)"
                 + " values (?,?,?,?,'LOW','ALLOW','test',?)", UUID.randomUUID(), user, new byte[] {1}, entry, Timestamp.from(NOW));
         // A thinking-pattern extraction with one signal, and a card citing it.

@@ -163,6 +163,10 @@ public class JournalService implements JournalAnalysisAccess {
         return store.dailyCounts(userId, from, to);
     }
 
+    /** Local days with a saved entry, each once, oldest first; no content is decrypted. */
+    @Transactional(readOnly = true)
+    public List<LocalDate> writingDays(UUID userId) { return store.writingDays(userId); }
+
     @Transactional(readOnly = true)
     public JournalPage searchByTitle(UUID userId, String query, String cursor, int pageSize) {
         if (pageSize < 1 || pageSize > 50 || query == null || query.isBlank()) {

@@ -1,7 +1,7 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { openToolsDrawerIfNeeded } from './helpers/tools-drawer';
 
-/** Hộp lưu giữ, thẻ báo thư và thẻ Lời nhắn (UC-18, UC-19). API giả lập trong trình duyệt, chỉ dùng nội dung synthetic. */
+/** Hộp lưu giữ, thẻ báo thư và thẻ Lời nhắn (UC-18, UC-19, UC-33). API giả lập trong trình duyệt, chỉ dùng nội dung synthetic. */
 const USER_ID = '01950000-0000-7000-8000-000000000001';
 const letterId = (n: number) => `01950000-0000-7000-8000-0000000001${String(n).padStart(2, '0')}`;
 
@@ -23,7 +23,7 @@ const problem = (status: number, detail: string) => ({
 });
 
 /** A small in-memory copy of the backend rules the page relies on. */
-async function mockApp(page: Page, letters: Letter[], options: { failCreate?: string; support?: boolean; wins?: Win[]; pageSize?: number } = {}) {
+async function mockApp(page: Page, letters: Letter[], options: { failCreate?: string; support?: boolean; wins?: Win[]; pageSize?: number; earned?: string[]; recorded?: string[] } = {}) {
   const requests: string[] = [];
   let dueCard = true;
   const today = new Date().toISOString().slice(0, 10);
@@ -77,6 +77,25 @@ async function mockApp(page: Page, letters: Letter[], options: { failCreate?: st
     if (input.anytime) item.openOn = null;
     item.version += 1;
     return route.fulfill(json({ letter: summary(item), body: item.openedAt ? item.body : null, showSupport: false }));
+  });
+  // Achievements: what was reached, and what an earlier visit has already recorded.
+  const recorded = new Set(options.recorded ?? []);
+  const items = () => [...recorded].map((code) => ({ code, earnedOn: '2026-10-05' }));
+  await page.route('**/api/backend/keepsakes/achievements', (route) => route.fulfill(json({ earned: items() })));
+  await page.route('**/api/backend/keepsakes/achievements:refresh', (route) => {
+    const newlyEarned = (options.earned ?? []).filter((code) => !recorded.has(code));
+    newlyEarned.forEach((code) => recorded.add(code));
+    return route.fulfill(json({ earned: items(), newlyEarned, summary: { firstEntryOn: recorded.size ? '2026-10-05' : null,
+      writingDays: recorded.size ? 7 : 0, habitCompletions: 0, wins: 0 } }));
+  });
+  const motivation = { text: null as string | null, version: 0 };
+  await page.route('**/api/backend/keepsakes/motivation', (route) => {
+    if (route.request().method() === 'PUT') {
+      if (route.request().headers()['if-match'] !== `"${motivation.version}"`) return route.fulfill(problem(409, 'Stale'));
+      motivation.text = route.request().postDataJSON().text.trim() || null;
+      motivation.version += 1;
+    }
+    return route.fulfill(json(motivation));
   });
   const wins = options.wins ?? [];
   await page.route('**/api/backend/keepsakes/wins**', async (route: Route) => {
@@ -310,4 +329,73 @@ test('thẻ Lời nhắn hiện từng tiến bộ nhỏ một và ẩn phần t
   await note.getByRole('button', { name: 'Xem điều khác' }).click();
   await expect(note.getByText(first === 'Việc 1' ? 'Việc 2' : 'Việc 1', { exact: true })).toBeVisible();
   await expect(page.getByText('Thư mở được hôm nay')).toHaveCount(0);
+});
+
+test('thành tựu: chỉ hiện cái đã đạt, lần đầu một lời chúc mừng, không báo lại', async ({ page }) => {
+  await mockApp(page, [], { earned: ['FIRST_ENTRY', 'DAYS_7', 'CODE_FROM_THE_FUTURE'] });
+  await page.goto('/keepsakes');
+  await page.getByRole('tab', { name: 'Thành tựu' }).click();
+  const panel = page.getByRole('tabpanel', { name: 'Thành tựu' });
+  await expect(panel.getByRole('status')).toHaveCount(1);
+  await expect(panel.getByRole('status')).toContainText('Đây là những gì bạn đã làm được từ trước đến nay.');
+  await expect(panel.getByText('Trang đầu tiên')).toBeVisible();
+  await expect(panel.getByText('7 ngày viết', { exact: true })).toBeVisible();
+  await expect(panel.getByText('7 ngày bạn đã viết.')).toBeVisible();
+  await expect(panel).not.toContainText(/30 ngày|còn \d+|0 lần|CODE_FROM/);
+  await page.getByRole('tab', { name: 'Thư' }).click();
+  await page.getByRole('tab', { name: 'Thành tựu' }).click();
+  await expect(panel.getByRole('status')).toBeEmpty();
+  await expect(panel.getByText('Trang đầu tiên')).toBeVisible();
+});
+
+test('thành tựu: chưa có gì thì chào, thêm một cái thì gọi tên', async ({ page }) => {
+  const earned: string[] = [];
+  await mockApp(page, [], { earned, recorded: [] });
+  await page.goto('/keepsakes');
+  await page.getByRole('tab', { name: 'Thành tựu' }).click();
+  const panel = page.getByRole('tabpanel', { name: 'Thành tựu' });
+  await expect(panel.getByText('Chào bạn.')).toBeVisible();
+  await expect(panel.getByRole('listitem')).toHaveCount(0);
+  earned.push('FIRST_LETTER');
+  await page.getByRole('tab', { name: 'Thư' }).click();
+  await page.getByRole('tab', { name: 'Thành tựu' }).click();
+  await expect(panel.getByRole('status')).toHaveText('Bạn vừa có thêm một huy chương: Lá thư đầu tiên.');
+});
+
+test('câu "Vì sao mình bắt đầu": viết, sửa, bản ở nơi khác thì giữ chữ, xóa trắng thì bỏ', async ({ page }) => {
+  await mockApp(page, []);
+  await page.goto('/keepsakes');
+  await page.getByRole('tab', { name: 'Thành tựu' }).click();
+  const panel = page.getByRole('tabpanel', { name: 'Thành tựu' });
+  await panel.getByRole('button', { name: 'Viết một câu' }).click();
+  const field = panel.getByRole('textbox', { name: 'Vì sao mình bắt đầu' });
+  await field.fill('Để hiểu mình hơn');
+  await panel.getByRole('button', { name: 'Lưu' }).click();
+  await expect(panel.getByText('Để hiểu mình hơn')).toBeVisible();
+  await panel.getByRole('button', { name: 'Sửa câu này' }).click();
+  await page.evaluate(() => fetch('/api/backend/keepsakes/motivation', { method: 'PUT', headers: { 'If-Match': '"1"' }, body: '{"text":"Nơi khác"}' }));
+  await field.fill('Bản của mình');
+  await panel.getByRole('button', { name: 'Lưu' }).click();
+  await expect(panel.getByRole('alert')).toContainText('thay đổi ở nơi khác');
+  await expect(field).toHaveValue('Bản của mình');
+  await panel.getByRole('button', { name: 'Lưu' }).click();
+  await expect(panel.getByText('Bản của mình')).toBeVisible();
+  await panel.getByRole('button', { name: 'Sửa câu này' }).click();
+  await field.fill('');
+  await panel.getByRole('button', { name: 'Lưu' }).click();
+  await expect(panel.getByRole('button', { name: 'Viết một câu' })).toBeVisible();
+});
+
+test('thẻ Lời nhắn hiện thành tựu đã ghi nhận mà không làm mất lời chúc mừng', async ({ page }) => {
+  await mockApp(page, [], { recorded: ['FIRST_ENTRY'], earned: ['FIRST_ENTRY', 'WINS_5'] });
+  await page.goto('/journal-editor');
+  await openToolsDrawerIfNeeded(page);
+  await page.getByRole('button', { name: 'Công cụ dịu', exact: true }).click();
+  await page.getByRole('tab', { name: 'Lời nhắn' }).click();
+  const notes = page.getByRole('tabpanel').getByRole('region', { name: 'Thành tựu' });
+  await expect(notes.getByRole('listitem')).toHaveCount(1);
+  await expect(notes.getByText('Trang đầu tiên')).toBeVisible();
+  await page.goto('/keepsakes');
+  await page.getByRole('tab', { name: 'Thành tựu' }).click();
+  await expect(page.getByRole('status').filter({ hasText: '5 tiến bộ nhỏ' })).toBeVisible();
 });

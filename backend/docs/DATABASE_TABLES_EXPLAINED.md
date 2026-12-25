@@ -371,7 +371,6 @@ daily_checkins + journal_entries + active ai_analyses → insights/reports + evi
 - **Phạm vi kiểm chứng 2026-11-22:** database đang cấu hình có đủ V1–V22, Flyway validate không báo checksum sai; Hibernate validate đạt với 45 JPA entity. Đối chiếu tên bảng/cột với migration ghi nhận 50 bảng nghiệp vụ, 587 cột và đủ 69 index khai báo tường minh. Cả 50 bảng bật RLS; truy vấn metadata không ghi nhận grant cho `PUBLIC`, `anon`, `authenticated`. Đây là kiểm tra schema của một môi trường, không thay cho kiểm thử nghiệp vụ, query plan hoặc toàn bộ constraint/index definition. Docker daemon không hoạt động nên chưa chạy lại PostgreSQL integration test trong lần đối chiếu này.
 - **Sơ đồ:** repository hiện không có `docs/database/mylog.dbml`; Mermaid trong DATABASE_OVERVIEW chỉ minh họa quan hệ chính. Không dùng số bảng trong sơ đồ để suy ra schema triển khai.
 - **Bảng trong blueprint khác:** `system_configs` được nhắc trong DATABASE_OVERVIEW nhưng **chưa có `CREATE TABLE system_configs`** trong V1–V22. Không coi là bảng đang chạy.
-- **Thành tựu (UC-33):** đã có [spec](../../spec/16-keepsakes/README.md), chưa có bảng hoặc migration. Không tự dùng `journal_entries` hay `reports` làm kho dữ liệu cho phần này.
 - **Migration sau V15:** V16 thêm mã xác minh; V17 tạo đăng ký tạm; V18 thêm index embedding; V19 thêm Google OAuth; V20 thêm `position`/`is_cover`, cho phép ảnh chưa gắn bài và trạng thái `PENDING_ATTACH`; V21 thêm liên kết công cụ/thói quen; V22 thêm bốn bảng nhận diện kiểu suy nghĩ cùng consent `THINKING_PATTERNS`. Migration đã áp dụng là bất biến; thay đổi tiếp theo dùng V25 trở lên sau khi kiểm tra version hiện có, cập nhật mapping, tài liệu và test cùng lúc.
 
 
@@ -434,3 +433,11 @@ V35 thêm 1 bảng, thành 64 bảng; hành vi ở [spec 16 UC-19](../../spec/16
 - `small_wins`: nội dung mã hóa bằng `SensitiveDataCipher`, ngày `occurred_on`, `row_version` dùng cho `If-Match`.
 - `journal_entry_id` là `ON DELETE SET NULL`. Bài xóa mềm vẫn còn dòng trong tối đa 30 ngày, nên API tự ẩn liên kết tới bài đã xóa.
 - Cascade theo user, bị xóa khi "Bắt đầu lại", có trong bản xuất dữ liệu, có RLS và grant theo ADR-0008.
+
+## Bổ sung V36 (2026-12-25): Thành tựu và động lực
+
+V36 thêm 1 bảng, thành 65 bảng; hành vi ở [spec 16 UC-33](../../spec/16-keepsakes/UC-33-achievements.md). **Chưa áp dụng lên database đang cấu hình**; kiểm chứng bằng Testcontainers (`KeepsakeIntegrationTest`).
+
+- `user_achievements`: PK `(user_id, code)` nên tính lại hoặc gọi song song không tạo trùng; `earned_on` là ngày đạt ngưỡng. Không có dòng nào cho thành tựu chưa đạt.
+- `keepsake_settings` thêm câu "Vì sao mình bắt đầu" mã hóa và `motivation_version` dùng cho `If-Match`.
+- Cascade theo user, bị xóa khi "Bắt đầu lại", có trong bản xuất dữ liệu; bảng mới có RLS và grant theo ADR-0008.

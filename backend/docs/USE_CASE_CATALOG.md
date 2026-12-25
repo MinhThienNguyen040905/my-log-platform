@@ -188,7 +188,7 @@ Các nhãn trạng thái trong catalog bên dưới là ảnh chụp ngày 2026-
 
 **Luồng dự kiến:** Mở ngăn Thành tựu → chỉ thấy những gì đã đạt được, cùng câu "Vì sao mình bắt đầu" tự viết. Không điểm, không xếp hạng, không mất thành tựu.
 
-**Hiện trạng:** Đã có [spec](../../spec/16-keepsakes/UC-33-achievements.md), chưa có code.
+**Hiện trạng:** Có backend và web theo [spec](../../spec/16-keepsakes/UC-33-achievements.md); mobile chưa làm.
 
 ### UC-34 — Chơi dịu
 

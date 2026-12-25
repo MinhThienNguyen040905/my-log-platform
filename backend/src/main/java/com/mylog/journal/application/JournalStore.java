@@ -19,6 +19,8 @@ public interface JournalStore {
     List<JournalEntrySnapshot> exportAll(UUID userId, int limit);
     /** Saved, non-deleted entries per local day in [from, to], only days that have entries, oldest first. */
     List<DailyEntryCountView> dailyCounts(UUID userId, LocalDate from, LocalDate to);
+    /** Local days with a saved, non-deleted entry, each once, oldest first. */
+    List<LocalDate> writingDays(UUID userId);
     boolean update(JournalEntrySnapshot entry, long expectedVersion);
     boolean setFavorite(UUID userId, UUID entryId, boolean favorite, Instant now);
     boolean softDelete(UUID userId, UUID entryId, long expectedVersion, Instant now);

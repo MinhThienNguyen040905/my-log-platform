@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -60,6 +61,9 @@ public class CheckinService {
 
     @Transactional(readOnly = true)
     public List<CheckinView> exportAll(UUID userId) { return store.exportAll(userId); }
+
+    @Transactional(readOnly = true)
+    public Optional<LocalDate> firstDay(UUID userId) { return store.firstDay(userId); }
 
     private static boolean score(BigDecimal value) {
         return value == null || value.scale() <= 1 && value.compareTo(BigDecimal.ONE) >= 0
