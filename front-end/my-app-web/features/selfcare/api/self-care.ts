@@ -7,6 +7,8 @@ export type Habit = {
   frequencyType: string; daysOfWeek: number[]; timezone: string; toolCode?: HabitToolCode | null; status: string;
   version: number; streak: number; completionCount: number;
   completedDates: string[]; moodAssociation: MoodAssociation | null;
+  /** First day that accepts a tick, in the habit's timezone. */
+  createdOn?: string;
 };
 export type Goal = {
   id: string; category: string; title: string; description: string | null;

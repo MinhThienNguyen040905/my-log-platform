@@ -47,7 +47,7 @@ Giúp người dùng duy trì những việc nhỏ chăm sóc bản thân, trong
 | DELETE | `/self-care/habits/{habitId}/completions/{localDate}` | — | `204` | 404 |
 
 - **Goal:** `{id, category, title, description, status, startDate, targetDate, version, createdAt, updatedAt, habits: [Habit]}`.
-- **Habit:** `{id, goalId, title, targetValue, unit, frequencyType, daysOfWeek, timezone, toolCode, status, version, streak, completionCount, completedDates, moodAssociation}`.
+- **Habit:** `{id, goalId, title, targetValue, unit, frequencyType, daysOfWeek, timezone, toolCode, status, version, streak, completionCount, completedDates, moodAssociation, createdOn}`. `createdOn` là ngày tạo theo múi giờ của thói quen, cũng là ngày đầu tiên nhận đánh dấu.
 
 Đường dẫn tính từ `/api/v1`.
 

@@ -9,7 +9,7 @@ const pattern = (n: number, name: string) => ({
 });
 
 const habit = (id: string, title: string, status: string, completedDates: string[]) => ({ id, goalId: 'goal', title, targetValue: 15, unit: 'minutes',
-  frequencyType: 'WEEKLY', daysOfWeek: [1, 3, 5], timezone: 'Asia/Ho_Chi_Minh', toolCode: null, status, version: 1, streak: 1, completionCount: 1, completedDates, moodAssociation: null });
+  frequencyType: 'WEEKLY', daysOfWeek: [1, 3, 5], timezone: 'Asia/Ho_Chi_Minh', toolCode: null, status, version: 1, streak: 1, completionCount: 1, completedDates, moodAssociation: null, createdOn: '2026-12-04' });
 
 async function setup(page: Page, options: { consent?: boolean; empty?: boolean; theme?: string; themeFails?: boolean } = {}) {
   const profile = { userId: '00000000-0000-7000-8000-000000000001', email: 'case@example.test', displayName: 'Synthetic', penName: 'Synthetic', locale: 'vi',
@@ -160,6 +160,7 @@ test('the week and the month show and save the same ticks', async ({ page }) => 
   const day = (n: number) => month.getByRole('button', { name: `Synthetic walk, ngày ${n}`, exact: true });
   await expect(day(16)).toHaveAttribute('aria-pressed', 'true');
   await expect(day(8)).toBeDisabled();
+  await expect(day(2)).toBeDisabled(); // a scheduled Wednesday, before the habit was created
   await day(4).click();
   await expect(day(4)).toHaveAttribute('aria-pressed', 'true');
   expect(calls.filter((call) => call.includes('completions'))).toEqual(['PUT 2026-12-16', 'PUT 2026-12-04'].map((call) => call.replace(' ', ' completions/')));

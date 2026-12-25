@@ -57,7 +57,7 @@ Xem bảng API ở [README](README.md#4-api-contract).
 ## 7. Giao diện web và mobile
 
 - **Web:** hai khung ở Góc thấu hiểu; tạo thói quen từ mẫu trong editor.
-  - **Thói quen tuần này** (`WeeklyHabitCard`): mỗi thói quen một hàng 7 ngày; đánh dấu được các ngày đến lịch từ thứ Hai tới hôm nay. Sửa, xóa tại hàng; thói quen tạm dừng/lưu trữ vẫn hiện để sửa nhưng không đánh dấu được. Thêm nhanh: gõ tên rồi mở pop-up tạo. Chưa có thói quen thì gợi ý vài mẫu.
+  - **Thói quen tuần này** (`WeeklyHabitCard`): mỗi thói quen một hàng 7 ngày; đánh dấu được các ngày đến lịch từ thứ Hai tới hôm nay. Ngày trước khi tạo thói quen (`createdOn`) hiện mờ và không bấm được, ở cả bảng tháng. Sửa, xóa tại hàng; thói quen tạm dừng/lưu trữ vẫn hiện để sửa nhưng không đánh dấu được. Thêm nhanh: gõ tên rồi mở pop-up tạo. Chưa có thói quen thì gợi ý vài mẫu.
   - **Xem cả tháng** (`HabitMonthTable`): bảng các ngày trong tháng, đánh dấu được ngày đến lịch đã qua. Cả hai bảng đọc và ghi cùng dữ liệu máy chủ; web không còn lưu dấu riêng trên trình duyệt.
   - **Mục tiêu của bạn** (`SelfCareGoalsChecklist`): danh sách tick, tiến độ, thêm nhanh (nhóm mặc định `CUSTOM`, đổi được khi nhập), sửa và xóa.
 - **Mobile:** trong tab **Góc thấu hiểu** (như `InsightView` của web):

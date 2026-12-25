@@ -284,7 +284,7 @@ public class SelfCareService implements SelfCareCompanionQuery {
         return new HabitView(habit.id(), habit.goalId(), cipher.decrypt("selfcare-habit-title", habit.userId(), habit.id(), habit.title()),
                 habit.targetValue(), habit.unit(), habit.frequencyType(), schedule.daysOfWeek().stream().sorted().toList(),
                 habit.timezone(), habit.toolCode(), habit.status(), habit.version(), schedule.streak(today, achieved),
-                achieved.size(), achieved, moodAssociation);
+                achieved.size(), achieved, moodAssociation, from);
     }
 
     private SelfCareStore.Goal requireGoal(UUID userId, UUID id) {
