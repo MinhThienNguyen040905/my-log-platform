@@ -45,11 +45,7 @@ class JpaDeletionStore implements DeletionStore {
         DeletionRequest request=em.find(DeletionRequest.class,ids.getFirst());
         if (request.userId==null) return Optional.empty();
         request.status="PROCESSING";request.attempt++;request.leaseExpiresAt=now.plusSeconds(300);
-        return Optional.of(new Work(request.id,request.userId,request.checkpoint,request.attempt));
-    }
-    @Override public void checkpoint(UUID id,String checkpoint) {
-        DeletionRequest request=em.find(DeletionRequest.class,id);
-        if (request!=null) request.checkpoint=checkpoint;
+        return Optional.of(new Work(request.id,request.userId,request.attempt));
     }
     @Override public void complete(UUID id,Instant now) {
         DeletionRequest request=em.find(DeletionRequest.class,id);

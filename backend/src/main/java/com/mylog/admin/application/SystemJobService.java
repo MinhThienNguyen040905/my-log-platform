@@ -11,7 +11,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** Read-only view of export, report, account deletion and outbox work; the workers retry on their own (UC-25). */
+/** Read-only view of export, report, account deletion, outbox and image file work; the workers retry on their own (UC-25). */
 @Service
 @ConditionalOnProperty(prefix = "mylog.identity", name = "enabled", havingValue = "true")
 public class SystemJobService {
@@ -19,7 +19,7 @@ public class SystemJobService {
     public static final String ATTENTION = "ATTENTION";
     static final Duration OVERDUE = Duration.ofHours(1);
     static final Duration RECENT_FAILURE = Duration.ofDays(7);
-    static final int STUCK_DELETION_ATTEMPTS = 5;
+    static final int STUCK_ATTEMPTS = 5;
 
     private final SystemJobStore store;
     private final Clock clock;
@@ -38,7 +38,7 @@ public class SystemJobService {
 
     private SystemJobStore.Limits limits() {
         Instant now = clock.instant();
-        return new SystemJobStore.Limits(now.minus(OVERDUE), now.minus(RECENT_FAILURE), STUCK_DELETION_ATTEMPTS);
+        return new SystemJobStore.Limits(now.minus(OVERDUE), now.minus(RECENT_FAILURE), STUCK_ATTEMPTS);
     }
     private static <E extends Enum<E>> E parse(Class<E> type, String value) {
         if (value == null || value.isEmpty()) return null;

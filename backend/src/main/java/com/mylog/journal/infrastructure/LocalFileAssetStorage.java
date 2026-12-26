@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -61,18 +60,16 @@ public class LocalFileAssetStorage implements JournalAssetStorage, LocalAssetFil
 
     @Override
     public void delete(String publicId, String assetType, String deliveryType) {
-        if (publicId == null || !publicId.contains("/")) return;
+        // Another id belongs to another storage, e.g. Cloudinary while this backend runs without it: not ours to confirm.
+        if (publicId == null || !publicId.matches("[0-9a-fA-F-]{36}/[0-9a-fA-F-]{36}"))
+            throw new IllegalStateException("Not a local asset");
         String[] parts = publicId.split("/", 2);
         Path userDir = rootPath.resolve(parts[0]);
-        File dir = userDir.toFile();
-        if (dir.exists() && dir.isDirectory()) {
-            File[] files = dir.listFiles((d, name) -> name.startsWith(parts[1] + "."));
-            if (files != null) {
-                for (File f : files) {
-                    //noinspection ResultOfMethodCallIgnored
-                    f.delete();
-                }
-            }
+        if (!Files.isDirectory(userDir)) return;
+        try (var files = Files.newDirectoryStream(userDir, parts[1] + ".*")) {
+            for (Path file : files) Files.deleteIfExists(file);
+        } catch (IOException e) {
+            throw new IllegalStateException("Local asset deletion failed", e);
         }
     }
 

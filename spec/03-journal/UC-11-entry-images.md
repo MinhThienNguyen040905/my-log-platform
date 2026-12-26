@@ -38,7 +38,8 @@ Người dùng đang viết hoặc sửa nhật ký.
 - Tổng dung lượng ảnh của user vượt 200 MB (`mylog.assets.max-user-quota-bytes`): `400`.
 - Quá 30 ảnh/giờ: `400` "Đã vượt quá giới hạn tải lên tối đa 30 ảnh mỗi giờ."
 - Ảnh đã xóa: `404` khi xin URL; `410` khi tải qua URL local.
-- Ảnh tải lên nhưng không được gắn bài trong **72 giờ**: job dọn dẹp (04:20 UTC hằng ngày) xóa file và đánh dấu `DELETED`. Bản ghi `DELETED` quá 30 ngày bị xóa hẳn (`OrphanJournalAssetCleanupJob.java`).
+- Ảnh tải lên nhưng không được gắn bài trong **72 giờ**: job dọn dẹp (04:20 UTC hằng ngày) đưa file vào [hàng đợi xóa](../12-export-deletion/README.md#hàng-đợi-xóa-file) và đánh dấu `DELETED` (`OrphanJournalAssetCleanupJob.java`).
+- Ảnh gỡ khỏi bài, hoặc ảnh của bài đã xóa: giữ 30 ngày, sau đó xóa bản ghi và đưa file vào cùng hàng đợi.
 
 ## 5. Business rule
 
@@ -71,7 +72,7 @@ Người dùng đang viết hoặc sửa nhật ký.
 - [x] Lưu local và chữ ký URL (`LocalFileAssetStorageTest`).
 - [x] Web: chèn ảnh (`journal-image-insert.spec.ts`).
 - [ ] Test tích hợp HTTP cho upload và gắn ảnh vào bài (owner, ảnh đã gắn bài khác, ảnh hết hạn).
-- [ ] Test cho job dọn ảnh mồ côi.
+- [x] Dọn ảnh không gắn bài, ảnh đã gỡ và ảnh của bài đã xóa (`AssetDeletionQueueIntegrationTest`).
 - [x] Mobile Android: chọn ảnh từ thư viện, tải lên, lưu bài, xem chi tiết, sửa bài có ảnh rồi lưu lại vẫn giữ ảnh (`data-asset-id` còn trong `contentJson`). Kiểm tra tay trên Android emulator (development build) với backend local và Cloudinary ngày 2026-12-03.
 - [x] Mobile Android (2026-12-03, emulator, backend local): chụp ảnh bằng máy ảnh (cả khi từ chối rồi cấp quyền); mất mạng khi tải báo lỗi và không chèn ảnh; vòng mobile → web (Playwright mở và sửa bài) → mobile sửa lại giữ nguyên `data-asset-id`. Qua API: `GET /journal-assets/{id}/url` và `POST /journal-assets/urls` trả URL mới; file giả mạo trả `400`.
 - [ ] Mobile: mở lại bản nháp có ảnh sau khi URL hết hạn (chỉ kiểm chứng phần API), chạy trên iOS.

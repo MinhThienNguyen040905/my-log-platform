@@ -38,6 +38,7 @@ export const systemJobTypeLabel = label({
   REPORT: 'Báo cáo',
   DELETION: 'Xóa tài khoản',
   OUTBOX: 'Xử lý sau khi lưu bài',
+  ASSET_FILE: 'Xóa tệp ảnh',
 });
 
 export const systemJobStateLabel = label({
@@ -56,6 +57,7 @@ export const systemJobErrorLabel = label({
   EXPORT_FAILED: 'Không tạo được tệp',
   GENERATION_FAILED: 'Không tạo được báo cáo',
   CLEANUP_RETRY: 'Chưa dọn hết dữ liệu hoặc ảnh',
+  STORAGE_FAILED: 'Kho lưu ảnh chưa xóa được tệp',
   DISPATCH_FAILED: 'Không chuyển được việc sang bước sau',
   POLICY_NOT_READY: 'Chưa có quy tắc an toàn được duyệt',
 });

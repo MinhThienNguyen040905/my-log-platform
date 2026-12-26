@@ -2,7 +2,7 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 
-> **Trạng thái spec:** thiết kế theo quyết định ngày 2026-11-25, **chờ xác nhận**. Phần đánh dấu *(thay đổi)* khác với code hiện tại và sẽ được sửa trong PR backend/web.
+> **Trạng thái spec:** thiết kế ngày 2026-11-25, đã xác nhận ngày 2026-12-26. Phần đánh dấu *(thay đổi)* chưa có trong code và sẽ làm trong các PR tiếp theo (backend và web, rồi mobile).
 
 - **Feature:** [Xuất dữ liệu, bắt đầu lại và xóa tài khoản](README.md)
 - **Catalog:** UC-23 trong [`USE_CASE_CATALOG.md`](../../backend/docs/USE_CASE_CATALOG.md) (bổ trợ, spec này được ưu tiên)
@@ -41,7 +41,7 @@
 ### Worker xóa
 
 8. Hết 7 ngày, worker nhận yêu cầu (`FOR UPDATE SKIP LOCKED`, lease 5 phút), chuyển `PROCESSING`.
-9. Trong **một** transaction *(thay đổi)*:
+9. Trong **một** transaction:
    1. đọc và giải mã email để gửi thư sau cùng;
    2. đưa mọi ảnh của người dùng vào hàng đợi xóa file (`asset_deletion_queue`, xem [README](README.md) mục 5);
    3. purge DB: outbox của bài nhật ký, bản ghi chi phí AI, sự kiện safety, audit do chính người dùng thực hiện, dòng `users` và mọi bảng `ON DELETE CASCADE`;
@@ -51,8 +51,9 @@
 
 ## 4. Luồng phụ và ngoại lệ
 
-- Chức năng tắt (`mylog.account-deletion.enabled=false`, **mặc định**): mọi endpoint `/account-deletion-requests*` trả `404`, worker không chạy *(thay đổi)*.
+- Chức năng **bật mặc định**; khi tắt (`mylog.account-deletion.enabled=false`): mọi endpoint `/account-deletion-requests*` trả `404`, worker không chạy *(thay đổi)*.
 - Sai mật khẩu: `403 PASSWORD_INCORRECT`; quá 5 lần sai: `429`. Tài khoản Google chưa đăng nhập lại trong 10 phút: `403 RECENT_LOGIN_REQUIRED` *(thay đổi; hiện mọi trường hợp đều trả `401` và không giới hạn số lần sai)*.
+- Admin cuối cùng còn hoạt động không tự xóa được tài khoản: từ chối kèm lý do, cần có một admin khác trước *(thay đổi)*.
 - Đã có yêu cầu đang hoạt động: `409`.
 - Đăng nhập khi yêu cầu đã `PROCESSING`/`FAILED` hoặc đã quá `scheduledFor`: `401` như tài khoản không hoạt động; không hủy được nữa.
 - Worker lỗi DB: rollback, yêu cầu `FAILED`, retry với backoff 60 giây × 2^lần thử (tối đa 24 giờ). Sau 10 lần thử vẫn lỗi: giữ `FAILED`, `lastErrorCode = DELETION_STUCK`, hiện ở màn hình vận hành ([UC-25](../14-admin/UC-25-operations-failed-jobs.md)) *(thay đổi)*.
@@ -78,7 +79,7 @@
 ## 7. Giao diện web và mobile
 
 - **Web** *(thay đổi)*: thẻ "Xóa tài khoản" trong tab "Dữ liệu" của cài đặt, theo mẫu `StartOverCard.tsx` (đánh dấu đã hiểu, gõ cụm từ, mật khẩu hoặc yêu cầu đăng nhập lại với Google). Chỉ hiện khi backend bật chức năng. Sau khi gửi: đăng xuất, hiện ngày xóa. Sau khi đăng nhập với `deletionCancelled: true`: hiện thông báo. Bỏ dòng "xóa tài khoản qua email".
-- **Mobile:** chờ quyết định phát hành trên store (Apple và Google Play bắt buộc có xóa tài khoản trong app).
+- **Mobile** *(thay đổi)*: cùng luồng trong Cài đặt, làm cho Android trước (Google Play và Apple đều bắt buộc có xóa tài khoản trong app).
 
 ## 8. Tiêu chí chấp nhận
 
@@ -86,20 +87,22 @@
 - [ ] Cờ tắt → endpoint `404`, worker không chạy.
 - [ ] HTTP: sai mật khẩu `403`, quá số lần `429`, Google chưa đăng nhập lại `403`, đã có yêu cầu `409`.
 - [ ] Đăng nhập lại (mật khẩu và Google) trong thời gian chờ hủy yêu cầu và trả `deletionCancelled: true`; sau `scheduledFor` thì không hủy được.
+- [ ] Admin cuối cùng không tự xóa được tài khoản.
 - [ ] Audit của admin trên tài khoản còn lại sau khi xóa; audit của người dùng bị xóa.
-- [ ] Ảnh được đưa vào hàng đợi trong cùng transaction; lỗi kho lưu trữ không làm mất việc xóa file.
+- [x] Ảnh được đưa vào hàng đợi trong cùng transaction; lỗi kho lưu trữ không làm mất việc xóa file (`AssetDeletionQueueIntegrationTest`).
 - [ ] Email xác nhận và email hoàn tất được gửi; lỗi gửi không chặn việc xóa.
 - [ ] Web: Playwright cho yêu cầu xóa và thông báo hủy.
+- [ ] Mobile: yêu cầu xóa và thông báo hủy.
 - [ ] Kiểm tra với Cloudinary thật trên staging.
 
 ## 9. Trạng thái triển khai
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đang làm | Luồng cơ bản đã kiểm chứng; các phần *(thay đổi)* chưa làm |
+| Backend | đang làm | Luồng cơ bản và hàng đợi xóa ảnh đã kiểm chứng (2026-12-26); các phần *(thay đổi)* còn lại chưa làm |
 | Web | chưa làm | Chỉ có link email hỗ trợ |
-| Mobile | chưa làm | Chờ quyết định phát hành trên store |
+| Mobile | chưa làm | Làm sau backend và web |
 
 ## 10. Câu hỏi mở
 
-1. Mobile có làm trong bản đầu không (phụ thuộc việc phát hành trên store)?
+Không còn.

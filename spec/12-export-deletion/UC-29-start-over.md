@@ -25,7 +25,7 @@ Người dùng đã đăng nhập, tài khoản `ACTIVE`.
 3. `POST /me/data:reset` với `{password?, confirm: true}`.
 4. Trong **một** transaction (`DataResetService.java`, `JpaAccountDataReset.java`):
    1. khóa dòng `users` để chặn ghi dữ liệu mới trong lúc xóa;
-   2. đưa mọi ảnh của người dùng vào hàng đợi xóa file `asset_deletion_queue` *(thay đổi; hiện xóa file sau commit, lỗi thì bỏ qua)*;
+   2. đưa mọi ảnh của người dùng vào hàng đợi xóa file `asset_deletion_queue`;
    3. xóa dữ liệu (xem mục 5);
    4. đưa hồ sơ về mặc định *(thay đổi)*;
    5. ghi audit `DATA_RESET` (chỉ ghi là đã reset, không ghi nội dung).
@@ -38,7 +38,7 @@ Người dùng đã đăng nhập, tài khoản `ACTIVE`.
 - Sai mật khẩu: `403 PASSWORD_INCORRECT`; quá 5 lần sai trong 15 phút: `429`.
 - Tài khoản Google, phiên tạo quá 10 phút trước: `403 RECENT_LOGIN_REQUIRED`; web hướng dẫn đăng xuất, đăng nhập lại rồi thử trong 10 phút.
 - Lỗi DB: rollback toàn bộ, không xóa gì.
-- Xóa file lỗi *(thay đổi)*: file còn trong hàng đợi, thử lại với backoff; không mất dấu file.
+- Xóa file lỗi: file còn trong hàng đợi, thử lại với backoff; không mất dấu file.
 
 ## 5. Business rule
 
@@ -62,14 +62,14 @@ Người dùng đã đăng nhập, tài khoản `ACTIVE`.
 
 - [x] Xóa đúng dữ liệu của người dùng, không chạm dữ liệu người khác (`DataResetIntegrationTest`).
 - [x] Luồng web có xác nhận, cụm từ và mật khẩu (Playwright `data-reset.spec.ts`).
-- [ ] Ảnh vào hàng đợi trong cùng transaction; kho lưu trữ lỗi thì file vẫn được xóa ở lần thử sau.
+- [x] Ảnh vào hàng đợi trong cùng transaction; kho lưu trữ lỗi thì file vẫn được xóa ở lần thử sau (`AssetDeletionQueueIntegrationTest`).
 - [ ] Hồ sơ về mặc định, giữ `timezone`, `locale`, `onboardingCompletedAt`.
 
 ## 9. Trạng thái triển khai
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đang làm | Luồng chính đã kiểm chứng; hàng đợi xóa file và xóa hồ sơ chưa làm |
+| Backend | đang làm | Luồng chính đã kiểm chứng; hàng đợi xóa file đã làm (2026-12-26); đưa hồ sơ về mặc định chưa làm |
 | Web | đã kiểm chứng | `data-reset.spec.ts` |
 | Mobile | đang làm | Có UI/API, dọn bản nháp nhật ký và thư/tiến bộ đang viết dở. Expo web với API giả lập ở 360 và 390 px (2026-12-25); chưa thử điện thoại thật và API thật từ UI |
 

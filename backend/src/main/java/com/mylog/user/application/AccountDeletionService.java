@@ -1,7 +1,7 @@
 package com.mylog.user.application;
 
 import com.mylog.identity.application.IdentityService;
-import com.mylog.journal.application.JournalAssetDeletion;
+import com.mylog.journal.application.AssetDeletionQueue;
 import com.mylog.platform.crypto.SensitiveDataCipher;
 import com.mylog.platform.id.IdGenerator;
 import com.mylog.platform.web.ConflictException;
@@ -24,7 +24,7 @@ import java.util.UUID;
 public class AccountDeletionService {
     private final DeletionStore store;
     private final AccountPurge purge;
-    private final JournalAssetDeletion assets;
+    private final AssetDeletionQueue files;
     private final ProfileAvatarCleanup avatars;
     private final IdentityService identity;
     private final SensitiveDataCipher cipher;
@@ -33,10 +33,10 @@ public class AccountDeletionService {
     private final TransactionTemplate transactions;
     private final boolean workerEnabled;
     @Value("${mylog.app-profile:all}") private String appProfile;
-    public AccountDeletionService(DeletionStore store,AccountPurge purge,JournalAssetDeletion assets,ProfileAvatarCleanup avatars,
+    public AccountDeletionService(DeletionStore store,AccountPurge purge,AssetDeletionQueue files,ProfileAvatarCleanup avatars,
             IdentityService identity,SensitiveDataCipher cipher,IdGenerator ids,Clock clock,
             TransactionTemplate transactions,@Value("${mylog.deletion.enabled:true}") boolean workerEnabled) {
-        this.store=store;this.purge=purge;this.assets=assets;this.identity=identity;
+        this.store=store;this.purge=purge;this.files=files;this.identity=identity;
         this.avatars=avatars;
         this.cipher=cipher;this.ids=ids;this.clock=clock;this.transactions=transactions;
         this.workerEnabled=workerEnabled;
@@ -76,15 +76,9 @@ public class AccountDeletionService {
         DeletionStore.Work work=transactions.execute(s -> store.claim(clock.instant()).orElse(null));
         if (work==null) return;
         try {
-            if (!"ASSETS_DELETED".equals(work.checkpoint())) {
-                assets.deleteAll(work.userId());
-            }
-            // Also cover jobs checkpointed by a deployment before avatar storage existed.
             avatars.deleteAll(work.userId());
-            if (!"ASSETS_DELETED".equals(work.checkpoint())) {
-                transactions.executeWithoutResult(s -> store.checkpoint(work.id(),"ASSETS_DELETED"));
-            }
             transactions.executeWithoutResult(s -> {
+                files.addAllOf(work.userId(),clock.instant());
                 purge.purge(work.userId());
                 store.complete(work.id(),clock.instant());
             });
