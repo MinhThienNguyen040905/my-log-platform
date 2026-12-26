@@ -9,6 +9,7 @@ import com.mylog.platform.web.ApiProblemFactory;
 import com.mylog.platform.web.ConflictException;
 import com.mylog.platform.web.GlobalExceptionHandler;
 import com.mylog.user.api.UserController;
+import com.mylog.user.application.AccountDeletionService;
 import com.mylog.user.application.DataResetService;
 import com.mylog.user.application.UserProfileUseCase;
 import com.mylog.user.application.query.ProfileView;
@@ -54,6 +55,7 @@ class ProfileAvatarHttpTest {
         @Bean UserProfileUseCase profiles() { return mock(UserProfileUseCase.class); }
         @Bean IdentityService identity() { return mock(IdentityService.class); }
         @Bean DataResetService reset() { return mock(DataResetService.class); }
+        @Bean AccountDeletionService accountDeletion() { return mock(AccountDeletionService.class); }
         @Bean AdminMfaService adminMfa() {
             AdminMfaService service = mock(AdminMfaService.class);
             when(service.access(any(), any())).thenReturn(new AdminMfaService.Access(AdminMfaService.State.NOT_APPLICABLE, null));
