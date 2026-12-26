@@ -57,6 +57,7 @@ export const systemJobErrorLabel = label({
   EXPORT_FAILED: 'Không tạo được tệp',
   GENERATION_FAILED: 'Không tạo được báo cáo',
   CLEANUP_RETRY: 'Chưa dọn hết dữ liệu hoặc ảnh',
+  DELETION_STUCK: 'Đã thử xóa nhiều lần chưa xong, hệ thống vẫn thử lại mỗi ngày',
   STORAGE_FAILED: 'Kho lưu ảnh chưa xóa được tệp',
   DISPATCH_FAILED: 'Không chuyển được việc sang bước sau',
   POLICY_NOT_READY: 'Chưa có quy tắc an toàn được duyệt',

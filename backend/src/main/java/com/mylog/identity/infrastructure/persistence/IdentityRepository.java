@@ -164,6 +164,17 @@ class IdentityRepository implements IdentityStore {
         user.rowVersion++;
     }
 
+    @Override public boolean cancelDeletion(UUID userId, Instant now) {
+        int cancelled = entityManager.createNativeQuery("""
+                UPDATE deletion_requests SET status='CANCELLED', cancelled_at=:now
+                WHERE user_id=:user AND status='GRACE_PERIOD' AND scheduled_for>:now
+                """).setParameter("user", userId).setParameter("now", now).executeUpdate();
+        if (cancelled == 0) return false;
+        setStatus(userId, "ACTIVE", now);
+        audit(userId, "ACCOUNT_DELETION_CANCELLED", userId, now);
+        return true;
+    }
+
     @Override public void changePassword(UUID id, String hash, Instant now) {
         User user = entityManager.find(User.class, id);
         user.passwordHash = hash;

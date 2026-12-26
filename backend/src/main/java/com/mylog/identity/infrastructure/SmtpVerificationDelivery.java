@@ -129,6 +129,33 @@ final class SmtpVerificationDelivery implements VerificationDelivery {
         }
     }
 
+    @Override public void sendAccountDeletionScheduled(String email, String scheduledFor) {
+        sendPlain(email, "mylog: tài khoản của bạn sẽ bị xóa",
+                "Bạn vừa yêu cầu xóa tài khoản mylog. Tài khoản và toàn bộ dữ liệu sẽ bị xóa vĩnh viễn vào " + scheduledFor + "."
+                        + "\nMuốn giữ lại tài khoản, bạn chỉ cần đăng nhập lại trước thời điểm đó."
+                        + "\nNếu không phải bạn yêu cầu, hãy đăng nhập lại để hủy và đổi mật khẩu ngay.");
+    }
+
+    @Override public void sendAccountDeleted(String email) {
+        sendPlain(email, "mylog: đã xóa tài khoản",
+                "Tài khoản mylog của bạn và dữ liệu trong đó đã được xóa vĩnh viễn theo yêu cầu."
+                        + "\nCảm ơn bạn đã dùng mylog.");
+    }
+
+    private void sendPlain(String email, String subject, String text) {
+        try {
+            var message = sender.createMimeMessage();
+            var helper = new MimeMessageHelper(message, false, StandardCharsets.UTF_8.name());
+            helper.setFrom(from, "mylog");
+            helper.setTo(email);
+            helper.setSubject(subject);
+            helper.setText(text);
+            sender.send(message);
+        } catch (MailException | MessagingException | UnsupportedEncodingException e) {
+            throw new DependencyUnavailableException();
+        }
+    }
+
     @Override public void sendPasswordReset(String email, String token, String code) {
         try {
             var message = sender.createMimeMessage();

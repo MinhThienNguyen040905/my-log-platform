@@ -27,6 +27,8 @@ export type Profile = {
   plan?: 'FREE' | 'PRO';
   /** Set only while Pro has an end date. */
   planExpiresAt?: string | null;
+  /** Whether account deletion is offered (UC-23); missing from older backends, read as off. */
+  accountDeletionEnabled?: boolean;
 };
 
 export type Consent = { type: string; documentVersion: string; granted: boolean; decidedAt: string };
@@ -86,6 +88,18 @@ export async function resetAccountData(password: string | null): Promise<void> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...(password ? { password } : {}), confirm: true }),
   });
+}
+
+/**
+ * Closes the account and ends every session; it is deleted at `scheduledFor` unless the user signs in again (UC-23).
+ * Refusals: 403 PASSWORD_INCORRECT or RECENT_LOGIN_REQUIRED, 409 LAST_ADMIN, 429 after too many wrong passwords.
+ */
+export async function requestAccountDeletion(password: string | null): Promise<{ scheduledFor: string }> {
+  return (await accountRequest('/account-deletion', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(password ? { password } : {}),
+  })).json();
 }
 
 export async function setConsent(type: string, documentVersion: string, granted: boolean): Promise<void> {

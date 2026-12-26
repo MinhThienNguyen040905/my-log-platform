@@ -191,13 +191,15 @@ public class IdentityService {
             store.setLoginFailure(account.id(), failures, failures >= 5 ? now.plus(15, ChronoUnit.MINUTES) : null, now);
             throw new InvalidCredentialsException();
         }
-        if (!"ACTIVE".equals(account.status())) throw new InvalidCredentialsException();
+        boolean deletionCancelled = "DELETION_PENDING".equals(account.status()) && store.cancelDeletion(account.id(), now);
+        if (!"ACTIVE".equals(account.status()) && !deletionCancelled) throw new InvalidCredentialsException();
         store.setLoginSuccess(account.id(), now);
         UUID sessionId = ids.next();
         String refresh = randomToken();
         store.createSession(new Session(sessionId, account.id(), ids.next(), cipher.tokenHash(refresh),
                 now.plus(30, ChronoUnit.DAYS), null, now, now, deviceName));
-        return new AuthResult(account.id(), accessTokens.issue(account.id(), sessionId), refresh, 600);
+        return new AuthResult(account.id(), accessTokens.issue(account.id(), sessionId), refresh, 600,
+                deletionCancelled);
     }
 
     @Transactional(noRollbackFor = InvalidCredentialsException.class)
@@ -217,7 +219,7 @@ public class IdentityService {
             throw new InvalidCredentialsException();
         String next = randomToken();
         store.rotate(session.id(), hash, cipher.tokenHash(next), now.plus(30, ChronoUnit.DAYS), now);
-        return new AuthResult(account.id(), accessTokens.issue(account.id(), session.id()), next, 600);
+        return new AuthResult(account.id(), accessTokens.issue(account.id(), session.id()), next, 600, false);
     }
 
     @Transactional public void logout(UUID userId, UUID sessionId) {
@@ -311,27 +313,10 @@ public class IdentityService {
         }
     }
 
-    @Transactional(noRollbackFor = InvalidCredentialsException.class)
-    public UUID authenticateForCancellation(String email, String password, String remoteAddress) {
-        Instant now = clock.instant();
-        String normalized = normalizeEmail(email);
-        rate("deletion-cancel-ip:" + remoteAddress, now, 10);
-        rate("deletion-cancel-email:" + normalized, now, 5);
-        Account account = store.accountByEmailHash(cipher.lookupHash(normalized)).orElse(null);
-        if (account == null) { passwords.matches(password, DUMMY_HASH); throw new InvalidCredentialsException(); }
-        if (!"DELETION_PENDING".equals(account.status()) || password == null || account.passwordHash() == null
-                || !passwords.matches(password, account.passwordHash())) throw new InvalidCredentialsException();
-        return account.id();
-    }
-
     @Transactional
     public void beginDeletion(UUID userId) {
         store.setStatus(userId, "DELETION_PENDING", clock.instant());
         store.revokeAllSessions(userId, "ACCOUNT_DELETION", clock.instant());
-    }
-
-    @Transactional public void cancelDeletion(UUID userId) {
-        store.setStatus(userId, "ACTIVE", clock.instant());
     }
 
     private void sendVerification(PendingRegistration pending, String email, Instant now) {

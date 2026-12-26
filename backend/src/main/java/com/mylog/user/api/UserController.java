@@ -10,6 +10,7 @@ import com.mylog.user.application.UserProfileUseCase;
 import com.mylog.user.application.query.ProfileView;
 import com.mylog.user.api.request.ConsentDecisionRequest;
 import com.mylog.user.api.request.ResetDataRequest;
+import com.mylog.user.application.AccountDeletionService;
 import com.mylog.user.application.DataResetService;
 import com.mylog.user.api.request.UpdateProfileRequest;
 import com.mylog.user.api.response.ConsentResponse;
@@ -42,10 +43,12 @@ public class UserController {
     private final CurrentUserProvider current;
     private final DataResetService dataReset;
     private final AdminMfaService adminMfa;
+    private final AccountDeletionService accountDeletion;
     public UserController(UserProfileUseCase profiles, IdentityService identity, CurrentUserProvider current,
-                          DataResetService dataReset, AdminMfaService adminMfa) {
+                          DataResetService dataReset, AdminMfaService adminMfa,
+                          AccountDeletionService accountDeletion) {
         this.profiles = profiles; this.identity = identity; this.current = current; this.dataReset = dataReset;
-        this.adminMfa = adminMfa;
+        this.adminMfa = adminMfa; this.accountDeletion = accountDeletion;
     }
 
     @GetMapping
@@ -133,7 +136,7 @@ public class UserController {
 
     private UUID user() { return current.requireCurrent().userId(); }
     /** Session id from the JWT {@code sid} claim; null when absent or malformed. */
-    private static UUID sessionId(Jwt jwt) {
+    static UUID sessionId(Jwt jwt) {
         if (jwt == null || !jwt.hasClaim("sid")) return null;
         try { return UUID.fromString(jwt.getClaimAsString("sid")); }
         catch (RuntimeException ignored) { return null; }
@@ -156,6 +159,6 @@ public class UserController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).eTag("\"" + p.version() + "\"").body(ProfileResponse.from(p,
                 admin, permissions, identity.hasPassword(user()),
                 identity.exportEmail(user()), plan.tier(), plan.expiresAt(),
-                mfa.state().name(), mfa.verifiedUntil()));
+                mfa.state().name(), mfa.verifiedUntil(), accountDeletion.enabled()));
     }
 }

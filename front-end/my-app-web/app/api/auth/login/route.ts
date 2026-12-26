@@ -13,6 +13,6 @@ export async function POST(request: Request) {
     if (!response.ok) return forwardProblem(response);
     const tokens = await response.json();
     await saveTokens(tokens, rememberMe === true);
-    return Response.json({ userId: tokens.userId }, { headers: { 'Cache-Control': 'no-store' } });
+    return Response.json({ userId: tokens.userId, deletionCancelled: tokens.deletionCancelled === true }, { headers: { 'Cache-Control': 'no-store' } });
   } catch { return new Response(null, { status: 503 }); }
 }

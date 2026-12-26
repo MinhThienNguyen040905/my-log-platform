@@ -27,6 +27,7 @@ export function useAccountProfile(profile: Profile) {
     journalingGoals: profile.onboardingGoals,
     isAdmin: profile.isAdmin === true,
     canChangePassword: profile.canChangePassword ?? true,
+    accountDeletionEnabled: profile.accountDeletionEnabled === true,
   });
 
   // Covers a new device, another account on this one, and a change made elsewhere.
@@ -85,6 +86,7 @@ export function useAccountProfile(profile: Profile) {
       isOnboarded: fresh.onboardingCompletedAt !== null,
       isAdmin: fresh.isAdmin ?? previous.isAdmin,
       canChangePassword: fresh.canChangePassword ?? previous.canChangePassword ?? true,
+      accountDeletionEnabled: fresh.accountDeletionEnabled === true,
       avatarUrl: fresh.avatarUrl || '/avatar.png',
     }));
     return fresh;

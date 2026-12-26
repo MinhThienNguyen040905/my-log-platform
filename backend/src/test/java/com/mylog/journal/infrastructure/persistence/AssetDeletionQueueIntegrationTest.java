@@ -105,7 +105,7 @@ class AssetDeletionQueueIntegrationTest {
         UUID owner = user();
         Path attached = image(owner, entry(owner, null), "READY", null);
         Path removed = image(owner, entry(owner, null), "DELETED", NOW.minus(Duration.ofDays(1)));
-        var request = deletion.request(owner, PASSWORD);
+        var request = deletion.request(owner, null, PASSWORD);
         jdbc.update("update deletion_requests set scheduled_for=? where id=?", Timestamp.from(NOW.minusSeconds(1)), request.id());
         deletion.poll();
         assertEquals(0, count("users where id='" + owner + "'"));

@@ -541,8 +541,6 @@ GET    /exports/{exportId}
 POST   /exports/{exportId}:authorize-download
 GET    /exports/{exportId}/file?expires=...&signature=...
 POST   /account-deletion-requests
-POST   /account-deletion-requests/{requestId}:status
-POST   /account-deletion-requests/{requestId}:cancel
 POST   /feedback
 GET    /feedback/{feedbackId}
 ```

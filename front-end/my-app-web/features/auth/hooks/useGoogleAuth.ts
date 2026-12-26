@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/providers/ToastProvider';
 import { useTranslation } from 'react-i18next';
 import { authPost, authError } from '../api/client';
+import { signedInToast } from '../utils/signed-in-toast';
 import { useAppLanguage } from '@/providers/AppLanguageProvider';
 
 declare global {
@@ -121,7 +122,7 @@ export function useGoogleAuth(rememberMe = false) {
               throw new Error(errorMessage);
             }
 
-            showToast({ title: t('auth.loginSuccess'), type: 'success' });
+            showToast(await signedInToast(res, t));
             router.replace('/dashboard');
             router.refresh();
           } catch (err: unknown) {

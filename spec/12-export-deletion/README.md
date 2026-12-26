@@ -29,7 +29,7 @@ Người dùng kiểm soát dữ liệu nhạy cảm của mình: lấy về đ�
 ## 3. Business rule và phân quyền chung
 
 - Mọi endpoint cần bearer token và lọc theo `userId` hiện tại; tài nguyên của người khác trả `404`.
-- **Xác nhận lại danh tính** cho thao tác nhạy cảm (tải file export, bắt đầu lại, xóa tài khoản), dùng chung một quy tắc *(thay đổi: xóa tài khoản chưa theo quy tắc này)*:
+- **Xác nhận lại danh tính** cho thao tác nhạy cảm (tải file export, bắt đầu lại, xóa tài khoản), dùng chung một quy tắc:
   - tài khoản có mật khẩu: nhập mật khẩu, tối đa 5 lần sai / 15 phút cho mỗi loại thao tác; sai → `403 PASSWORD_INCORRECT`, quá số lần → `429`;
   - tài khoản chỉ Google: phiên hiện tại phải được tạo trong vòng 10 phút; không thỏa → `403 RECENT_LOGIN_REQUIRED`, client hiện thông báo yêu cầu đăng nhập lại.
 - Job xuất, job xóa tài khoản và job xóa file chạy trong worker (không chạy khi `mylog.app-profile=api`), claim bằng `FOR UPDATE SKIP LOCKED`.
@@ -38,7 +38,7 @@ Người dùng kiểm soát dữ liệu nhạy cảm của mình: lấy về đ�
   | Cờ | Mặc định | Tác dụng |
   |---|---|---|
   | `mylog.exports.enabled` | `true` | Worker xuất |
-  | `mylog.account-deletion.enabled` *(thay đổi)* | `false` | Bật cả endpoint lẫn worker xóa tài khoản. Tắt → endpoint `404` |
+  | `mylog.deletion.enabled` | `true` | Bật cả endpoint lẫn worker xóa tài khoản. Tắt → endpoint `404` |
 
 - Toàn bộ feature chỉ bật khi `mylog.identity.enabled=true`.
 - Không có quyền quản trị nào đọc file export hay thực hiện thay người dùng.
@@ -56,8 +56,7 @@ Người dùng kiểm soát dữ liệu nhạy cảm của mình: lấy về đ�
 
 - `ExportResponse` = `{id, format, status, createdAt, completedAt, expiresAt}`.
 - `DeletionResponse` = `{id, status, requestedAt, scheduledFor, completedAt}`.
-- Đăng nhập (`/auth/login`, `/auth/google`) trả thêm `deletionCancelled` *(thay đổi)*, xem [UC-23](UC-23-delete-account.md).
-- `:status` và `:cancel` của yêu cầu xóa bị bỏ *(thay đổi)*.
+- Đăng nhập (`/auth/login`, `/auth/google`) trả thêm `deletionCancelled`, xem [UC-23](UC-23-delete-account.md).
 
 Đường dẫn tính từ `/api/v1`. Lỗi trả `application/problem+json`.
 
@@ -91,8 +90,8 @@ Bản ghi export `EXPIRED` bị xóa sau 30 ngày; `deletion_requests` đã `COM
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đang làm | `M7IntegrationTest`, `DataResetIntegrationTest`, `AssetDeletionQueueIntegrationTest` (hàng đợi xóa file, 2026-12-26). Các phần *(thay đổi)* chưa làm |
-| Web | đang làm | Xuất và bắt đầu lại xong; xóa tài khoản chưa có |
+| Backend | đang làm | `M7IntegrationTest`, `DataResetIntegrationTest`, `AssetDeletionQueueIntegrationTest` (hàng đợi xóa file, 2026-12-26). `AccountDeletionFlowIntegrationTest`. Còn lại: đưa hồ sơ về mặc định khi bắt đầu lại (UC-29) |
+| Web | xong | Xuất, bắt đầu lại và xóa tài khoản |
 | Mobile | đang làm | Có xuất và UI/API bắt đầu lại (`start-over-card.tsx`, `user/api.ts`), đối chiếu source 2026-12-06. Bắt đầu lại mới có ghi nhận tsc/lint/bundle, chưa kiểm chứng API thật từ UI; xóa tài khoản chưa có UI |
 
 ## 8. Câu hỏi mở

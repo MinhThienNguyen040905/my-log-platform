@@ -31,7 +31,7 @@ Cho phép một người tạo tài khoản cá nhân, chứng minh sở hữu e
 
 - **Chuẩn hóa email:** trim, chữ thường, tối đa 254 ký tự. Email không lưu dạng rõ: tra cứu bằng HMAC (`lookupHash`), lưu bản mã hóa (`IdentityService.java:78-87`).
 - **Chống dò tài khoản:** đăng nhập sai, tài khoản không tồn tại, bị khóa, chưa `ACTIVE` đều trả cùng lỗi `401 unauthorized` "Thông tin xác thực không hợp lệ", và vẫn chạy một phép so khớp mật khẩu giả để thời gian phản hồi tương đương (`IdentityService.java:180-188`).
-- **Trạng thái tài khoản** (`users.status`): `ACTIVE`, `SUSPENDED`, `DELETION_PENDING`, `DELETED`. Chỉ `ACTIVE` được cấp và làm mới token.
+- **Trạng thái tài khoản** (`users.status`): `ACTIVE`, `SUSPENDED`, `DELETION_PENDING`, `DELETED`. Chỉ `ACTIVE` được cấp và làm mới token; đăng nhập đúng khi yêu cầu xóa còn trong thời gian chờ đưa `DELETION_PENDING` về `ACTIVE` trước ([UC-23](../12-export-deletion/UC-23-delete-account.md)).
 - **Token:**
   - Access token là JWT, sống 10 phút, có claim `sid` = id phiên (`IdentityJwt.java:74`). API trả `expiresInSeconds = 600`.
   - Refresh token là chuỗi ngẫu nhiên 32 byte, chỉ lưu hash; phiên sống 30 ngày, mỗi lần refresh xoay token mới.
@@ -71,7 +71,7 @@ Cho phép một người tạo tài khoản cá nhân, chứng minh sở hữu e
 | POST | `/auth/email-verifications` | `email` | `202` (luôn, kể cả email không có lượt chờ) | 429 |
 | POST | `/auth/email-verifications:confirm` | `token` | `204` | 401 |
 | POST | `/auth/email-verifications:confirm-code` | `email`, `code` (8 số) | `204` | 401, 429 |
-| POST | `/auth/login` | `email`, `password`, `deviceName?` | `200` `{userId, accessToken, refreshToken, expiresInSeconds}` | 401, 429 |
+| POST | `/auth/login` | `email`, `password`, `deviceName?` | `200` `{userId, accessToken, refreshToken, expiresInSeconds, deletionCancelled}` | 401, 429 |
 | POST | `/auth/google` | đúng một trong `code` (web) / `idToken` (mobile); `timezone?`, `locale?`, `deviceName?` | `200` như login | 400 khi gửi cả hai hoặc thiếu cả hai, 401, 404 khi Google tắt, 429 |
 | POST | `/auth/refresh` | `refreshToken` | `200` như login | 401 |
 | POST | `/auth/logout` | bearer | `204` | 401 |
