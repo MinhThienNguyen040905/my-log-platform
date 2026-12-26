@@ -141,6 +141,29 @@ class M7IntegrationTest {
         assertTrue(new String(pdfBytes,0,4,java.nio.charset.StandardCharsets.US_ASCII).startsWith("%PDF"));
     }
 
+    @Test void exportIncludesTheAnalysisOfAnAnalysedEntry() throws Exception {
+        UUID owner=user(), session=session(owner,NOW), analysis=UUID.randomUUID();
+        UUID entry=journal.create(owner,new CreateJournalEntryCommand("Analysed diary",
+                mapper.readTree("{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"A calm day\"}]}]}"),
+                null,NOW,"Asia/Ho_Chi_Minh",null,null,null,null,null),
+                "m7-analysed-"+UUID.randomUUID()).id();
+        var output=cipher.encrypt("ai_analyses.output",owner,analysis,"{\"reflection\":\"Synthetic reflection\"}");
+        jdbc.update("""
+                insert into ai_analyses(id,journal_entry_id,user_id,content_version,analysis_version,status,
+                    sentiment_label,sentiment_score,encrypted_output,output_iv,wrapped_data_key,
+                    encryption_key_version,output_schema_version,provider,model,prompt_template_version,
+                    safety_policy_version,started_at,completed_at,created_at)
+                values (?,?,?,1,1,'SUCCEEDED','NEUTRAL',0.5,?,?,?,?,1,'LOCAL_FAKE','test','test-v1','test-policy',?,?,?)
+                """,analysis,entry,owner,output.ciphertext(),output.iv(),output.wrappedKey(),output.keyVersion(),
+                Timestamp.from(NOW),Timestamp.from(NOW),Timestamp.from(NOW));
+        jdbc.update("update journal_entries set latest_analysis_id=?,analysis_status='ANALYZED' where id=?",analysis,entry);
+        UUID export=readyExport(owner,session);
+        String url=exports.authorizeDownload(owner,null,export,PASSWORD).url();
+        mvc.perform(get(java.net.URI.create(url)).with(jwt().jwt(j->j.subject(owner.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Synthetic reflection")));
+    }
+
     @Test void downloadNeedsThePasswordAndLimitsWrongOnes() throws Exception {
         UUID owner=user(), stranger=user();
         UUID session=session(owner,NOW), strangerSession=session(stranger,NOW);
