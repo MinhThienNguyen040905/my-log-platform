@@ -103,7 +103,7 @@ class M7IntegrationTest {
         assertEquals("READY",exports.get(owner,request.id()).status());
         assertFalse(new String(jdbc.queryForObject("select encrypted_file from export_requests where id=?",byte[].class,request.id()))
                 .contains("@example.test"));
-        var grant=exports.authorizeDownload(owner,request.id(),PASSWORD);
+        var grant=exports.authorizeDownload(owner,null,request.id(),PASSWORD);
         String query=grant.url().substring(grant.url().indexOf('?')+1);
         String[] parts=query.split("&");
         long expires=Long.parseLong(parts[0].substring("expires=".length()));
@@ -127,18 +127,53 @@ class M7IntegrationTest {
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"));
         assertThrows(Exception.class,()->exports.download(stranger,request.id(),expires,signature));
         assertThrows(Exception.class,()->exports.download(owner,request.id(),NOW.getEpochSecond()-1,signature));
-        assertThrows(Exception.class,()->exports.authorizeDownload(owner,request.id(),"wrong"));
+        assertThrows(Exception.class,()->exports.authorizeDownload(owner,null,request.id(),"wrong"));
         jdbc.update("update export_requests set expires_at=? where id=?",Timestamp.from(NOW.minusSeconds(1)),request.id());
         assertThrows(Exception.class,()->exports.download(owner,request.id(),expires,signature));
         var pdf=exports.request(owner,"PDF"); // expired artifact no longer blocks another request
         exports.poll();
         assertEquals("READY",exports.get(owner,pdf.id()).status());
-        var pdfGrant=exports.authorizeDownload(owner,pdf.id(),PASSWORD);
+        var pdfGrant=exports.authorizeDownload(owner,null,pdf.id(),PASSWORD);
         String pdfQuery=pdfGrant.url().substring(pdfGrant.url().indexOf('?')+1);
         String[] pdfParts=pdfQuery.split("&");
         byte[] pdfBytes=exports.download(owner,pdf.id(),Long.parseLong(pdfParts[0].substring(8)),
                 pdfParts[1].substring(10)).bytes();
         assertTrue(new String(pdfBytes,0,4,java.nio.charset.StandardCharsets.US_ASCII).startsWith("%PDF"));
+    }
+
+    @Test void downloadNeedsThePasswordAndLimitsWrongOnes() throws Exception {
+        UUID owner=user(), stranger=user();
+        UUID session=session(owner,NOW), strangerSession=session(stranger,NOW);
+        UUID export=readyExport(owner,session);
+        mvc.perform(post("/api/v1/exports/{id}:authorize-download",export)
+                .contentType("application/json").content("{}")).andExpect(status().isUnauthorized());
+        mvc.perform(authorize(stranger,strangerSession,export,PASSWORD)).andExpect(status().isNotFound());
+        mvc.perform(authorize(owner,session,export,PASSWORD)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.url").isNotEmpty());
+        // A recent sign-in does not replace the password for an account that has one.
+        mvc.perform(authorize(owner,session,export,null)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("PASSWORD_INCORRECT"));
+        for (int i=0;i<4;i++) mvc.perform(authorize(owner,session,export,"WrongPassword123!"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.detail").value("PASSWORD_INCORRECT"));
+        mvc.perform(authorize(owner,session,export,PASSWORD)).andExpect(status().isTooManyRequests());
+        mvc.perform(authorize(stranger,strangerSession,export,PASSWORD)).andExpect(status().isNotFound());
+    }
+
+    @Test void googleAccountDownloadsWithinTenMinutesOfSigningIn() throws Exception {
+        UUID owner=user();
+        jdbc.update("update users set password_hash=null,auth_provider='GOOGLE' where id=?",owner);
+        UUID stale=session(owner,NOW.minusSeconds(601));
+        UUID export=readyExport(owner,stale);
+        mvc.perform(authorize(owner,stale,export,null)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("RECENT_LOGIN_REQUIRED"));
+        UUID fresh=session(owner,NOW.minusSeconds(599));
+        // Another device signing in recently does not unlock the old session.
+        mvc.perform(authorize(owner,stale,export,null)).andExpect(status().isForbidden());
+        // The file made before signing in again is still there.
+        String url=mapper.readTree(mvc.perform(authorize(owner,fresh,export,null)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).get("url").asString();
+        mvc.perform(get(java.net.URI.create(url)).with(jwt().jwt(j->j.subject(owner.toString()))))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"));
     }
 
     @Test void deletionCanBeCancelledAndWorkerPurgesOwnedRows() throws Exception {
@@ -241,6 +276,34 @@ class M7IntegrationTest {
         jdbc.update("update feedback set expires_at=? where id=?",Timestamp.from(NOW.minusSeconds(1)),id);
         feedback.cleanup();
         assertEquals(0,jdbc.queryForObject("select count(*) from feedback where id=?",Integer.class,id));
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder authorize(
+            UUID user, UUID session, UUID export, String password) {
+        return post("/api/v1/exports/{id}:authorize-download",export)
+                .with(jwt().jwt(j->j.subject(user.toString()).claim("sid",session.toString())))
+                .contentType("application/json").content(password==null?"{}":"{\"password\":\""+password+"\"}");
+    }
+
+    /** Creates an export over HTTP and runs the worker until it is ready. */
+    private UUID readyExport(UUID user, UUID session) throws Exception {
+        var auth=jwt().jwt(j->j.subject(user.toString()).claim("sid",session.toString()));
+        UUID id=UUID.fromString(mapper.readTree(mvc.perform(post("/api/v1/exports").with(auth)
+                        .contentType("application/json").content("{\"format\":\"CSV\"}"))
+                .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString()).get("id").asString());
+        exports.poll();
+        mvc.perform(get("/api/v1/exports/{id}",id).with(auth)).andExpect(jsonPath("$.status").value("READY"));
+        return id;
+    }
+
+    private UUID session(UUID user, Instant createdAt) {
+        UUID id=UUID.randomUUID();
+        jdbc.update("""
+                insert into auth_sessions(id,user_id,token_family_id,current_token_hash,last_used_at,expires_at,created_at)
+                values (?,?,?,?,?,?,?)
+                """,id,user,UUID.randomUUID(),cipher.tokenHash("m7-session-"+id),
+                Timestamp.from(createdAt),Timestamp.from(NOW.plusSeconds(3600)),Timestamp.from(createdAt));
+        return id;
     }
 
     private UUID user() {

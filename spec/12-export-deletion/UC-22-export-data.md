@@ -21,7 +21,7 @@ Người dùng đã đăng nhập, tài khoản `ACTIVE`.
 1. Người dùng chọn định dạng CSV hoặc PDF → `POST /exports` → `202`, `status = PENDING`.
 2. Worker nhận job, chụp dữ liệu, tạo file, mã hóa và lưu → `READY`, `expiresAt = completedAt + 24 giờ` (`ExportService.java:90-107`).
 3. Client hỏi trạng thái bằng `GET /exports/{id}` (web hỏi mỗi 5 giây trong một khoảng giới hạn).
-4. Khi `READY`, người dùng xác nhận lại danh tính theo quy tắc chung ([README](README.md) mục 3: mật khẩu, hoặc đăng nhập trong 10 phút với tài khoản Google *(thay đổi)*) → `POST /exports/{id}:authorize-download` → nhận URL có chữ ký, sống **60 giây** (`ExportService.java:60-67`).
+4. Khi `READY`, người dùng xác nhận lại danh tính theo quy tắc chung ([README](README.md) mục 3: mật khẩu, hoặc đăng nhập trong 10 phút với tài khoản Google) → `POST /exports/{id}:authorize-download` → nhận URL có chữ ký, sống **60 giây** (`ExportService.java:61-68`).
 5. Client gọi URL đó kèm bearer token → nhận file `mylog-export.csv` hoặc `.pdf`.
 
 ### Nội dung file
@@ -40,8 +40,8 @@ Từ 2026-12-06, hồ sơ được export qua `ProfileView` có thêm `avatarUrl
 - Worker lỗi: retry với backoff 30 giây × 2^lần thử (tối đa 1 giờ); sau 3 lần → `FAILED` vĩnh viễn, `lastErrorCode = EXPORT_FAILED`.
 - File lớn hơn 5 MB hoặc hơn 10.000 bài nhật ký: job lỗi.
 - Tài khoản không còn `ACTIVE` khi worker chạy (ví dụ vừa bị đình chỉ): job lỗi.
-- Sai mật khẩu khi authorize: `403 PASSWORD_INCORRECT`; quá 5 lần sai / 15 phút: `429` *(thay đổi; hiện trả `401` và không giới hạn)*.
-- Tài khoản chỉ Google *(thay đổi; hiện không authorize được)*: phiên tạo trong vòng 10 phút thì authorize không cần mật khẩu; quá 10 phút → `403 RECENT_LOGIN_REQUIRED`. Client kiểm tra `canChangePassword = false` trong `GET /me`, không hiện ô mật khẩu, và khi gặp `RECENT_LOGIN_REQUIRED` thì **hiện thông báo** yêu cầu đăng xuất, đăng nhập lại rồi tải trong 10 phút.
+- Sai mật khẩu khi authorize: `403 PASSWORD_INCORRECT`; quá 5 lần sai / 15 phút: `429`. Tài khoản có mật khẩu luôn phải nhập mật khẩu, kể cả khi vừa đăng nhập.
+- Tài khoản chỉ Google: phiên tạo trong vòng 10 phút thì authorize không cần mật khẩu; quá 10 phút → `403 RECENT_LOGIN_REQUIRED`. Client kiểm tra `canChangePassword = false` trong `GET /me`, không hiện ô mật khẩu, và khi gặp `RECENT_LOGIN_REQUIRED` thì **hiện thông báo** yêu cầu đăng xuất, đăng nhập lại rồi tải trong 10 phút. Bản xuất đã tạo vẫn còn sau khi đăng nhập lại: mobile nhớ id theo user trên máy, web nhớ trong `sessionStorage` của tab (đóng tab thì mất).
 - URL hết 60 giây, chữ ký sai, file hết hạn, hoặc người khác gọi: `404`. Không có bearer: `401`.
 - Băm SHA-256 của file sau giải mã không khớp: lỗi nội bộ, không trả file.
 
@@ -64,7 +64,7 @@ Từ 2026-12-06, hồ sơ được export qua `ProfileView` có thêm `avatarUrl
 ## 7. Giao diện web và mobile
 
 - **Web:** `features/export/components/AccountDataExport.tsx` trong tab "Dữ liệu" của cài đặt; tải file qua route `app/api/backend/export-download/route.ts`.
-- **Mobile:** `(app)/settings.tsx` (mở từ tab Tôi), API ở `src/features/user/export-api.ts`: `features/user/export-card.tsx`: nút "CSV"/"PDF", tự hỏi trạng thái mỗi 5 giây trong 2 phút (sau đó bấm "Kiểm tra lại"), nhập mật khẩu để tải; nhớ id export gần nhất theo user. Sai mật khẩu chỉ báo lỗi, không đăng xuất, kể cả khi backend còn trả `401`. Tài khoản chỉ Google thấy lời giải thích là chưa tải được, không có nút tạo (backend chưa hỗ trợ, xem mục 4).
+- **Mobile:** `(app)/settings.tsx` (mở từ tab Tôi), API ở `src/features/user/export-api.ts`: `features/user/export-card.tsx`: nút "CSV"/"PDF", tự hỏi trạng thái mỗi 5 giây trong 2 phút (sau đó bấm "Kiểm tra lại"), nhập mật khẩu để tải; nhớ id export gần nhất theo user. Sai mật khẩu chỉ báo lỗi, không đăng xuất. Tài khoản chỉ Google không có ô mật khẩu, thấy lời nhắc tải trong 10 phút sau khi đăng nhập.
 
 ## 8. Tiêu chí chấp nhận
 
@@ -72,19 +72,20 @@ Từ 2026-12-06, hồ sơ được export qua `ProfileView` có thêm `avatarUrl
 - [x] Tải file qua HTTP: không có token → 401, người khác → 404, chủ sở hữu → 200 và `no-store`.
 - [x] Chữ ký hết hạn, sai mật khẩu, file hết hạn đều bị từ chối; yêu cầu hết hạn không chặn yêu cầu mới; PDF hợp lệ.
 - [x] Quota dùng chung, tính theo user và hành động (`writeQuotaPersistsAfterRejectionAndIsScopedByActionAndUser`).
-- [ ] Test HTTP cho `POST /exports`, `GET /exports/{id}`, `:authorize-download`, và `429`.
-- [ ] Playwright cho luồng xuất trên web.
+- [x] Test HTTP cho `POST /exports`, `GET /exports/{id}`, `:authorize-download`, và `429` khi sai mật khẩu quá số lần (`M7IntegrationTest`).
+- [ ] Test HTTP cho `429` khi quá 3 lượt xuất.
+- [x] Playwright cho luồng xuất trên web, API giả lập (`account-export.spec.ts`).
 - [ ] Kiểm tra tải và chia sẻ file trên Android/iOS thật.
-- [ ] Tài khoản Google đăng nhập trong 10 phút tải được file; quá 10 phút → `403 RECENT_LOGIN_REQUIRED`; sai mật khẩu → `403`, quá số lần → `429`.
-- [ ] Web và mobile không hiện ô mật khẩu cho tài khoản Google và hiện thông báo khi gặp `RECENT_LOGIN_REQUIRED`.
+- [x] Tài khoản Google đăng nhập trong 10 phút tải được file; quá 10 phút → `403 RECENT_LOGIN_REQUIRED`; sai mật khẩu → `403`, quá số lần → `429`.
+- [x] Web và mobile không hiện ô mật khẩu cho tài khoản Google và hiện thông báo khi gặp `RECENT_LOGIN_REQUIRED`.
 
 ## 9. Trạng thái triển khai
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đã kiểm chứng | `M7IntegrationTest`; một phần chỉ test ở mức service |
-| Web | đang làm | Chưa xử lý tài khoản Google; chưa có Playwright |
-| Mobile | đang làm | Tạo bản CSV có trong smoke API và Playwright trên Expo web. Thẻ xuất mới: Expo web với API giả lập ở 360 và 390 px (2026-12-25); chưa thử điện thoại thật và API thật từ UI. Chưa kiểm chứng tải và chia sẻ tệp trên thiết bị thật |
+| Backend | đã kiểm chứng | `M7IntegrationTest`: xác nhận danh tính khi tải (mật khẩu, giới hạn lần sai, tài khoản Google) qua HTTP |
+| Web | đang làm | Có luồng cho tài khoản Google; Playwright với API giả lập (2026-12-26). Chưa thử với tài khoản Google thật |
+| Mobile | đang làm | Tạo bản CSV có trong smoke API và Playwright trên Expo web. Thẻ xuất mới: Expo web với API giả lập ở 360 và 390 px (2026-12-25); chưa thử điện thoại thật và API thật từ UI. Luồng tài khoản Google: Expo web với API giả lập (2026-12-26). Chưa kiểm chứng tải và chia sẻ tệp trên thiết bị thật |
 
 ## 10. Câu hỏi mở
 

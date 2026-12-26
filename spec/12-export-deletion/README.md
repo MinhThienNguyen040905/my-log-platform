@@ -29,7 +29,7 @@ Người dùng kiểm soát dữ liệu nhạy cảm của mình: lấy về đ�
 ## 3. Business rule và phân quyền chung
 
 - Mọi endpoint cần bearer token và lọc theo `userId` hiện tại; tài nguyên của người khác trả `404`.
-- **Xác nhận lại danh tính** cho thao tác nhạy cảm (tải file export, bắt đầu lại, xóa tài khoản), dùng chung một quy tắc *(thay đổi: hiện chỉ "bắt đầu lại" làm đúng)*:
+- **Xác nhận lại danh tính** cho thao tác nhạy cảm (tải file export, bắt đầu lại, xóa tài khoản), dùng chung một quy tắc *(thay đổi: xóa tài khoản chưa theo quy tắc này)*:
   - tài khoản có mật khẩu: nhập mật khẩu, tối đa 5 lần sai / 15 phút cho mỗi loại thao tác; sai → `403 PASSWORD_INCORRECT`, quá số lần → `429`;
   - tài khoản chỉ Google: phiên hiện tại phải được tạo trong vòng 10 phút; không thỏa → `403 RECENT_LOGIN_REQUIRED`, client hiện thông báo yêu cầu đăng nhập lại.
 - Job xuất, job xóa tài khoản và job xóa file chạy trong worker (không chạy khi `mylog.app-profile=api`), claim bằng `FOR UPDATE SKIP LOCKED`.
@@ -93,7 +93,7 @@ Bản ghi export `EXPIRED` bị xóa sau 30 ngày; `deletion_requests` đã `COM
 |---|---|---|
 | Backend | đang làm | `M7IntegrationTest`, `DataResetIntegrationTest`. Các phần *(thay đổi)* chưa làm |
 | Web | đang làm | Xuất và bắt đầu lại xong; xóa tài khoản chưa có |
-| Mobile | đang làm | Có xuất và UI/API bắt đầu lại (`start-over-card.tsx`, `user/api.ts`), đối chiếu source 2026-12-06. Bắt đầu lại mới có ghi nhận tsc/lint/bundle, chưa kiểm chứng API thật từ UI; xóa tài khoản chưa có UI. Export Google chưa làm |
+| Mobile | đang làm | Có xuất và UI/API bắt đầu lại (`start-over-card.tsx`, `user/api.ts`), đối chiếu source 2026-12-06. Bắt đầu lại mới có ghi nhận tsc/lint/bundle, chưa kiểm chứng API thật từ UI; xóa tài khoản chưa có UI |
 
 ## 8. Câu hỏi mở
 

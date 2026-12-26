@@ -70,11 +70,7 @@ export async function refreshSession(): Promise<string | null> {
   return refreshPending;
 }
 
-/**
- * `confirmsPassword`: yêu cầu có kèm mật khẩu để xác nhận lại. Với phiên vừa làm mới mà vẫn `401` thì là sai mật khẩu,
- * không phải hết phiên, nên không đăng xuất.
- */
-export async function apiRequest(path: string, init: RequestInit = {}, authenticated = true, confirmsPassword = false): Promise<Response> {
+export async function apiRequest(path: string, init: RequestInit = {}, authenticated = true): Promise<Response> {
   let token = authenticated ? accessToken ?? await refreshSession() : null;
   if (authenticated && !token) throw new ApiError(401, 'Phiên đăng nhập đã hết hạn.');
   let response = await send(path, init, token ?? undefined);
@@ -83,7 +79,7 @@ export async function apiRequest(path: string, init: RequestInit = {}, authentic
     if (!token) throw new ApiError(401, 'Phiên đăng nhập đã hết hạn.');
     response = await send(path, init, token);
   }
-  if (response.status === 401 && authenticated && !confirmsPassword) await clearSession();
+  if (response.status === 401 && authenticated) await clearSession();
   if (!response.ok) throw new ApiError(response.status, errorMessage(response.status), await problemDetail(response));
   return response;
 }

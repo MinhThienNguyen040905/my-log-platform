@@ -27,8 +27,9 @@ export function exportStage(item: DataExport, now = Date.now()): 'working' | 're
 }
 export function exportErrorMessage(cause: unknown, step: 'create' | 'check' | 'download'): string {
   if (cause instanceof ApiError) {
-    if (cause.detail === 'RECENT_LOGIN_REQUIRED') return 'Vì lý do an toàn, hãy đăng xuất, đăng nhập lại rồi tải trong vòng 10 phút.';
-    if (step === 'download' && (cause.status === 401 || cause.detail === 'PASSWORD_INCORRECT')) return 'Mật khẩu không đúng.';
+    if (cause.detail === 'RECENT_LOGIN_REQUIRED') return 'Vì lý do an toàn, hãy đăng xuất, đăng nhập lại bằng Google rồi tải trong vòng 10 phút. Bản xuất này vẫn được giữ.';
+    if (cause.detail === 'PASSWORD_INCORRECT') return 'Mật khẩu không đúng.';
+    if (step === 'download' && cause.status === 429) return 'Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.';
     if (step === 'create' && cause.status === 409) return 'Bạn đang có một bản xuất tạo từ nơi khác. Hãy tải bản đó ở nơi đã tạo, hoặc thử lại sau 24 giờ.';
     if (step === 'create' && cause.status === 429) return 'Bạn chỉ tạo được 3 bản xuất trong 24 giờ. Vui lòng thử lại sau.';
     if (cause.status === 404) return 'Bản xuất này không còn nữa. Hãy tạo bản mới.';
@@ -42,9 +43,10 @@ export async function requestExport(format: 'CSV' | 'PDF'): Promise<DataExport> 
 export async function getExport(id: string): Promise<DataExport> {
   return (await apiRequest(`/exports/${encodeURIComponent(id)}`)).json() as Promise<DataExport>;
 }
-export async function downloadExport(item: DataExport, password: string) {
+/** `password` là `null` với tài khoản chỉ Google: máy chủ xét lần đăng nhập gần nhất thay cho mật khẩu. */
+export async function downloadExport(item: DataExport, password: string | null) {
   const grant = await (await apiRequest(`/exports/${encodeURIComponent(item.id)}:authorize-download`,
-    { method: 'POST', ...jsonBody({ password }) }, true, true)).json() as DownloadGrant;
+    { method: 'POST', ...jsonBody(password ? { password } : {}) })).json() as DownloadGrant;
   const expected = `/api/v1/exports/${encodeURIComponent(item.id)}/file`;
   const signed = new URL(grant.url, 'https://mylog.invalid');
   if (signed.pathname !== expected || !signed.searchParams.has('expires') || !signed.searchParams.has('signature')) {
