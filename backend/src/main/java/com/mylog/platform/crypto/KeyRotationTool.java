@@ -41,7 +41,7 @@ public final class KeyRotationTool {
     }
 
     static KeyRotation.Report run(Environment environment, boolean apply) throws SQLException {
-        var currentKeys = new SensitiveDataKeys(environment);
+        var currentKeys = SensitiveDataKeys.toReplace(environment);
         var nextKeys = SensitiveDataKeys.replacing(currentKeys, required(environment, "MYLOG_ROTATION_NEW_KEY_VERSION"),
                 required(environment, "MYLOG_ROTATION_NEW_MASTER_KEY"), required(environment, "MYLOG_ROTATION_NEW_LOOKUP_KEY"));
         var random = new SecureRandom();
