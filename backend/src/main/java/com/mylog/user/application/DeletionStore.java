@@ -10,9 +10,8 @@ public interface DeletionStore {
     Optional<DeletionView> find(UUID userId, UUID id);
     boolean cancel(UUID userId, UUID id, Instant now);
     Optional<Work> claim(Instant now);
-    void checkpoint(UUID id, String checkpoint);
     void complete(UUID id, Instant now);
     void fail(UUID id, Instant retryAt);
     void purgeAudit(Instant cutoff);
-    record Work(UUID id, UUID userId, String checkpoint, int attempt) {}
+    record Work(UUID id, UUID userId, int attempt) {}
 }

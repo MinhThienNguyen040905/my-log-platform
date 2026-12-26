@@ -44,10 +44,10 @@ Quản trị viên (vai trò `ADMIN`) với các quyền:
    - đã kết thúc hơn 60 giây trước.
 9. Backend đặt lại job (`PENDING`, `attempt = 0`, xóa lỗi và lease), chuyển bài nhật ký từ `ANALYSIS_FAILED`/`NOT_REQUESTED` sang `PENDING` nếu phiên bản nội dung còn khớp, ghi audit và trả `202`. Worker AI xử lý lại như bình thường (vẫn kiểm consent và safety lúc chạy).
 
-**Tác vụ khác** (xuất dữ liệu, báo cáo, xóa tài khoản, outbox)
+**Tác vụ khác** (xuất dữ liệu, báo cáo, xóa tài khoản, outbox, xóa tệp ảnh)
 
 10. Quản trị chọn "Tác vụ khác" (`/admin/jobs?view=system`), hoặc bấm ô "Tác vụ khác cần chú ý" ở trang tổng quan. Client gọi `GET /admin/system-jobs`, có thể lọc theo loại và trạng thái ở backend.
-11. Backend gộp bốn bảng về một bộ trạng thái (mục 5). Trang này chỉ để xem: worker tự thử lại, không có nút chạy lại.
+11. Backend gộp năm bảng về một bộ trạng thái (mục 5). Trang này chỉ để xem: worker tự thử lại, không có nút chạy lại.
 
 ## 4. Luồng phụ và ngoại lệ
 
@@ -72,12 +72,12 @@ Quản trị viên (vai trò `ADMIN`) với các quyền:
 | `WAITING` | Đang chờ tới lượt |
 | `RUNNING` | Đang chạy |
 | `RETRYING` | Vừa lỗi, hệ thống sẽ tự thử lại |
-| `STUCK` | Chưa xong mà trễ hơn 1 giờ so với giờ hẹn (hoặc hết hạn giữ chỗ khi đang chạy); hoặc xóa tài khoản đã lỗi từ 5 lần |
+| `STUCK` | Chưa xong mà trễ hơn 1 giờ so với giờ hẹn (hoặc hết hạn giữ chỗ khi đang chạy); hoặc xóa tài khoản, xóa tệp ảnh đã lỗi từ 5 lần |
 | `FAILED` | Dừng hẳn: xuất dữ liệu sau 3 lần, báo cáo hoặc outbox `DEAD` |
 | `DONE`, `CANCELLED` | Đã xong; đã hủy (người dùng hủy yêu cầu xóa) |
 
 - "Cần chú ý" (`state=ATTENTION`) gồm mọi việc `STUCK` và việc `FAILED` trong 7 ngày qua. Ô ở trang tổng quan đếm đúng các dòng này.
-- Outbox `PUBLISHED` không liệt kê, vì mỗi bài nhật ký tạo ra ít nhất một dòng. Outbox không trả `userId`.
+- Outbox `PUBLISHED` không liệt kê, vì mỗi bài nhật ký tạo ra ít nhất một dòng. Outbox và xóa tệp ảnh không trả `userId`; không trả mã file.
 - Không trả tệp xuất, nội dung báo cáo, payload hay mã băm của người đã xóa.
 
 ## 6. API liên quan
@@ -90,7 +90,7 @@ Quản trị viên (vai trò `ADMIN`) với các quyền:
 | GET | `/api/v1/admin/system-jobs/summary` | — | `200 {attention}` | 401, 403 |
 | POST | `/api/v1/admin/ai-jobs/{jobId}:retry` | — | `202` | 401, 403, 409 |
 
-`SystemJob = {id, type, userId, state, attempt, errorCode, createdAt, nextRunAt}`; `type` là `EXPORT`, `REPORT`, `DELETION` hoặc `OUTBOX`; `nextRunAt` chỉ có khi đang hẹn, chờ hoặc chờ thử lại.
+`SystemJob = {id, type, userId, state, attempt, errorCode, createdAt, nextRunAt}`; `type` là `EXPORT`, `REPORT`, `DELETION`, `OUTBOX` hoặc `ASSET_FILE`; `nextRunAt` chỉ có khi đang hẹn, chờ hoặc chờ thử lại.
 
 `AdminJob = {id, userId, type, status, attempt, errorCode, createdAt, availableAt}`. Trạng thái job (`V8`): `PENDING`, `RETRY_WAIT`, `PROCESSING`, `SUCCEEDED`, `FAILED`, `DEAD`.
 
@@ -114,7 +114,7 @@ Quản trị viên (vai trò `ADMIN`) với các quyền:
 - [x] Web tải thêm job bằng `nextCursor` (Playwright `admin-console.spec.ts`, API mock).
 - [x] Web chỉ hiện nút thử lại cho job `DEAD` + `PROVIDER_UNAVAILABLE` + `JOURNAL_ANALYSIS` khi có `jobs:retry`; job `FAILED` không có nút (Playwright, API mock).
 - [x] Người chỉ có `jobs:read` thấy trang job, không thấy nút thử lại (Playwright `admin-console.spec.ts`, API mock).
-- [x] Tác vụ khác: gộp trạng thái của cả bốn bảng, ngưỡng bị kẹt, số "cần chú ý" khớp danh sách, lọc, phân trang, phân quyền (`AdminOperationsIntegrationTest`).
+- [x] Tác vụ khác: gộp trạng thái của cả năm bảng, ngưỡng bị kẹt, số "cần chú ý" khớp danh sách, lọc, phân trang, phân quyền (`AdminOperationsIntegrationTest`).
 - [x] Web: mở từ trang tổng quan đã lọc sẵn, lọc, tải thêm, không có nút thử lại (Playwright `admin-console.spec.ts`, API mock).
 - [x] Trang tổng quan đếm job thất bại và mở danh sách đã lọc (Playwright `admin-console.spec.ts`, API mock).
 
@@ -130,7 +130,7 @@ Quản trị viên (vai trò `ADMIN`) với các quyền:
 
 - Chạy lại bằng tay job xuất dữ liệu, xóa tài khoản, báo cáo và outbox (đã xem được từ 2026-12-24). Runbook ([`M8_RELEASE_RUNBOOK.md`](../../backend/docs/M8_RELEASE_RUNBOOK.md)) nhắc "approved admin tooling" cho deletion; hiện chỉ có phần theo dõi.
 - "Chuyển cho người phụ trách" trong catalog.
-- Hàng đợi xóa ảnh (`asset_deletion_queue`) và trang xem toàn bộ audit; lịch sử theo từng tài khoản đã có ở UC-24.
+- Trang xem toàn bộ audit; lịch sử theo từng tài khoản đã có ở UC-24.
 
 ## 10. Câu hỏi mở
 

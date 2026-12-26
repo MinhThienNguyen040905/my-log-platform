@@ -68,6 +68,13 @@ class LocalFileAssetStorageTest {
     }
 
     @Test
+    void refusesToConfirmDeletingAFileOfAnotherStorage() {
+        String cloudinaryId = "mylog/" + UUID.randomUUID() + "/" + UUID.randomUUID();
+        assertThrows(IllegalStateException.class, () -> storage.delete(cloudinaryId, "IMAGE", "AUTHENTICATED"));
+        assertDoesNotThrow(() -> storage.delete(UUID.randomUUID() + "/" + UUID.randomUUID(), "IMAGE", "AUTHENTICATED"), "already gone");
+    }
+
+    @Test
     void deletesFileFromDisk() {
         UUID userId = UUID.randomUUID();
         UUID assetId = UUID.randomUUID();

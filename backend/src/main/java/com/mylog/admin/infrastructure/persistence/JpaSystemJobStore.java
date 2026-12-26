@@ -12,13 +12,13 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
-/** Native PostgreSQL: one view over four job tables. Never selects files, payloads or report text. */
+/** Native PostgreSQL: one view over five job tables. Never selects files, payloads or report text. */
 @Repository
 @ConditionalOnProperty(prefix = "mylog.identity", name = "enabled", havingValue = "true")
 class JpaSystemJobStore implements SystemJobStore {
     /**
      * Maps each table's own status to {@link State}. An export stops for good after 3 attempts, a report or outbox event
-     * when DEAD; a deletion always retries, so it counts as stuck after enough attempts. Published outbox events
+     * when DEAD; deletions of accounts and image files always retry, so they count as stuck after enough attempts. Published outbox events
      * are left out: there is one or more per saved entry.
      */
     private static final String JOBS = """
@@ -45,11 +45,15 @@ class JpaSystemJobStore implements SystemJobStore {
                     CASE WHEN status='PROCESSING' THEN lease_expires_at ELSE available_at END,
                     CASE status WHEN 'PENDING' THEN 'WAITING' WHEN 'PROCESSING' THEN 'RUNNING'
                         WHEN 'FAILED' THEN 'RETRYING' ELSE 'FAILED' END
-                FROM outbox_events WHERE status<>'PUBLISHED'),
+                FROM outbox_events WHERE status<>'PUBLISHED'
+                UNION ALL
+                SELECT id, 'ASSET_FILE', NULL, attempt, last_error_code, created_at, COALESCE(lease_expires_at, available_at),
+                    CASE WHEN lease_expires_at IS NOT NULL THEN 'RUNNING' WHEN attempt=0 THEN 'WAITING' ELSE 'RETRYING' END
+                FROM asset_deletion_queue),
             jobs AS (
                 SELECT id, type, user_id, attempt, last_error_code, created_at, due_at,
                     CASE WHEN state IN ('SCHEDULED','WAITING','RUNNING','RETRYING') AND due_at<:overdue THEN 'STUCK'
-                        WHEN type='DELETION' AND state='RETRYING' AND attempt>=:stuckAttempts THEN 'STUCK'
+                        WHEN type IN ('DELETION','ASSET_FILE') AND state='RETRYING' AND attempt>=:stuckAttempts THEN 'STUCK'
                         ELSE state END AS state
                 FROM raw)
             """;
@@ -85,7 +89,7 @@ class JpaSystemJobStore implements SystemJobStore {
 
     private static Query bind(Query query, Limits limits) {
         return query.setParameter("overdue", Timestamp.from(limits.overdueBefore()))
-                .setParameter("stuckAttempts", limits.stuckDeletionAttempts());
+                .setParameter("stuckAttempts", limits.stuckAttempts());
     }
     private static Instant instant(Object value) {
         return switch (value) {

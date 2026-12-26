@@ -10,7 +10,7 @@ Quyền của người dùng đối với dữ liệu của mình: lấy bản s
 - **API gốc:** `/api/v1/exports`, `/api/v1/me/data:reset`, `/api/v1/account-deletion-requests`
 - **Web:** [`features/export`](../../front-end/my-app-web/features/export), `StartOverCard` và mục "Dữ liệu" trong [`features/user/components/SettingsView.tsx`](../../front-end/my-app-web/features/user/components/SettingsView.tsx)
 - **Mobile:** [`src/features/user/export-api.ts`](../../front-end/my-app-mobile/src/features/user/export-api.ts), [`src/app/(app)/settings.tsx`](<../../front-end/my-app-mobile/src/app/(app)/settings.tsx>)
-- **Migration:** `V14`; V23 khôi phục nguyên bản hàng đợi xóa file journal đã áp dụng trên database (chưa tích hợp worker/use case trong nhánh này) (trong [`db/migration`](../../backend/src/main/resources/db/migration))
+- **Migration:** `V14`; V23 (hàng đợi xóa file ảnh) (trong [`db/migration`](../../backend/src/main/resources/db/migration))
 - **Tài liệu bổ trợ:** [`adr/0007-encrypted-database-export-artifacts.md`](../../backend/docs/adr/0007-encrypted-database-export-artifacts.md)
 
 ## 1. Mục tiêu và phạm vi
@@ -67,17 +67,17 @@ Người dùng kiểm soát dữ liệu nhạy cảm của mình: lấy về đ�
 |---|---|---|
 | `export_requests` | Yêu cầu xuất, file mã hóa, trạng thái, lease, `expires_at`. Mỗi user tối đa một yêu cầu `PENDING`/`PROCESSING`/`READY` | V14 |
 | `deletion_requests` | Yêu cầu xóa; `user_id` set `NULL` khi xong; `subject_hash` giữ để đối chiếu. Mỗi user tối đa một yêu cầu `GRACE_PERIOD`/`PROCESSING`/`FAILED` | V14 |
-| `asset_deletion_queue` *(thay đổi)* | File ảnh chờ xóa khỏi kho lưu trữ: `public_id`, `asset_type`, `delivery_type`, `attempt`, `available_at`, `last_error_code`. Không có FK tới `users` để còn tồn tại sau khi tài khoản bị xóa. Bật RLS, thu hồi grant `anon`/`authenticated` (ADR-0008) | V23 (schema đã có; nhánh này chưa tích hợp worker/use case) |
+| `asset_deletion_queue` | File ảnh chờ xóa khỏi kho lưu trữ: `public_id`, `asset_type`, `delivery_type`, `attempt`, `available_at`, `last_error_code`. Không có FK tới `users` để còn tồn tại sau khi tài khoản bị xóa. Bật RLS, thu hồi grant `anon`/`authenticated` (ADR-0008) | V23 |
 | `auth_rate_limits` | Quota xuất (3/24 giờ), giới hạn nhập sai mật khẩu | V2 |
 | `audit_logs` | `DATA_RESET`, `ACCOUNT_DELETION_CANCELLED` | V2 |
 
 Bản ghi export `EXPIRED` bị xóa sau 30 ngày; `deletion_requests` đã `COMPLETED`/`CANCELLED` bị xóa sau 365 ngày.
 
-### Hàng đợi xóa file *(thay đổi)*
+### Hàng đợi xóa file
 
-- "Bắt đầu lại" và xóa tài khoản ghi file cần xóa vào hàng đợi **trong cùng transaction** với việc xóa dữ liệu, nên không bao giờ mất dấu file.
-- Job xóa file (mỗi lần một lô, `FOR UPDATE SKIP LOCKED`): xóa thành công hoặc kho trả "not found" → xóa dòng; lỗi → tăng `attempt`, thử lại với backoff tối đa 24 giờ. Sau 10 lần lỗi vẫn giữ dòng và hiện ở màn hình vận hành.
-- Thay cho cách hiện tại: "bắt đầu lại" xóa file sau commit và bỏ qua lỗi (`JournalAssetService.java:178-185`); xóa tài khoản gọi Cloudinary trực tiếp trước khi purge (`CloudinaryJournalAssetDeletion.java`).
+- Mọi nơi xóa dòng `journal_assets` đều ghi file vào hàng đợi **trong cùng transaction** trước khi xóa, nên không mất dấu file: "bắt đầu lại", xóa tài khoản, dọn bài đã xóa quá 30 ngày, dọn ảnh đã gỡ quá 30 ngày và ảnh tải lên không gắn bài quá 72 giờ. Hai trường hợp đầu gồm cả ảnh đã gỡ khỏi bài từ trước.
+- `AssetDeletionWorker` (15 giây một lượt, tối đa 20 file, `FOR UPDATE SKIP LOCKED`, giữ chỗ 5 phút): kho báo đã xóa hoặc "not found" → xóa dòng; lỗi → thử lại sau 60 giây, gấp đôi mỗi lần, tối đa 24 giờ, không bỏ cuộc. Từ 5 lần lỗi thì hiện là bị kẹt ở màn hình vận hành ([UC-25](../14-admin/UC-25-operations-failed-jobs.md)).
+- Backend chạy không có Cloudinary không được coi file Cloudinary là đã xóa: dòng đó ở lại hàng đợi cho backend có Cloudinary xử lý.
 
 ## 6. Safety, quyền riêng tư và consent
 
@@ -91,7 +91,7 @@ Bản ghi export `EXPIRED` bị xóa sau 30 ngày; `deletion_requests` đã `COM
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đang làm | `M7IntegrationTest`, `DataResetIntegrationTest`. Các phần *(thay đổi)* chưa làm |
+| Backend | đang làm | `M7IntegrationTest`, `DataResetIntegrationTest`, `AssetDeletionQueueIntegrationTest` (hàng đợi xóa file, 2026-12-26). Các phần *(thay đổi)* chưa làm |
 | Web | đang làm | Xuất và bắt đầu lại xong; xóa tài khoản chưa có |
 | Mobile | đang làm | Có xuất và UI/API bắt đầu lại (`start-over-card.tsx`, `user/api.ts`), đối chiếu source 2026-12-06. Bắt đầu lại mới có ghi nhận tsc/lint/bundle, chưa kiểm chứng API thật từ UI; xóa tài khoản chưa có UI |
 
@@ -99,4 +99,4 @@ Bản ghi export `EXPIRED` bị xóa sau 30 ngày; `deletion_requests` đã `COM
 
 1. Mobile đã có code bắt đầu lại nhưng chưa kiểm chứng end-to-end. Khi nào hoàn thiện kiểm chứng và quyết định phát hành luồng này/xóa tài khoản trên store?
 
-Avatar Cloudinary dùng vòng đời riêng `profile_avatar_assets` (V24, ADR-0011), không phải hàng đợi journal dự kiến ở trên. Account deletion dọn avatar trước checkpoint `ASSETS_DELETED` và purge; lỗi provider phải retry, không mất metadata. Reset dữ liệu giữ profile và avatar.
+Avatar Cloudinary dùng vòng đời riêng `profile_avatar_assets` (V24, ADR-0011), không phải hàng đợi ảnh nhật ký ở trên. Xóa tài khoản dọn avatar trước khi purge; lỗi provider phải retry, không mất metadata. Reset dữ liệu giữ profile và avatar.

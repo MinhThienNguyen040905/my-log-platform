@@ -6,11 +6,11 @@ import com.mylog.feedback.application.FeedbackService;
 import com.mylog.identity.application.IdentityStore;
 import com.mylog.identity.application.IdentityService;
 import com.mylog.identity.application.VerificationDelivery;
-import com.mylog.journal.application.JournalAssetDeletion;
 import com.mylog.journal.application.JournalService;
 import com.mylog.journal.application.command.CreateJournalEntryCommand;
 import com.mylog.platform.crypto.SensitiveDataCipher;
 import com.mylog.user.application.AccountDeletionService;
+import com.mylog.user.application.ProfileAvatarCleanup;
 import com.mylog.user.application.UserProfileUseCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,7 +64,7 @@ class M7IntegrationTest {
     @Autowired JournalService journal;
     @Autowired ObjectMapper mapper;
     @MockitoBean VerificationDelivery delivery;
-    @MockitoBean JournalAssetDeletion assets;
+    @MockitoBean ProfileAvatarCleanup avatars;
 
     @Test void writeQuotaPersistsAfterRejectionAndIsScopedByActionAndUser() {
         UUID owner=user(), other=user();
@@ -200,7 +200,7 @@ class M7IntegrationTest {
         assertEquals("ACTIVE",jdbc.queryForObject("select status from users where id=?",String.class,owner));
         var second=deletion.request(owner,PASSWORD);
         jdbc.update("update deletion_requests set scheduled_for=? where id=?",Timestamp.from(NOW.minusSeconds(1)),second.id());
-        doThrow(new IllegalStateException("synthetic provider outage")).doNothing().when(assets).deleteAll(owner);
+        doThrow(new IllegalStateException("synthetic provider outage")).doNothing().when(avatars).deleteAll(owner);
         deletion.poll();
         assertEquals("FAILED",jdbc.queryForObject("select status from deletion_requests where id=?",String.class,second.id()));
         assertEquals(1,jdbc.queryForObject("select count(*) from users where id=?",Integer.class,owner));

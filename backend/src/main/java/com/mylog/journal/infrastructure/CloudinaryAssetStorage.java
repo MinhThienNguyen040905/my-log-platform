@@ -81,16 +81,19 @@ public class CloudinaryAssetStorage implements JournalAssetStorage {
 
     @Override
     public void delete(String publicId, String assetType, String deliveryType) {
-        Cloudinary cloudinary = cloudinaryProvider.getIfAvailable();
-        if (cloudinary == null) return;
+        Cloudinary cloudinary = requireCloudinary();
         String type = (deliveryType == null ? "authenticated" : deliveryType).toLowerCase(Locale.ROOT);
         try {
-            cloudinary.uploader().destroy(publicId, ObjectUtils.asMap(
+            Map<?, ?> response = cloudinary.uploader().destroy(publicId, ObjectUtils.asMap(
                     "resource_type", "IMAGE".equalsIgnoreCase(assetType) ? "image" : "raw",
                     "type", type,
                     "invalidate", true
             ));
-        } catch (Exception ignored) {
+            Object result = response.get("result");
+            if (!"ok".equals(result) && !"not found".equals(result))
+                throw new IllegalStateException("Cloudinary did not confirm the deletion");
+        } catch (IOException e) {
+            throw new IllegalStateException("Cloudinary deletion failed", e);
         }
     }
 

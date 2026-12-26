@@ -65,7 +65,7 @@ class AdminOperationsIntegrationTest {
     @MockitoBean VerificationDelivery delivery;
 
     @BeforeEach void clean() {
-        for (String table : new String[] {"export_requests", "reports", "deletion_requests", "outbox_events", "audit_logs"})
+        for (String table : new String[] {"export_requests", "reports", "deletion_requests", "outbox_events", "asset_deletion_queue", "audit_logs"})
             jdbc.update("delete from " + table);
     }
 
@@ -140,6 +140,7 @@ class AdminOperationsIntegrationTest {
         deletion("GRACE_PERIOD", 0, NOW.plus(Duration.ofDays(6))); deletion("FAILED", 4, soon); deletion("FAILED", 5, soon);
         deletion("COMPLETED", 1, old); deletion("CANCELLED", 0, soon);
         outbox("PUBLISHED", 1, NOW); outbox("DEAD", 10, NOW); outbox("FAILED", 2, soon);
+        assetFile(0, NOW); assetFile(4, soon); assetFile(5, soon);
 
         mvc.perform(get(JOBS)).andExpect(status().isUnauthorized());
         mvc.perform(get(JOBS).with(as(admin, "admin:dashboard"))).andExpect(status().isForbidden());
@@ -151,10 +152,11 @@ class AdminOperationsIntegrationTest {
         states(admin, "REPORT", "FAILED", "RETRYING", "DONE", "STUCK");
         states(admin, "DELETION", "SCHEDULED", "RETRYING", "STUCK", "DONE", "CANCELLED");
         states(admin, "OUTBOX", "FAILED", "RETRYING");
+        states(admin, "ASSET_FILE", "WAITING", "RETRYING", "STUCK");
 
-        // Stuck (export, report, deletion) plus failures of the last 7 days (export, report, outbox).
-        jobs(admin, "?state=ATTENTION").andExpect(jsonPath("$.items", hasSize(6)));
-        mvc.perform(get(JOBS + "/summary").with(as(admin, "jobs:read"))).andExpect(jsonPath("$.attention").value(6));
+        // Stuck (export, report, deletion, image file) plus failures of the last 7 days (export, report, outbox).
+        jobs(admin, "?state=ATTENTION").andExpect(jsonPath("$.items", hasSize(7)));
+        mvc.perform(get(JOBS + "/summary").with(as(admin, "jobs:read"))).andExpect(jsonPath("$.attention").value(7));
         jobs(admin, "?state=FAILED").andExpect(jsonPath("$.items", hasSize(4)));
         jobs(admin, "?type=DELETION&state=SCHEDULED").andExpect(jsonPath("$.items", hasSize(1)))
                 .andExpect(jsonPath("$.items[0].nextRunAt").value("2026-10-16T03:00:00Z"));
@@ -208,6 +210,12 @@ class AdminOperationsIntegrationTest {
                 insert into outbox_events(id,aggregate_type,aggregate_id,event_type,event_version,payload,status,attempt,available_at,created_at)
                 values (?,'JOURNAL_ENTRY',?,'Synthetic',1,'{}',?,?,?,?)
                 """, UUID.randomUUID(), UUID.randomUUID(), status, attempt, Timestamp.from(due), Timestamp.from(NOW));
+    }
+    private void assetFile(int attempt, Instant due) {
+        jdbc.update("""
+                insert into asset_deletion_queue(id,public_id,asset_type,delivery_type,attempt,available_at,created_at)
+                values (?,'synthetic','IMAGE','AUTHENTICATED',?,?,?)
+                """, UUID.randomUUID(), attempt, Timestamp.from(due), Timestamp.from(NOW));
     }
     private int count(String from, Object... args) { return jdbc.queryForObject("select count(*) from " + from, Integer.class, args); }
     private static UUID id(int n) { return UUID.fromString("01950000-0000-7000-8000-%012d".formatted(n)); }

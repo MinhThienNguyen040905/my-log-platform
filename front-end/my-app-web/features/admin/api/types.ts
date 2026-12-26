@@ -60,7 +60,7 @@ export interface AdminActionsResponse {
 /** Background work other than AI jobs (UC-25). */
 export interface SystemJobItem {
   id: string;
-  /** EXPORT, REPORT, DELETION or OUTBOX. */
+  /** EXPORT, REPORT, DELETION, OUTBOX or ASSET_FILE. */
   type: string;
   userId: string | null;
   /** SCHEDULED, WAITING, RUNNING, RETRYING, STUCK, FAILED, DONE or CANCELLED. */

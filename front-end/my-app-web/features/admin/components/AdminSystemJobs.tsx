@@ -12,6 +12,7 @@ const TYPES: Record<string, string> = {
   REPORT: 'Tổng hợp tuần hoặc tháng vừa qua',
   DELETION: 'Dọn dữ liệu sau 7 ngày chờ',
   OUTBOX: 'Kiểm tra an toàn rồi chuyển bài sang bước phân tích',
+  ASSET_FILE: 'Xóa tệp ảnh khỏi kho lưu trữ',
 };
 const STATES = ['SCHEDULED', 'WAITING', 'RUNNING', 'RETRYING', 'STUCK', 'FAILED', 'DONE', 'CANCELLED'];
 const TONES: Record<string, string> = {
@@ -20,7 +21,7 @@ const TONES: Record<string, string> = {
 };
 const time = (value: string) => new Date(value).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
 
-/** Exports, reports, account deletions and outbox events (UC-25). Read-only: the workers retry on their own. */
+/** Exports, reports, account deletions, outbox events and image files (UC-25). Read-only: the workers retry on their own. */
 export function AdminSystemJobs({ userId, initialState }: { userId: string; initialState?: string }) {
   const [type, setType] = useState('');
   const [state, setState] = useState(initialState && ['ATTENTION', ...STATES].includes(initialState) ? initialState : '');
@@ -54,7 +55,7 @@ export function AdminSystemJobs({ userId, initialState }: { userId: string; init
           </label>
         </div>
         <p className={`${styles.note} max-w-md`}>
-          Bị kẹt là việc trễ hơn 1 giờ, hoặc xóa tài khoản đã lỗi từ 5 lần. Hệ thống tự thử lại nên trang này chỉ để theo dõi.
+          Bị kẹt là việc trễ hơn 1 giờ, hoặc xóa tài khoản, xóa tệp ảnh đã lỗi từ 5 lần. Hệ thống tự thử lại nên trang này chỉ để theo dõi.
         </p>
       </div>
       <table className={styles.table}>
