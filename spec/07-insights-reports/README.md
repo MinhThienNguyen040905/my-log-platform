@@ -79,7 +79,7 @@ Từ quyết định gộp Tổng quan ngày 2026-12-16 (UC-15 mục 7): hai end
 
 ## 7. Trạng thái triển khai
 
-Thiết kế thử Tổng quan web ngày 2026-12-19: giấy kem nét vẽ tay, chỉ số màu và giảm khung nội dung phụ. Sau phản hồi bản đầu làm mất style cũ, khôi phục mực đen, lime, viền/bóng cứng và băng dính có chọn lọc; bốn chỉ số gom trong một khung chung. Chờ người dùng xem/chốt. Chỉ áp dụng web dashboard, xem phần thiết kế thử nghiệm trong [UC-15](UC-15-mood-trends-reports.md); mobile giữ giao diện hiện tại.
+Bố cục Tổng quan và Góc thấu hiểu hiện tại do người dùng chốt ngày 2026-12-25 cho cả web và mobile, thay bản thử ngày 2026-12-19; xem [UC-15](UC-15-mood-trends-reports.md).
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|

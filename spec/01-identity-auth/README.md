@@ -54,6 +54,7 @@ Cho phép một người tạo tài khoản cá nhân, chứng minh sở hữu e
 - **Chính sách mật khẩu:**
   - Đăng ký: 12–128 ký tự (validate DTO).
   - Đặt lại và đổi mật khẩu: 12–72 **byte** UTF-8, không được trùng mật khẩu cũ, không chứa phần trước `@` của email nếu phần đó dài ≥ 4 ký tự (`IdentityService.java:581-594`).
+- **Đổi khóa mã hóa** (người vận hành chạy khi backend đã dừng, xem [hướng dẫn](../../backend/docs/KEY_ROTATION.md)): nội dung, mật khẩu và ứng dụng xác thực giữ nguyên; mọi phiên, mã đặt lại mật khẩu, lượt đăng ký chưa xác minh và mã khôi phục của quản trị viên hết hiệu lực. Lỗi giữa chừng thì không có gì bị đổi.
 - **Dọn dữ liệu hết hạn:** job `IdentityCleanup` chạy 03:15 UTC hằng ngày (`IdentityCleanup.java:19`).
 - **Phân quyền:** các endpoint `/auth/*` công khai, trừ `/auth/logout`. Endpoint `/me/*` cần bearer token và luôn lọc theo user hiện tại.
 
