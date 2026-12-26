@@ -56,5 +56,6 @@ export interface UserProfile {
   preferredTime?: string;
   isAdmin?: boolean;
   canChangePassword?: boolean;
+  accountDeletionEnabled?: boolean;
 }
 

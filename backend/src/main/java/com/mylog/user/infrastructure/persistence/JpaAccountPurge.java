@@ -23,7 +23,8 @@ class JpaAccountPurge implements AccountPurge {
                 """).setParameter("user",userId).executeUpdate();
         em.createNativeQuery("DELETE FROM safety_events WHERE user_id=:user")
                 .setParameter("user",userId).executeUpdate();
-        em.createNativeQuery("DELETE FROM audit_logs WHERE actor_user_id=:user OR target_id=:user")
+        // What an administrator or the system did to this account stays; its target id no longer points to anyone.
+        em.createNativeQuery("DELETE FROM audit_logs WHERE actor_user_id=:user AND actor_type='USER'")
                 .setParameter("user",userId).executeUpdate();
         int deleted=em.createNativeQuery("DELETE FROM users WHERE id=:user AND status='DELETION_PENDING'")
                 .setParameter("user",userId).executeUpdate();

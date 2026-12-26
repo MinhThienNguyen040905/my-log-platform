@@ -32,6 +32,11 @@ public interface IdentityStore {
     void setLoginFailure(UUID userId, int failedAttempts, Instant lockedUntil, Instant now);
     void setLoginSuccess(UUID userId, Instant now);
     void setStatus(UUID userId, String status, Instant now);
+    /**
+     * Cancels a deletion request that is still waiting and makes the account ACTIVE again (UC-23). False when there is
+     * none, or when its waiting time is over: the account is then being deleted and stays closed.
+     */
+    default boolean cancelDeletion(UUID userId, Instant now) { return false; }
     void changePassword(UUID userId, String hash, Instant now);
     void clearPassword(UUID userId, Instant now);
     void assignUserRole(UUID userId, Instant now);

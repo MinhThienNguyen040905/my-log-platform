@@ -53,7 +53,7 @@ Cài đặt → "Dữ liệu & quyền riêng tư" có thẻ "Bắt đầu hành
 
 ## Xóa tài khoản
 
-Web không có chức năng xóa tài khoản. User gửi email cho admin; API xóa vẫn còn ở backend (xem [backend/README.md](../../backend/README.md)). Đặt địa chỉ admin vào `NEXT_PUBLIC_SUPPORT_EMAIL` trong `.env.local` để tab "Dữ liệu & quyền riêng tư" ở Cài đặt hiện dòng liên hệ; không đặt thì dòng này ẩn. Không commit địa chỉ thật.
+Cài đặt → "Dữ liệu & quyền riêng tư" có thẻ "Xóa tài khoản" ([UC-23](../../spec/12-export-deletion/UC-23-delete-account.md)), chỉ hiện khi backend trả `accountDeletionEnabled: true` ở `/me`. Xác nhận bằng ô đồng ý, gõ `XÓA TÀI KHOẢN` và mật khẩu (tài khoản Google: đăng nhập trong 10 phút gần nhất). Gửi xong thì xóa cookie phiên, dọn dữ liệu của user trên trình duyệt và về trang đăng nhập, nơi hiện ngày sẽ xóa. Đăng nhập lại trong 7 ngày thì yêu cầu tự hủy và có thông báo. Test: `tests/account-deletion.spec.ts`.
 
 ## Chạy và kiểm tra
 

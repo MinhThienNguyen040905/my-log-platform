@@ -44,6 +44,7 @@ public class GoogleAuthProvisioningService {
         byte[] emailHash = cipher.lookupHash(normalizedEmail);
 
         UUID userId;
+        boolean deletionCancelled = false;
         UUID linkedUserId = store.findUserIdByOAuth("GOOGLE", sub).orElse(null);
 
         if (linkedUserId != null) {
@@ -52,9 +53,7 @@ public class GoogleAuthProvisioningService {
                     .orElseThrow(IdentityService.InvalidCredentialsException::new);
 
             // KIỂM TRA TRẠNG THÁI TRƯỚC KHI THAO TÁC GHI
-            if (!"ACTIVE".equals(account.status()) || (account.lockedUntil() != null && account.lockedUntil().isAfter(now))) {
-                throw new IdentityService.InvalidCredentialsException();
-            }
+            deletionCancelled = openAccount(account, now);
             userId = account.id();
             store.setLoginSuccess(userId, now);
             store.audit(userId, "LOGIN_GOOGLE", userId, now);
@@ -76,9 +75,7 @@ public class GoogleAuthProvisioningService {
             } else {
                 // Nhánh 2B: Email đã tồn tại trong hệ thống (Account Linking)
                 // KIỂM TRA TRẠNG THÁI TRƯỚC KHI THAO TÁC GHI
-                if (!"ACTIVE".equals(existing.status()) || (existing.lockedUntil() != null && existing.lockedUntil().isAfter(now))) {
-                    throw new IdentityService.InvalidCredentialsException();
-                }
+                deletionCancelled = openAccount(existing, now);
                 userId = existing.id();
 
                 if (existing.emailVerifiedAt() == null) {
@@ -105,6 +102,15 @@ public class GoogleAuthProvisioningService {
                 now.plus(30, ChronoUnit.DAYS), null, now, now, request.deviceName()
         ));
 
-        return new AuthResult(userId, accessTokens.issue(userId, sessionId), randomToken, 600);
+        return new AuthResult(userId, accessTokens.issue(userId, sessionId), randomToken, 600, deletionCancelled);
+    }
+
+    /** Refuses a closed or locked account. True when this sign-in cancelled its waiting deletion (UC-23). */
+    private boolean openAccount(IdentityStore.Account account, Instant now) {
+        if (account.lockedUntil() != null && account.lockedUntil().isAfter(now))
+            throw new IdentityService.InvalidCredentialsException();
+        if ("ACTIVE".equals(account.status())) return false;
+        if ("DELETION_PENDING".equals(account.status()) && store.cancelDeletion(account.id(), now)) return true;
+        throw new IdentityService.InvalidCredentialsException();
     }
 }

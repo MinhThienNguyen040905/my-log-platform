@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Mail, Key, ShieldCheck } from 'lucide-react';
@@ -16,8 +16,13 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
 import { forgetVerificationEmail, rememberVerificationEmail } from '../verification-email';
 import { useGoogleAuth } from '../hooks/useGoogleAuth';
+import { readDeletionNotice } from '../deletion-notice';
+import { signedInToast } from '../utils/signed-in-toast';
 import { AuthHeader } from './AuthHeader';
 import { LoginPhotoCarousel } from './LoginPhotoCarousel';
+
+/** Read on the client only, so server and client markup stay identical. */
+const noSubscription = () => () => {};
 
 export function LoginForm() {
   const router = useRouter();
@@ -31,13 +36,14 @@ export function LoginForm() {
     defaultValues: { email: '', password: '', rememberMe: false },
   });
   const [showPassword, setShowPassword] = useState(false);
+  const deletionDate = useSyncExternalStore(noSubscription, readDeletionNotice, () => '');
   const { loginWithGoogle, isSubmitting: isGoogleSubmitting } = useGoogleAuth(getValues('rememberMe'));
 
   const submit = handleSubmit(async ({ email, password, rememberMe }) => {
     try {
       const response = await authPost('login', { email: email.trim(), password, rememberMe });
       if (!response.ok) throw new Error(await authError(response, locale));
-      showToast({ title: t('auth.loginSuccess'), type: 'success' });
+      showToast(await signedInToast(response, t));
       router.replace('/dashboard');
       router.refresh();
     } catch (error) {
@@ -91,6 +97,15 @@ export function LoginForm() {
               <p className='font-sans text-xs sm:text-sm text-on-surface-variant mt-1 mb-4 leading-relaxed'>
                 {t('auth.loginSubtitle')}
               </p>
+
+              {deletionDate && (
+                <p role='status' data-testid='deletion-notice' className='mb-4 rounded-xl border-2 border-black bg-amber-100 p-3 text-sm text-on-surface'>
+                  {t('auth.deletionScheduled', {
+                    date: new Date(deletionDate).toLocaleDateString(locale === 'en' ? 'en-GB' : 'vi-VN'),
+                    time: new Date(deletionDate).toLocaleTimeString(locale === 'en' ? 'en-GB' : 'vi-VN', { hour: '2-digit', minute: '2-digit' }),
+                  })}
+                </p>
+              )}
 
               {/* Google 1-Tap Login */}
               <button

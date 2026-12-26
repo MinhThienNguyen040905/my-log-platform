@@ -188,17 +188,15 @@ class M7IntegrationTest {
                 values (?,?,?,?,?,?,?)
                 """,session,owner,UUID.randomUUID(),cipher.tokenHash("m7-session-"+session),
                 Timestamp.from(NOW),Timestamp.from(NOW.plusSeconds(3600)),Timestamp.from(NOW));
-        var first=deletion.request(owner,PASSWORD);
+        var first=deletion.request(owner,null,PASSWORD);
         assertEquals("DELETION_PENDING",jdbc.queryForObject("select status from users where id=?",String.class,owner));
         assertNotNull(jdbc.queryForObject("select revoked_at from auth_sessions where id=?",Timestamp.class,session));
-        mvc.perform(post("/api/v1/account-deletion-requests/{id}:status",first.id())
-                .contentType("application/json").content("{\"email\":\""+email+"\",\"password\":\""+PASSWORD+"\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("GRACE_PERIOD"));
-        mvc.perform(post("/api/v1/account-deletion-requests/{id}:cancel",first.id())
-                .contentType("application/json").content("{\"email\":\""+email+"\",\"password\":\""+PASSWORD+"\"}"))
-                .andExpect(status().isNoContent());
+        mvc.perform(post("/api/v1/auth/login").contentType("application/json")
+                .content("{\"email\":\""+email+"\",\"password\":\""+PASSWORD+"\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.deletionCancelled").value(true));
+        assertEquals("CANCELLED",jdbc.queryForObject("select status from deletion_requests where id=?",String.class,first.id()));
         assertEquals("ACTIVE",jdbc.queryForObject("select status from users where id=?",String.class,owner));
-        var second=deletion.request(owner,PASSWORD);
+        var second=deletion.request(owner,null,PASSWORD);
         jdbc.update("update deletion_requests set scheduled_for=? where id=?",Timestamp.from(NOW.minusSeconds(1)),second.id());
         doThrow(new IllegalStateException("synthetic provider outage")).doNothing().when(avatars).deleteAll(owner);
         deletion.poll();
