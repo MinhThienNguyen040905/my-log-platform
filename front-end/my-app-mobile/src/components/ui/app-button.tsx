@@ -20,13 +20,14 @@ export function AppButton({ title, variant = 'primary', loading = false, disable
   </Pressable>;
 }
 
+// `boxShadow` thay cho `elevation`: Android chỉ vẽ `elevation` thành bóng mờ, không lệch cứng như thiết kế.
 const styles = StyleSheet.create({
   base: { minHeight: 52, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two,
     alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Palette.ink,
     borderRadius: Radius.control, marginRight: 4, marginBottom: 4 },
-  primary: { backgroundColor: Palette.accent, shadowColor: Palette.ink, shadowOffset: { width: 4, height: 4 }, shadowOpacity: 1, shadowRadius: 0, elevation: 4 },
+  primary: { backgroundColor: Palette.accent, boxShadow: `4px 4px 0 ${Palette.ink}` },
   secondary: { backgroundColor: Palette.surface },
-  pressed: { transform: [{ translateX: 2 }, { translateY: 2 }], elevation: 0, shadowOpacity: 0 },
+  pressed: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: 'none' },
   inactive: { opacity: 0.5 },
   // Giãn hết bề ngang nút: chữ co theo nội dung có lúc bị Android đo hẹp hơn lúc vẽ, xuống dòng và mất từ cuối.
   label: { alignSelf: 'stretch', textAlign: 'center', letterSpacing: 0.5 },

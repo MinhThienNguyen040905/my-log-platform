@@ -12,7 +12,7 @@ import { useTheme } from '@/providers/ThemeProvider';
 export type TrendView = 'both' | 'mood' | 'stress';
 const HEIGHT = 200;
 const PAD = { top: 10, right: 8, bottom: 22, left: 24 };
-const TICKS = [0, 2, 4, 6, 8, 10];
+const TICKS = [0, 5, 10];
 
 const oneDecimal = (value: number) => (Math.round(value * 10) / 10).toString().replace('.', ',');
 
@@ -56,18 +56,18 @@ export function MoodStressChart({ days, view }: { days: Pick<DailyMetric, 'date'
       style={styles.plot}>
       {width ? <Svg width={width} height={HEIGHT}>
         {TICKS.map((tick) => <Line key={tick} x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)}
-          stroke="#D9D7D2" strokeWidth={1} strokeDasharray="3 3" />)}
-        {TICKS.map((tick) => <SvgText key={`t${tick}`} x={PAD.left - 6} y={y(tick) + 4} fontSize={10} fontWeight="700"
-          fill={Palette.ink} textAnchor="end">{tick}</SvgText>)}
+          stroke="#E5E2DC" strokeWidth={1} />)}
+        {TICKS.map((tick) => <SvgText key={`t${tick}`} x={PAD.left - 6} y={y(tick) + 4} fontSize={11}
+          fill={Palette.secondary} textAnchor="end">{tick}</SvgText>)}
         {[0, mid, days.length - 1].filter((index, i, all) => all.indexOf(index) === i).map((index) =>
-          <SvgText key={`d${index}`} x={x(index)} y={HEIGHT - 6} fontSize={10} fontWeight="700" fill={Palette.ink}
+          <SvgText key={`d${index}`} x={x(index)} y={HEIGHT - 6} fontSize={11} fill={Palette.secondary}
             textAnchor={index === 0 ? 'start' : index === days.length - 1 ? 'end' : 'middle'}>{formatShortDay(days[index].date)}</SvgText>)}
         {shown.map((key) => <Path key={`${key}-daily`} d={path(values[key])} stroke={series[key].line} strokeOpacity={0.18}
           strokeWidth={1} fill="none" />)}
         {shown.flatMap((key) => values[key].map((value, index) => value === null ? null
           : <Circle key={`${key}-${index}`} cx={x(index)} cy={y(value)} r={3} fill={series[key].line} fillOpacity={0.3}
             stroke={series[key].line} strokeWidth={1} />))}
-        {shown.map((key) => <Path key={`${key}-avg`} d={path(averages[key])} stroke={series[key].line} strokeWidth={3} strokeDasharray={key === 'stress' ? '7 6' : undefined}
+        {shown.map((key) => <Path key={`${key}-avg`} d={path(averages[key])} stroke={series[key].line} strokeWidth={3.5} strokeDasharray={key === 'stress' ? '7 6' : undefined}
           strokeLinejoin="round" strokeLinecap="round" fill="none" />)}
       </Svg> : <View style={{ height: HEIGHT }} />}
     </View>
@@ -85,7 +85,7 @@ export function MoodStressChart({ days, view }: { days: Pick<DailyMetric, 'date'
 
 const styles = StyleSheet.create({
   stack: { gap: Spacing.two },
-  plot: { borderRadius: 14, borderWidth: 1.5, borderColor: Palette.ink, backgroundColor: Palette.surface, overflow: 'hidden' },
+  plot: { overflow: 'hidden' },
   empty: { height: 120, alignItems: 'center', justifyContent: 'center', gap: Spacing.one },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.three, rowGap: Spacing.one },
   legendItem: { flexDirection: 'row', alignItems: 'center' },

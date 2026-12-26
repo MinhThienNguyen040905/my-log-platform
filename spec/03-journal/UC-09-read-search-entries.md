@@ -62,6 +62,7 @@ Người dùng đã đăng nhập.
 
 - **Web:** `app/(app)/history-calendar` (lịch, `features/calendar`), tìm kiếm trong journal; chi tiết mở trong editor.
 - **Mobile:** app sau đăng nhập có thanh tab dưới theo thứ tự **Tổng quan** · **Nhật ký** · **Góc thấu hiểu** · **Tôi** (`(app)/(tabs)/`); đăng nhập xong mở tab **Nhật ký**. Màn chi tiết, editor, báo cáo và cài đặt mở chồng lên tab.
+  - Mỗi bài trong danh sách là một tờ giấy viền mực: ngày viết tay và thứ ở bên trái; tiêu đề, tâm trạng và nhãn (tối đa 3) ở bên phải; bài yêu thích có ruy băng đỏ. Kiểu khung xem [UC-15](../07-insights-reports/UC-15-mood-trends-reports.md).
   - Tab Nhật ký (`(tabs)/journal.tsx`): danh sách nhóm theo tháng, kéo để làm mới, tự tải trang kế theo `nextCursor` khi cuộn tới cuối; ô tìm theo tiêu đề dùng `/journal-entries/search`. Thẻ bài hiện ngày dạng đọc được, tiêu đề, nhãn tâm trạng bằng chữ, nhãn (`tags`) và dấu yêu thích.
   - **Lịch nằm trong tab Nhật ký** (không có tab riêng): icon lịch ở thanh tìm kiếm mở lịch tháng từ `/journal-entries/daily-counts`, đánh dấu ngày có bài bằng chấm màu tâm trạng. Chọn ngày thì đóng lịch và lọc danh sách theo ngày đó (`from` = `to` = ngày); ngày đang lọc hiện ngay trong ô tìm kiếm và nút ✕ của ô tìm kiếm bỏ lọc (không có chip riêng bên dưới). Tìm theo tiêu đề và lọc theo ngày không dùng đồng thời: chọn một thì bỏ cái kia.
   - Chi tiết bài: `(app)/journal-entry/[id].tsx`.
