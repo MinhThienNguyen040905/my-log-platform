@@ -1,3 +1,3 @@
 package com.mylog.export.api.request;
-import jakarta.validation.constraints.NotBlank;
-public record AuthorizeDownloadRequest(@NotBlank String password) {}
+/** {@code password} is absent for passwordless (Google) accounts, which need a recent sign-in instead. */
+public record AuthorizeDownloadRequest(String password) {}

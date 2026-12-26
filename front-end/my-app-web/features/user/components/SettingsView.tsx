@@ -243,7 +243,7 @@ function DataTab({ entryCount, hasDraft, userId, hasPassword }: { entryCount: nu
       )}
     </section>
 
-    <AccountDataExport userId={userId} />
+    <AccountDataExport userId={userId} hasPassword={hasPassword} />
     <StartOverCard userId={userId} hasPassword={hasPassword} />
 
     {SUPPORT_EMAIL && (

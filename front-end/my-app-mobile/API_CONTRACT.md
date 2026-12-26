@@ -68,7 +68,7 @@ Additional journal calls present in source: `/journal-entries/search`, `/journal
 | `POST /self-care/goals/{id}/habits` | `{title,targetValue,unit,frequencyType,daysOfWeek?,toolCode?}` | `201` habit | UI supports DAILY/WEEKLY; send `daysOfWeek` only for WEEKLY (DAILY with days is `400`); goal/habit PATCH sends If-Match, DELETE calls also exist. |
 | `PUT/DELETE /self-care/habits/{id}/completions/{localDate}` | PUT `{value}` | `200`/`204` | Uses the habit's timezone for the local date; days before `createdOn` are `400`. |
 | `POST /exports`, `GET /exports/{id}` | POST `{format: CSV\|PDF}` | `202`/`200` export status | Last export ID is kept per user. |
-| `POST /exports/{id}:authorize-download` | `{password}` | `200` short-lived signed relative URL | Password is used only for reauthentication. A wrong password currently returns `401`; the client shows an error and keeps the session. |
+| `POST /exports/{id}:authorize-download` | `{password?}` | `200` short-lived signed relative URL | Password accounts confirm the password: wrong → `403 PASSWORD_INCORRECT`, 5 failures in 15 minutes → `429`. Google-only accounts omit it and need a session created within 10 minutes, otherwise `403 RECENT_LOGIN_REQUIRED`. |
 | `GET /exports/{id}/file` | Signed `expires`, `signature` plus bearer token | `200` file | File is shared from temporary cache on native and removed after sharing. |
 
 The account deletion API exists on the backend but is not exposed in mobile yet. It needs a reviewed request/status/cancel flow because requesting deletion disables the account before the scheduled purge.
