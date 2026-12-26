@@ -33,7 +33,7 @@ class JpaAnalysisQueries implements AnalysisQueries {
         return load(userId,entryId,false);
     }
 
-    @Override
+    @Override @Transactional(readOnly = true)
     public AnalysisView exportRetained(UUID userId, UUID entryId) {
         return load(userId,entryId,true);
     }

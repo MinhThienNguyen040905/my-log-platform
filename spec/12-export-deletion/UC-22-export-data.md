@@ -83,7 +83,7 @@ Từ 2026-12-06, hồ sơ được export qua `ProfileView` có thêm `avatarUrl
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Backend | đã kiểm chứng | `M7IntegrationTest`: xác nhận danh tính khi tải (mật khẩu, giới hạn lần sai, tài khoản Google) qua HTTP |
+| Backend | đã kiểm chứng | `M7IntegrationTest`: xác nhận danh tính khi tải (mật khẩu, giới hạn lần sai, tài khoản Google) qua HTTP; file có kèm kết quả phân tích của bài `ANALYZED` (sửa 2026-12-26: trước đó tài khoản có bài đã phân tích không xuất được) |
 | Web | đang làm | Có luồng cho tài khoản Google; Playwright với API giả lập (2026-12-26). Chưa thử với tài khoản Google thật |
 | Mobile | đang làm | Tạo bản CSV có trong smoke API và Playwright trên Expo web. Thẻ xuất mới: Expo web với API giả lập ở 360 và 390 px (2026-12-25); chưa thử điện thoại thật và API thật từ UI. Luồng tài khoản Google: Expo web với API giả lập (2026-12-26). Chưa kiểm chứng tải và chia sẻ tệp trên thiết bị thật |
 
