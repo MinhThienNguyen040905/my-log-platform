@@ -21,9 +21,10 @@ const MAX_HISTORY_TURNS = 8;
 
 interface MoodSnapshot {
   selectedEmotion: JournalEmotion | null;
-  stressScore: number;
-  energyScore: number;
-  sleepHours: number;
+  /** `null` khi người dùng chưa chọn: trợ lý không được nhận số bịa. */
+  stressScore: number | null;
+  energyScore: number | null;
+  sleepHours: number | null;
 }
 
 interface UseCompanionConversationOptions {
@@ -169,7 +170,7 @@ export function useCompanionConversation(options: UseCompanionConversationOption
           moodCode: mood.selectedEmotion,
           stressScore: mood.stressScore,
           energyScore: mood.energyScore,
-          sleepMinutes: Math.round(mood.sleepHours * 60),
+          sleepMinutes: mood.sleepHours === null ? null : Math.round(mood.sleepHours * 60),
           localHour: new Date().getHours(),
         },
         completedTool,

@@ -778,10 +778,10 @@ export function CalendarView() {
                   Cảm xúc: {journalEmotionLabel(selectedEntry)}{selectedEntry.moodScore !== null ? ` · ${selectedEntry.moodScore}/10` : ''}
                 </span>
                 <span className="px-3 py-1 bg-white text-black font-space text-xs font-bold rounded-lg border border-black shadow-neo-sm">
-                  Áp lực: {selectedEntry.stressScore === null ? 'Chưa tải' : `${selectedEntry.stressScore}/10`}
+                  Áp lực: {selectedEntry.stressScore === null ? 'Chưa chọn' : `${selectedEntry.stressScore}/10`}
                 </span>
                 <span className="px-3 py-1 bg-white text-black font-space text-xs font-bold rounded-lg border border-black shadow-neo-sm">
-                  Năng lượng: {selectedEntry.energyScore === null ? 'Chưa tải' : `${selectedEntry.energyScore}/10`}
+                  Năng lượng: {selectedEntry.energyScore === null ? 'Chưa chọn' : `${selectedEntry.energyScore}/10`}
                 </span>
                 {selectedEntry.status === 'ANALYSIS_OUTDATED' && (
                   <span className="px-3 py-1 bg-amber-200 text-amber-900 font-space text-xs font-extrabold rounded-lg border border-black shadow-neo-sm">

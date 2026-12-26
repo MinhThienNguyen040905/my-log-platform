@@ -57,9 +57,9 @@ export function LegacyJournalImport() {
           const key = `legacy-account-${index}-${String(entry.id || entry.date).replace(/[^A-Za-z0-9._:-]/g, '').slice(0, 110)}`;
           const saved = await addEntry({
             title: entry.title?.slice(0, 160) || 'Trang nhật ký không tên', contentJson, occurredAt,
-            timezone: userProfile.timezone, moodCode: entry.emotion === 'very_bad' ? 'very-bad' : entry.emotion || 'neutral',
+            timezone: userProfile.timezone, moodCode: entry.emotion === 'very_bad' ? 'very-bad' : entry.emotion || undefined,
             moodScore: entry.moodScore, stressScore: entry.stressScore, energyScore: entry.energyScore,
-            sleepMinutes: Math.round((entry.sleepHours || 0) * 60),
+            sleepMinutes: entry.sleepHours ? Math.round(entry.sleepHours * 60) : undefined,
           }, key);
           const tags = await journalJson<JournalTag[]>('journal-tags');
           for (const name of (entry.tags || []).slice(0, 20)) {
