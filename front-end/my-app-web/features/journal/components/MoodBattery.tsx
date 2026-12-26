@@ -9,6 +9,8 @@ import { JOURNAL_EMOTIONS, JOURNAL_EMOTION_ORDER } from '../utils/journal-emotio
 interface MoodBatteryProps {
   value: JournalEmotion | null;
   onChange: (emotion: JournalEmotion) => void;
+  /** Có thì bấm lại mức đang chọn (hoặc phím Delete) sẽ bỏ chọn; không có thì mức đang chọn giữ nguyên. */
+  onClear?: () => void;
   /** Tên của thanh kéo cho trình đọc màn hình. */
   label: string;
 }
@@ -19,10 +21,11 @@ const LAST = JOURNAL_EMOTION_ORDER.length - 1;
  * Thanh "pin cảm xúc": 5 ô màu từ cạn (rất tệ) đến đầy (vui). Kéo núm tia sét, bấm vào ô, hoặc dùng phím
  * mũi tên trên núm; núm chỉ dừng ở 5 ô cho sẵn. Mỗi ô vẫn là một nút có tên cảm xúc để trình đọc màn hình bấm được.
  */
-export function MoodBattery({ value, onChange, label }: MoodBatteryProps) {
+export function MoodBattery({ value, onChange, onClear, label }: MoodBatteryProps) {
   const reduceMotion = useReducedMotion();
   const segmentRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const thumbRef = useRef<HTMLSpanElement>(null);
+  const pressedIndexRef = useRef<number | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
 
   const valueIndex = value ? JOURNAL_EMOTION_ORDER.indexOf(value) : -1;
@@ -52,22 +55,31 @@ export function MoodBattery({ value, onChange, label }: MoodBatteryProps) {
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     thumbRef.current?.focus({ preventScroll: true });
-    setDragIndex(nearestIndex(event.clientX));
+    const index = nearestIndex(event.clientX);
+    pressedIndexRef.current = index;
+    setDragIndex(index);
   };
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (dragIndex === null) return;
     const next = nearestIndex(event.clientX);
-    if (next !== dragIndex) setDragIndex(next);
+    if (next !== dragIndex) { pressedIndexRef.current = null; setDragIndex(next); }
   };
   const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
     if (dragIndex === null) return;
     const index = nearestIndex(event.clientX);
     setDragIndex(null);
-    commit(index);
+    // Chỉ một cú bấm tại chỗ mới bỏ chọn; kéo đi rồi quay lại thì không.
+    if (index === valueIndex && index === pressedIndexRef.current) onClear?.();
+    else commit(index);
   };
   const handlePointerCancel = () => setDragIndex(null);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLSpanElement>) => {
+    if (onClear && valueIndex >= 0 && (event.key === 'Delete' || event.key === 'Backspace')) {
+      event.preventDefault();
+      onClear();
+      return;
+    }
     const from = valueIndex >= 0 ? valueIndex : thumbColumn;
     let next: number | null = null;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') next = valueIndex >= 0 ? Math.max(0, from - 1) : from;
@@ -105,7 +117,7 @@ export function MoodBattery({ value, onChange, label }: MoodBatteryProps) {
                 aria-pressed={id === value}
                 title={name}
                 // Chuột và cảm ứng được xử lý ở thân pin (kéo); chỉ nhận click từ bàn phím hoặc trình đọc màn hình.
-                onClick={(event) => { if (event.detail === 0) commit(index); }}
+                onClick={(event) => { if (event.detail !== 0) return; if (index === valueIndex) onClear?.(); else commit(index); }}
                 className={`relative flex h-10 flex-col items-center pt-1 ${swatch} ${index < LAST ? 'border-r border-black/30' : ''}`}
               >
                 {/* Các cột chưa chọn bị phủ trắng mờ; chỉ cột đang chọn hiện rõ màu. */}

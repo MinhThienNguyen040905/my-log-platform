@@ -5,11 +5,17 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useJournal } from '../context/JournalContext';
 import { useAccount } from '@/features/user';
 import { useToast } from '@/providers/ToastProvider';
-import { MoodType, JournalEmotion } from '@/types';
-import { normalizeJournalEmotion } from '../utils/journal-emotions';
+import type { JournalEmotion } from '@/types';
+import { JOURNAL_EMOTIONS, normalizeJournalEmotion } from '../utils/journal-emotions';
 import { JournalTipTapEditorRef } from '../components/JournalTipTapEditor';
 import { prepareContent, getOrCreateTagIds } from '../api/client';
 import { journalEditorFieldsSchema } from '../schemas/journal-editor-fields';
+
+/** Trang mới: mọi chỉ số để trống cho tới khi người dùng tự chọn. */
+const EMPTY_BASELINE = JSON.stringify(['', '', null, null, null, null, null, []]);
+const DRAFT_VERSION = 2;
+/** Những gì bài đang sửa đã có trên máy chủ: bỏ tâm trạng phải gửi `""`, còn chỉ số đã lưu thì chỉ đổi được. */
+const NOTHING_SAVED = { emotion: false, stress: false, energy: false, sleep: false };
 
 export function useJournalEditor() {
   const router = useRouter();
@@ -31,19 +37,18 @@ export function useJournalEditor() {
   // Core Journal State
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [mood, setMood] = useState<MoodType>('calm-joy');
-  const [selectedEmotion, setSelectedEmotion] = useState<JournalEmotion | null>('happy');
-  const [moodScore, setMoodScore] = useState(8.0);
-  const [hoveredMoodScore, setHoveredMoodScore] = useState<number | null>(null);
-  const [stressScore, setStressScore] = useState(3.0);
-  const [energyScore, setEnergyScore] = useState(7.5);
-  const [sleepHours, setSleepHours] = useState(7.5);
+  const [selectedEmotion, setSelectedEmotion] = useState<JournalEmotion | null>(null);
+  const [moodScore, setMoodScore] = useState<number | null>(null);
+  const [stressScore, setStressScore] = useState<number | null>(null);
+  const [energyScore, setEnergyScore] = useState<number | null>(null);
+  const [sleepHours, setSleepHours] = useState<number | null>(null);
+  const [savedMetrics, setSavedMetrics] = useState(NOTHING_SAVED);
   const [showDetailedMetrics, setShowDetailedMetrics] = useState(false);
 
   // Topics & Tags
   const [topics, setTopics] = useState<string[]>([]);
-  const baselineRef = useRef(JSON.stringify(['', '', 'calm-joy', 'happy', 8, 3, 7.5, 7.5, []]));
-  const currentSnapshot = JSON.stringify([title, content, mood, selectedEmotion, moodScore, stressScore, energyScore, sleepHours, topics]);
+  const baselineRef = useRef(EMPTY_BASELINE);
+  const currentSnapshot = JSON.stringify([title, content, selectedEmotion, moodScore, stressScore, energyScore, sleepHours, topics]);
 
   useEffect(() => {
     registerJournalLeaveCheck(() => currentSnapshot !== baselineRef.current);
@@ -65,19 +70,19 @@ export function useJournalEditor() {
 
   // Reset to clean new entry
   const handleResetToNewEntry = () => {
-    baselineRef.current = JSON.stringify(['', '', 'calm-joy', 'happy', 8, 3, 7.5, 7.5, []]);
+    baselineRef.current = EMPTY_BASELINE;
     setIsEditMode(false);
     setLoadedEntryId(null);
     setRowVersion(null);
     setExistingDate(null);
     setTitle('');
     setContent('');
-    setMood('calm-joy');
-    setSelectedEmotion('happy');
-    setMoodScore(8.0);
-    setStressScore(3.0);
-    setEnergyScore(7.5);
-    setSleepHours(7.5);
+    setSelectedEmotion(null);
+    setMoodScore(null);
+    setStressScore(null);
+    setEnergyScore(null);
+    setSleepHours(null);
+    setSavedMetrics(NOTHING_SAVED);
     setTopics([]);
     router.push('/journal-editor');
     showToast({
@@ -98,18 +103,18 @@ export function useJournalEditor() {
         setLoadedEntryId(editId);
         setExistingDate(existing.date);
         baselineRef.current = JSON.stringify([
-          existing.title, existing.content, existing.mood, existing.emotion ?? null,
-          existing.moodScore ?? 8, existing.stressScore ?? 3,
-          existing.energyScore ?? 7.5, existing.sleepHours ?? 7.5, existing.tags || [],
+          existing.title, existing.content, existing.emotion ?? null, existing.moodScore,
+          existing.stressScore, existing.energyScore, existing.sleepHours, existing.tags || [],
         ]);
         setTitle(existing.title);
         setContent(existing.content);
-        setMood(existing.mood);
         setSelectedEmotion(existing.emotion ?? null);
-        setMoodScore(existing.moodScore ?? 8);
-        setStressScore(existing.stressScore ?? 3);
-        setEnergyScore(existing.energyScore ?? 7.5);
-        setSleepHours(existing.sleepHours ?? 7.5);
+        setMoodScore(existing.moodScore);
+        setStressScore(existing.stressScore);
+        setEnergyScore(existing.energyScore);
+        setSleepHours(existing.sleepHours);
+        setSavedMetrics({ emotion: !!existing.emotion, stress: existing.stressScore !== null,
+          energy: existing.energyScore !== null, sleep: existing.sleepHours !== null });
         setTopics(existing.tags || []);
       }).catch((error) => {
         if (active) showToast({ title: 'Không thể mở bài viết', message: error instanceof Error ? error.message : 'Vui lòng thử lại.', type: 'error' });
@@ -121,15 +126,15 @@ export function useJournalEditor() {
       setLoadedEntryId(null);
       setRowVersion(null);
       setExistingDate(null);
-      baselineRef.current = JSON.stringify(['', '', 'calm-joy', 'happy', 8, 3, 7.5, 7.5, []]);
+      baselineRef.current = EMPTY_BASELINE;
       setTitle('');
       setContent('');
-      setMood('calm-joy');
-      setSelectedEmotion('happy');
-      setMoodScore(8);
-      setStressScore(3);
-      setEnergyScore(7.5);
-      setSleepHours(7.5);
+      setSelectedEmotion(null);
+      setMoodScore(null);
+      setStressScore(null);
+      setEnergyScore(null);
+      setSleepHours(null);
+      setSavedMetrics(NOTHING_SAVED);
       setTopics([]);
       try {
         const draft = localStorage.getItem(draftStorageKey);
@@ -137,25 +142,17 @@ export function useJournalEditor() {
           const parsed = JSON.parse(draft);
           if (parsed.title) setTitle(parsed.title);
           if (parsed.content) setContent(parsed.content);
-          if (typeof parsed.moodScore === 'number') {
-            setMoodScore(parsed.moodScore);
-            setMood(parsed.mood === 'neutral' || parsed.mood === 'calm-joy'
-              || parsed.mood === 'anxiety-stress' || parsed.mood === 'sadness-reflect'
-              || parsed.mood === 'hope-energy'
-              ? parsed.mood
-              : parsed.moodScore >= 7 ? 'calm-joy'
-                : parsed.moodScore >= 5.5 ? 'neutral'
-                  : parsed.moodScore >= 4 ? 'anxiety-stress' : 'sadness-reflect');
-          }
+          // Bản nháp cũ luôn chứa các số điền sẵn (Vui 8, 3, 7.5, 7.5), nên không coi chúng là người dùng đã chọn.
+          const chosen = (value: unknown, oldDefault: number): value is number =>
+            typeof value === 'number' && (parsed.v === DRAFT_VERSION || value !== oldDefault);
           const restoredEmotion = normalizeJournalEmotion(parsed.emotion);
-          if (restoredEmotion) {
+          if (restoredEmotion && (parsed.v === DRAFT_VERSION || restoredEmotion !== 'happy')) {
             setSelectedEmotion(restoredEmotion);
-          } else if (typeof parsed.moodScore === 'number') {
-            setSelectedEmotion(null);
+            setMoodScore(typeof parsed.moodScore === 'number' ? parsed.moodScore : JOURNAL_EMOTIONS[restoredEmotion].score);
           }
-          if (parsed.stressScore) setStressScore(parsed.stressScore);
-          if (parsed.energyScore) setEnergyScore(parsed.energyScore);
-          if (parsed.sleepHours) setSleepHours(parsed.sleepHours);
+          if (chosen(parsed.stressScore, 3)) setStressScore(parsed.stressScore);
+          if (chosen(parsed.energyScore, 7.5)) setEnergyScore(parsed.energyScore);
+          if (chosen(parsed.sleepHours, 7.5)) setSleepHours(parsed.sleepHours);
           if (parsed.topics) setTopics(parsed.topics);
         }
       }
@@ -174,7 +171,7 @@ export function useJournalEditor() {
       try {
         localStorage.setItem(
           draftStorageKey,
-          JSON.stringify({ title, content, mood, moodScore, emotion: selectedEmotion, stressScore, energyScore, sleepHours, topics })
+          JSON.stringify({ v: DRAFT_VERSION, title, content, moodScore, emotion: selectedEmotion, stressScore, energyScore, sleepHours, topics })
         );
       } catch (e) {
         console.error('Draft save error:', e);
@@ -182,7 +179,7 @@ export function useJournalEditor() {
     }, 1500);
 
     return () => clearTimeout(timer);
-  }, [title, content, mood, moodScore, selectedEmotion, stressScore, energyScore, sleepHours, topics, isEditMode, draftStorageKey]);
+  }, [title, content, moodScore, selectedEmotion, stressScore, energyScore, sleepHours, topics, isEditMode, draftStorageKey]);
 
   // Save entry
   const executeSave = async () => {
@@ -217,9 +214,13 @@ export function useJournalEditor() {
       const body = {
         title: title.trim() || 'Trang nhật ký không tên', contentJson,
         timezone: userProfile.timezone,
-        // Chưa chọn tâm trạng thì không gửi: bài mới để trống, bài đang sửa giữ nguyên giá trị trên máy chủ.
-        ...(selectedEmotion ? { moodCode: selectedEmotion === 'very_bad' ? 'very-bad' : selectedEmotion, moodScore } : {}),
-        stressScore, energyScore, sleepMinutes: Math.round(sleepHours * 60),
+        // Chỉ gửi những gì người dùng đã chọn: bài mới để trống, bài đang sửa giữ nguyên giá trị trên máy chủ.
+        ...(selectedEmotion
+          ? { moodCode: selectedEmotion === 'very_bad' ? 'very-bad' : selectedEmotion, ...(moodScore !== null ? { moodScore } : {}) }
+          : savedMetrics.emotion ? { moodCode: '' } : {}),
+        ...(stressScore !== null ? { stressScore } : {}),
+        ...(energyScore !== null ? { energyScore } : {}),
+        ...(sleepHours !== null ? { sleepMinutes: Math.round(sleepHours * 60) } : {}),
         tagIds,
       };
       let saved;
@@ -227,6 +228,7 @@ export function useJournalEditor() {
         if (rowVersion === null) throw new Error('Chưa tải phiên bản bài viết. Vui lòng mở lại bài.');
         saved = await updateEntry(editId, body, rowVersion);
         setRowVersion(saved.rowVersion ?? null);
+        setSavedMetrics({ emotion: !!selectedEmotion, stress: stressScore !== null, energy: energyScore !== null, sleep: sleepHours !== null });
       } else {
         saved = await addEntry(body, createKey);
       }
@@ -267,20 +269,17 @@ export function useJournalEditor() {
     setTitle,
     content,
     setContent,
-    mood,
-    setMood,
     selectedEmotion,
     setSelectedEmotion,
     moodScore,
     setMoodScore,
-    hoveredMoodScore,
-    setHoveredMoodScore,
     stressScore,
     setStressScore,
     energyScore,
     setEnergyScore,
     sleepHours,
     setSleepHours,
+    savedMetrics,
     showDetailedMetrics,
     setShowDetailedMetrics,
     topics,

@@ -20,6 +20,7 @@ import type { JournalEmotion } from '@/types';
 import { VENT_PROMPT_TEXT } from './calming-tools/vent-prompt';
 import { JournalTipTapEditor } from './JournalTipTapEditor';
 import { JournalMoodBar } from './JournalMoodBar';
+import { MetricSlider } from './MetricSlider';
 import { JournalToolRail } from './JournalToolRail';
 import { useJournalEditor } from '../hooks/useJournalEditor';
 import { useCalmingTools, type CalmingToolSource } from '../hooks/useCalmingTools';
@@ -95,7 +96,6 @@ function JournalEditorContent({ notes }: { notes?: React.ReactNode }) {
     setTitle,
     content,
     setContent,
-    setMood,
     selectedEmotion,
     setSelectedEmotion,
     setMoodScore,
@@ -103,6 +103,7 @@ function JournalEditorContent({ notes }: { notes?: React.ReactNode }) {
     setStressScore,
     energyScore,
     setEnergyScore,
+    savedMetrics,
     sleepHours,
     setSleepHours,
     showDetailedMetrics,
@@ -123,8 +124,7 @@ function JournalEditorContent({ notes }: { notes?: React.ReactNode }) {
     router,
     streakCount,
   } = useJournalEditor();
-  // Music suggestions follow only a mood the user actually picked on this visit, not the editor's
-  // default emotion.
+  // Music suggestions follow only a mood the user picked on this visit, not one saved with the entry.
   const [pickedMood, setPickedMood] = React.useState<JournalEmotion | null>(null);
   const ambient = useAmbientPlayer(pickedMood);
   /** Nhạc đang phát là do bấm nút trong chat trợ lý, nên khi xong phải báo lại cho trợ lý. */
@@ -322,8 +322,7 @@ function JournalEditorContent({ notes }: { notes?: React.ReactNode }) {
         <JournalMoodBar
           isSelected={(emotion) => selectedEmotion === emotion}
           onSelect={(emotion) => {
-            setMoodScore(JOURNAL_EMOTIONS[emotion].score);
-            setMood(JOURNAL_EMOTIONS[emotion].mood);
+            setMoodScore(emotion ? JOURNAL_EMOTIONS[emotion].score : null);
             setSelectedEmotion(emotion);
             setPickedMood(emotion);
           }}
@@ -487,9 +486,12 @@ function JournalEditorContent({ notes }: { notes?: React.ReactNode }) {
             <button type="button" onClick={toggleMetricsPopover} aria-label="Đóng chỉ số" className="rounded-lg p-1 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-black"><X className="h-4 w-4" /></button>
           </div>
           <div className="flex flex-col gap-4">
-            <label className="text-xs font-space font-bold"><span className="mb-1 flex justify-between"><span><Zap className="mr-1 inline h-3.5 w-3.5 text-amber-500" />Áp lực</span><span>{stressScore}/10</span></span><input aria-label="Áp lực" type="range" min="1" max="10" step="0.5" value={stressScore} onChange={(e) => setStressScore(parseFloat(e.target.value))} className="w-full cursor-pointer accent-amber-500" /></label>
-            <label className="text-xs font-space font-bold"><span className="mb-1 flex justify-between"><span><BatteryCharging className="mr-1 inline h-3.5 w-3.5 text-green-600" />Năng lượng</span><span>{energyScore}/10</span></span><input aria-label="Năng lượng" type="range" min="1" max="10" step="0.5" value={energyScore} onChange={(e) => setEnergyScore(parseFloat(e.target.value))} className="w-full cursor-pointer accent-green-600" /></label>
-            <label className="text-xs font-space font-bold"><span className="mb-1 flex justify-between"><span><Moon className="mr-1 inline h-3.5 w-3.5 text-blue-500" />Giấc ngủ</span><span>{sleepHours}h</span></span><input aria-label="Giấc ngủ" type="range" min="3" max="12" step="0.5" value={sleepHours} onChange={(e) => setSleepHours(parseFloat(e.target.value))} className="w-full cursor-pointer accent-blue-500" /></label>
+            <MetricSlider label="Áp lực" icon={<Zap className="h-3.5 w-3.5 text-amber-500" />} value={stressScore} min={1} max={10}
+              suffix="/10" accent="accent-amber-500" onChange={setStressScore} clearable={!savedMetrics.stress} />
+            <MetricSlider label="Năng lượng" icon={<BatteryCharging className="h-3.5 w-3.5 text-green-600" />} value={energyScore} min={1} max={10}
+              suffix="/10" accent="accent-green-600" onChange={setEnergyScore} clearable={!savedMetrics.energy} />
+            <MetricSlider label="Giấc ngủ" icon={<Moon className="h-3.5 w-3.5 text-blue-500" />} value={sleepHours} min={3} max={12}
+              suffix="h" accent="accent-blue-500" onChange={setSleepHours} clearable={!savedMetrics.sleep} />
           </div>
         </div>,
         document.body,
