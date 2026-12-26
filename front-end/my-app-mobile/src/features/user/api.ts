@@ -14,7 +14,9 @@ export type Profile = { userId: string; displayName: string | null; penName: str
   /** Gói đang hiệu lực (spec UC-30); backend cũ không trả thì coi là FREE. Hiện chỉ là nhãn. */
   plan?: 'FREE' | 'PRO';
   /** Chỉ có khi đang Pro có thời hạn. */
-  planExpiresAt?: string | null };
+  planExpiresAt?: string | null;
+  /** Backend có bật xóa tài khoản không (spec UC-23); backend cũ không trả thì coi là tắt. */
+  accountDeletionEnabled?: boolean };
 export type Consent = { type: string; documentVersion: string; granted: boolean; decidedAt: string };
 
 export async function getProfile(): Promise<Profile> {
@@ -75,6 +77,21 @@ export function changePasswordErrorMessage(cause: unknown): string {
  */
 export async function resetAccountData(password: string | null) {
   await apiRequest('/me/data:reset', { method: 'POST', ...jsonBody({ ...(password ? { password } : {}), confirm: true }) });
+}
+
+/** Đóng tài khoản ngay và thu hồi mọi phiên; xóa vào `scheduledFor` trừ khi người dùng đăng nhập lại (spec UC-23). */
+export async function requestAccountDeletion(password: string | null): Promise<{ scheduledFor: string }> {
+  return (await apiRequest('/account-deletion-requests', { method: 'POST',
+    ...jsonBody(password ? { password } : {}) })).json() as Promise<{ scheduledFor: string }>;
+}
+
+export function deletionErrorMessage(cause: unknown): string {
+  if (cause instanceof ApiError) {
+    if (cause.detail === 'LAST_ADMIN') return 'Bạn là quản trị viên duy nhất đang hoạt động. Hãy thêm một quản trị viên khác trước khi xóa tài khoản này.';
+    if (cause.status === 409) return 'Tài khoản này đã có yêu cầu xóa.';
+    return resetErrorMessage(cause);
+  }
+  return 'Chưa gửi được yêu cầu. Vui lòng thử lại.';
 }
 
 export function resetErrorMessage(cause: unknown): string {

@@ -10,10 +10,12 @@ export async function verifyCode(email: string, code: string) {
 export async function resendCode(email: string) {
   await apiRequest('/auth/email-verifications', { method: 'POST', ...jsonBody({ email }) }, false);
 }
-export async function login(email: string, password: string) {
+export async function login(email: string, password: string): Promise<AuthTokens> {
   const response = await apiRequest('/auth/login', { method: 'POST',
     ...jsonBody({ email, password, deviceName: 'MyLog Mobile' }) }, false);
-  await saveSession(await response.json() as AuthTokens);
+  const tokens = await response.json() as AuthTokens;
+  await saveSession(tokens);
+  return tokens;
 }
 export async function logout() {
   try { await apiRequest('/auth/logout', { method: 'POST' }); }

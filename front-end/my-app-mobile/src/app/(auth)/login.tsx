@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppButton, AppText, PaperCard, Screen, TextField } from '@/components/ui';
 import { useSession } from '@/providers/SessionProvider';
 import { rememberResetEmail } from '@/features/auth/password-reset';
+import { readDeletionNotice } from '@/features/auth/deletion-notice';
 import { isGoogleSignInAvailable } from '@/features/auth/google-sign-in';
 import { Spacing } from '@/constants/theme';
 
@@ -11,6 +12,7 @@ export default function LoginScreen() {
   const { signIn, signInGoogle } = useSession();
   const googleAvailable = isGoogleSignInAvailable();
   const { notice } = useLocalSearchParams<{ notice?: string }>();
+  const [deletionNotice] = useState(() => readDeletionNotice());
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -42,6 +44,7 @@ export default function LoginScreen() {
       {notice === 'password-reset' ? <AppText accessibilityRole="alert">
         Đã đặt lại mật khẩu. Mọi thiết bị đã được đăng xuất; hãy đăng nhập bằng mật khẩu mới.
       </AppText> : null}
+      {deletionNotice ? <AppText accessibilityRole="alert">{deletionNotice}</AppText> : null}
       <TextField label="Email" value={email} onChangeText={setEmail} keyboardType="email-address"
         autoCapitalize="none" autoComplete="email" placeholder="ten@example.com" />
       <TextField label="Mật khẩu" value={password} onChangeText={setPassword}

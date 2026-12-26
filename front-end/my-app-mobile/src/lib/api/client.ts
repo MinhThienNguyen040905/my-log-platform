@@ -1,6 +1,8 @@
 import { tokenStorage } from '@/lib/storage/token-storage';
 
-export type AuthTokens = { userId: string; accessToken: string; refreshToken: string; expiresInSeconds: number };
+export type AuthTokens = { userId: string; accessToken: string; refreshToken: string; expiresInSeconds: number;
+  /** Lần đăng nhập này vừa hủy yêu cầu xóa tài khoản (spec UC-23); backend cũ không trả. */
+  deletionCancelled?: boolean };
 export class ApiError extends Error {
   /** `detail` của problem+json khi backend trả mã ổn định (ví dụ `NEW_PASSWORD_SAME_AS_OLD`). */
   constructor(public status: number, message: string, public detail?: string) { super(message); }

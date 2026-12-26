@@ -29,16 +29,16 @@ export function isGoogleSignInAvailable(): boolean {
 
 /**
  * Picks a Google account, sends its ID token to `POST /auth/google` and stores the mylog session.
- * Returns false when the user closes the account picker (no error to show).
+ * Returns null when the user closes the account picker (no error to show).
  */
-export async function signInWithGoogle(): Promise<boolean> {
+export async function signInWithGoogle(): Promise<AuthTokens | null> {
   const module = googleSignin();
   if (!module) throw new Error('Bản ứng dụng này chưa hỗ trợ đăng nhập Google.');
   const { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } = module;
   try {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
     const response = await GoogleSignin.signIn();
-    if (!isSuccessResponse(response)) return false;
+    if (!isSuccessResponse(response)) return null;
     const idToken = response.data.idToken;
     if (!idToken) throw new Error('Google chưa trả về thông tin đăng nhập. Vui lòng thử lại.');
     const result = await apiRequest('/auth/google', { method: 'POST', ...jsonBody({
@@ -47,11 +47,12 @@ export async function signInWithGoogle(): Promise<boolean> {
       locale: 'vi',
       deviceName: 'MyLog Mobile',
     }) }, false);
-    await saveSession(await result.json() as AuthTokens);
-    return true;
+    const tokens = await result.json() as AuthTokens;
+    await saveSession(tokens);
+    return tokens;
   } catch (error) {
     if (isErrorWithCode(error)) {
-      if (error.code === statusCodes.SIGN_IN_CANCELLED || error.code === statusCodes.IN_PROGRESS) return false;
+      if (error.code === statusCodes.SIGN_IN_CANCELLED || error.code === statusCodes.IN_PROGRESS) return null;
       if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
         throw new Error('Thiết bị cần Google Play Services để đăng nhập bằng Google.');
       }
