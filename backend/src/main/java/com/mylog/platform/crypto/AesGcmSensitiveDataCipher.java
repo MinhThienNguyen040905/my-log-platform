@@ -9,6 +9,7 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.UUID;
@@ -29,29 +30,20 @@ final class AesGcmSensitiveDataCipher implements SensitiveDataCipher {
         try {
             byte[] dek = new byte[32]; random.nextBytes(dek);
             byte[] iv = new byte[12]; random.nextBytes(iv);
-            byte[] wrapIv = new byte[12]; random.nextBytes(wrapIv);
             Cipher payload = Cipher.getInstance("AES/GCM/NoPadding");
             payload.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(dek, "AES"), new GCMParameterSpec(128, iv));
             payload.updateAAD(aad(table, owner, row));
             byte[] ciphertext = payload.doFinal(value.getBytes(StandardCharsets.UTF_8));
-            Cipher wrapper = Cipher.getInstance("AES/GCM/NoPadding");
-            wrapper.init(Cipher.ENCRYPT_MODE, keys.encryptionKey(keys.version()), new GCMParameterSpec(128, wrapIv));
-            wrapper.updateAAD(aad(table + ":key", owner, row));
-            byte[] wrapped = wrapper.doFinal(dek);
+            byte[] wrappedKey = wrap(table, owner, row, dek);
             Arrays.fill(dek, (byte) 0);
-            return new Encrypted(ciphertext, iv, ByteBuffer.allocate(wrapIv.length + wrapped.length).put(wrapIv).put(wrapped).array(), keys.version());
+            return new Encrypted(ciphertext, iv, wrappedKey, keys.version());
         } catch (Exception e) { throw new IllegalStateException("Identity encryption failed"); }
     }
 
     @Override
     public String decrypt(String table, UUID owner, UUID row, Encrypted encrypted) {
         try {
-            byte[] wrapIv = Arrays.copyOfRange(encrypted.wrappedKey(), 0, 12);
-            byte[] wrapped = Arrays.copyOfRange(encrypted.wrappedKey(), 12, encrypted.wrappedKey().length);
-            Cipher wrapper = Cipher.getInstance("AES/GCM/NoPadding");
-            wrapper.init(Cipher.DECRYPT_MODE, keys.encryptionKey(encrypted.keyVersion()), new GCMParameterSpec(128, wrapIv));
-            wrapper.updateAAD(aad(table + ":key", owner, row));
-            byte[] dek = wrapper.doFinal(wrapped);
+            byte[] dek = unwrap(table, owner, row, encrypted);
             Cipher payload = Cipher.getInstance("AES/GCM/NoPadding");
             payload.init(Cipher.DECRYPT_MODE, new SecretKeySpec(dek, "AES"), new GCMParameterSpec(128, encrypted.iv()));
             payload.updateAAD(aad(table, owner, row));
@@ -59,6 +51,34 @@ final class AesGcmSensitiveDataCipher implements SensitiveDataCipher {
             Arrays.fill(dek, (byte) 0);
             return new String(plain, StandardCharsets.UTF_8);
         } catch (Exception e) { throw new IllegalStateException("Identity decryption failed"); }
+    }
+
+    /** The data key of {@code encrypted}, wrapped with the current key of {@code next}. The payload does not change. */
+    byte[] rewrap(String table, UUID owner, UUID row, Encrypted encrypted, AesGcmSensitiveDataCipher next) {
+        try {
+            byte[] dek = unwrap(table, owner, row, encrypted);
+            byte[] wrappedKey = next.wrap(table, owner, row, dek);
+            Arrays.fill(dek, (byte) 0);
+            return wrappedKey;
+        } catch (Exception e) { throw new IllegalStateException("Identity key rotation failed"); }
+    }
+
+    private byte[] wrap(String table, UUID owner, UUID row, byte[] dek) throws GeneralSecurityException {
+        byte[] wrapIv = new byte[12]; random.nextBytes(wrapIv);
+        Cipher wrapper = Cipher.getInstance("AES/GCM/NoPadding");
+        wrapper.init(Cipher.ENCRYPT_MODE, keys.encryptionKey(keys.version()), new GCMParameterSpec(128, wrapIv));
+        wrapper.updateAAD(aad(table + ":key", owner, row));
+        byte[] wrapped = wrapper.doFinal(dek);
+        return ByteBuffer.allocate(wrapIv.length + wrapped.length).put(wrapIv).put(wrapped).array();
+    }
+
+    private byte[] unwrap(String table, UUID owner, UUID row, Encrypted encrypted) throws GeneralSecurityException {
+        byte[] wrapIv = Arrays.copyOfRange(encrypted.wrappedKey(), 0, 12);
+        byte[] wrapped = Arrays.copyOfRange(encrypted.wrappedKey(), 12, encrypted.wrappedKey().length);
+        Cipher wrapper = Cipher.getInstance("AES/GCM/NoPadding");
+        wrapper.init(Cipher.DECRYPT_MODE, keys.encryptionKey(encrypted.keyVersion()), new GCMParameterSpec(128, wrapIv));
+        wrapper.updateAAD(aad(table + ":key", owner, row));
+        return wrapper.doFinal(wrapped);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.mylog.platform.crypto;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,7 @@ final class SensitiveDataKeys {
     private final SecretKey lookupKey;
     private final String version;
 
+    @Autowired
     SensitiveDataKeys(Environment environment) {
         boolean development = environment.matchesProfiles("local", "test");
         String encoded = environment.getProperty("MYLOG_IDENTITY_MASTER_KEY");
@@ -50,7 +52,32 @@ final class SensitiveDataKeys {
             if (!development) throw new IllegalStateException("Stable identity lookup key is required outside local/test");
             lookupEncoded = Base64.getEncoder().encodeToString(MessageDigestHolder.devKey());
         }
-        lookupKey = new SecretKeySpec(derive(decodeKey(lookupEncoded), "mylog-identity-lookup"), "HmacSHA256");
+        lookupKey = lookupKey(decodeKey(lookupEncoded));
+    }
+
+    private SensitiveDataKeys(String version, byte[] master, byte[] lookup) {
+        this.version = version;
+        encryptionKeys = Map.of(version, new SecretKeySpec(master, "AES"));
+        lookupKey = lookupKey(lookup);
+    }
+
+    /** New keys for a rotation: nothing may be shared with the current keys, or with the public development key. */
+    static SensitiveDataKeys replacing(SensitiveDataKeys current, String version, String masterEncoded, String lookupEncoded) {
+        if (!version.matches("[A-Za-z0-9._-]{1,32}") || current.encryptionKeys.containsKey(version))
+            throw new IllegalStateException("The new key version must be unused, at most 32 letters, digits, '.', '_' or '-'");
+        byte[] master = decodeKey(masterEncoded);
+        byte[] lookup = decodeKey(lookupEncoded);
+        byte[] development = MessageDigestHolder.devKey();
+        if (MessageDigest.isEqual(master, lookup) || MessageDigest.isEqual(master, development)
+                || MessageDigest.isEqual(lookup, development)
+                || current.encryptionKeys.containsValue(new SecretKeySpec(master, "AES"))
+                || current.lookupKey.equals(lookupKey(lookup)))
+            throw new IllegalStateException("The new keys must be two different keys that were not used before");
+        return new SensitiveDataKeys(version, master, lookup);
+    }
+
+    private static SecretKey lookupKey(byte[] raw) {
+        return new SecretKeySpec(derive(raw, "mylog-identity-lookup"), "HmacSHA256");
     }
 
     SecretKey encryptionKey(String keyVersion) {
@@ -62,7 +89,9 @@ final class SensitiveDataKeys {
     String version() { return version; }
 
     private static byte[] decodeKey(String encoded) {
-        byte[] raw = Base64.getDecoder().decode(encoded);
+        byte[] raw;
+        try { raw = Base64.getDecoder().decode(encoded); }
+        catch (IllegalArgumentException e) { throw new IllegalStateException("Identity key must be base64"); }
         if (raw.length != 32) throw new IllegalStateException("Identity key must be 32 bytes");
         return raw;
     }
