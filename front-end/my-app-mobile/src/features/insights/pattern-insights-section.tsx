@@ -3,8 +3,8 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
-import { AppButton, AppText, Chip, PaperCard } from '@/components/ui';
-import { Palette, Radius, Spacing } from '@/constants/theme';
+import { AppButton, AppText, Chip, InkCard } from '@/components/ui';
+import { Palette, Spacing } from '@/constants/theme';
 import { formatShortDay } from '@/lib/date';
 import { hideInsight, listInsights, refreshInsights, type Insight } from '@/features/overview/api';
 import { isPatternInsight, summarizeEvidence } from './evidence';
@@ -66,7 +66,7 @@ function InsightCard({ insight, onHidden }: { insight: Insight; onHidden: () => 
     setBusy(true); setError(null);
     try { await hideInsight(insight.id); onHidden(); } catch { setError('Chưa ẩn được, bạn thử lại nhé.'); } finally { setBusy(false); }
   };
-  return <PaperCard style={styles.card}>
+  return <InkCard seed={insight.id} style={styles.card}>
     <View style={styles.header}>
       <Ionicons name={type.icon} size={18} color={Palette.ink} />
       <AppText variant="heading" style={styles.flex}>{type.label}</AppText>
@@ -90,7 +90,7 @@ function InsightCard({ insight, onHidden }: { insight: Insight; onHidden: () => 
     </View>
     {error ? <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}
     {showEvidence ? <EvidenceChart insight={insight} /> : null}
-  </PaperCard>;
+  </InkCard>;
 }
 
 const CHART_HEIGHT = 80;
@@ -136,13 +136,12 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   flex: { flex: 1 },
   small: { minHeight: 44, paddingHorizontal: Spacing.three - 4 },
-  card: { gap: Spacing.two, marginRight: 4 },
+  card: { gap: Spacing.two },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
   link: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
   // Android đo chữ trong hàng có `gap` hẹp hơn thực tế và cắt mất từ cuối: dùng margin thay cho gap, không cho chữ co.
   underline: { textDecorationLine: 'underline', flexShrink: 0, marginLeft: 4, paddingRight: 2 },
-  evidence: { gap: Spacing.two, borderWidth: 1.5, borderColor: Palette.ink, borderRadius: Radius.control,
-    backgroundColor: Palette.surface, padding: Spacing.three },
+  evidence: { gap: Spacing.two, borderTopWidth: 1, borderTopColor: '#11111126', paddingTop: Spacing.three },
   axis: { flexDirection: 'row', justifyContent: 'space-between' },
   error: { color: Palette.danger },
 });

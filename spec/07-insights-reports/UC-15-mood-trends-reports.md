@@ -178,6 +178,7 @@ Người dùng duyệt qua bản thử bấm được trong phiên ngày 2026-12
 - **Khoảng thời gian** là ba nút 7/30/90 ngày (mặc định 30, tham số `range`) thay cho dropdown.
 - Tiêu đề dùng chữ viết tay Patrick Hand đóng kèm app; màu theo theme người dùng chọn ở tab Tôi ([UC-04](../02-profile-consent/UC-04-onboarding-profile.md)).
 - Góc thấu hiểu trên mobile không còn "Nhịp của bạn trong 30 ngày"; bố cục mới xem mục dưới.
+- **Kiểu dáng khung (duyệt 2026-12-25 qua bản thử):** áp dụng cho Tổng quan, danh sách nhật ký ([UC-09](../03-journal/UC-09-read-search-entries.md)) và màn viết ([UC-08](../03-journal/UC-08-write-save-entry.md)). Khung là tờ giấy viền mực vẽ tay: góc không đều, cạnh hơi cong, giữ viền đen và bóng cứng. Bốn chỉ số nằm chung một tờ, mỗi ô một màu nhạt không mang nghĩa tốt hay xấu. Biểu đồ không có khung lồng bên trong. Tâm trạng, sắc thái và chủ đề không đóng khung. Kệ ký ức là một tờ chung. Mục đang chọn (khoảng thời gian, chuỗi biểu đồ) được tô bút dạ lime. Kệ sách, linh vật, note ghim, thư, huy chương và các màn khác giữ hình vẽ cũ.
 
 ### Góc thấu hiểu mobile — 2026-12-25
 

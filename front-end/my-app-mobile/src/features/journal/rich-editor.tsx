@@ -10,20 +10,10 @@ import { Palette, Spacing } from '@/constants/theme';
 import { tapFeedback } from '@/lib/haptics';
 import type { TipTapNode } from './content';
 import type { RichEditorAreaProps } from './rich-editor.types';
-
-/** Chữ trong WebView của editor: serif, dòng thoáng, nền trong suốt như trang giấy. */
-const EDITOR_CSS = `
-  * { font-family: 'Noto Serif', 'Droid Serif', Georgia, serif; }
-  body, .ProseMirror { background: transparent; color: ${Palette.ink}; font-size: 18px; line-height: 30px; margin: 0; padding: 0; }
-  .ProseMirror { min-height: 300px; padding: 4px 0 24px; outline: none; }
-  h1 { font-size: 26px; line-height: 34px; } h2 { font-size: 22px; line-height: 30px; } h3 { font-size: 19px; line-height: 28px; }
-  h1, h2, h3 { font-family: system-ui, sans-serif; font-weight: 800; margin: 18px 0 6px; }
-  blockquote { border-left: 4px solid ${Palette.ink}; margin: 8px 0; padding: 2px 0 2px 14px; color: ${Palette.secondary}; }
-  ul, ol { padding-left: 24px; } p { margin: 0 0 10px; }
-  mark { background: ${Palette.accent}; } code { font-family: monospace; background: ${Palette.muted}; padding: 0 3px; border-radius: 4px; }
-  .is-editor-empty:first-child::before { color: ${Palette.secondary}; }
-  img { display: block; box-sizing: border-box; max-width: 100%; height: auto; margin: 8px 0 12px; border: 2px solid ${Palette.ink}; border-radius: 12px; }
-`;
+import { pageStyles, WritingPage } from './writing-page';
+import { EDITOR_CSS } from './editor-css';
+import { InkFrame } from '@/components/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
  * Chỉ các khối/kiểu chữ backend chấp nhận (`TipTapContent`). Code và highlight không có nút nhưng vẫn bật
@@ -91,7 +81,7 @@ function WritingLabel({ editor }: { editor: EditorBridge }) {
  * Vùng viết TipTap trên native (tentap, TipTap trong WebView): ghi/đọc đúng `contentJson` như web.
  * WebView tự cao theo nội dung nên cuộn cùng các ô phía trên; thanh định dạng nằm dưới, ngay trên bàn phím.
  */
-export function RichEditorArea({ initialContent, placeholder, editable, onChange, header, footer, controllerRef, onPickImage,
+export function RichEditorArea({ initialContent, placeholder, editable, onChange, header, pageHeader, footer, controllerRef, onPickImage,
   imageBusy }: RichEditorAreaProps) {
   const latest = useRef(onChange);
   useEffect(() => { latest.current = onChange; }, [onChange]);
@@ -117,25 +107,35 @@ export function RichEditorArea({ initialContent, placeholder, editable, onChange
     };
     return () => { controllerRef.current = null; };
   }, [controllerRef, editor]);
-  return <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-      {header}
+  // KeyboardAvoidingView đo vị trí theo khung cha, còn bàn phím theo cả màn hình: bù phần thanh trạng thái,
+  // nếu không khay định dạng bị bàn phím che đúng bằng chiều cao đó.
+  const { top } = useSafeAreaInsets();
+  return <KeyboardAvoidingView style={styles.fill} keyboardVerticalOffset={top} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={pageStyles.scroll}>
+      <View style={pageStyles.above}>{header}</View>
+      <WritingPage>
+      {pageHeader}
       <View style={styles.body} accessibilityLabel="Nội dung">
         <WritingLabel editor={editor} />
         <RichText editor={editor} style={styles.web} containerStyle={styles.web} />
       </View>
       {footer}
+      </WritingPage>
     </ScrollView>
-    {editable ? <View style={styles.toolbar}><Toolbar editor={editor} onPickImage={onPickImage} imageBusy={imageBusy} /></View> : null}
+    {editable ? <View style={styles.tray}>
+      <InkFrame seed="toolbar" fill={Palette.surface} />
+      <View style={styles.trayClip}><Toolbar editor={editor} onPickImage={onPickImage} imageBusy={imageBusy} /></View>
+    </View> : null}
   </KeyboardAvoidingView>;
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { paddingHorizontal: Spacing.four, paddingTop: Spacing.three, paddingBottom: Spacing.six, gap: Spacing.three },
   body: { minHeight: 320 },
   web: { backgroundColor: 'transparent' },
-  toolbar: { borderTopWidth: 2, borderTopColor: Palette.ink, backgroundColor: Palette.surface },
+  /** Cao 56 cộng lề 18 = `TOOLBAR_HEIGHT` trong `companion/editor-assist.tsx`. */
+  tray: { height: 56, marginTop: 8, marginBottom: 10, marginLeft: 12, marginRight: 16 },
+  trayClip: { flex: 1, marginHorizontal: 3, borderRadius: 14, overflow: 'hidden' },
   tools: { gap: 4, paddingHorizontal: Spacing.two, paddingVertical: 6 },
   tool: { minWidth: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   toolActive: { backgroundColor: Palette.accent, borderWidth: 2, borderColor: Palette.ink },

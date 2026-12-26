@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { AppText } from '@/components/ui';
+import { AppText, InkFrame } from '@/components/ui';
 import { Palette, Spacing } from '@/constants/theme';
 import { tapFeedback } from '@/lib/haptics';
 import { createTag, type JournalTag } from './api';
@@ -50,7 +50,6 @@ export function TagPicker({ tags, selected, onToggle, onCreated, disabled }: Pro
   };
 
   return <View style={styles.wrap}>
-    <AppText variant="eyebrow">NHÃN</AppText>
     <View style={styles.row}>
       {attached.map((tag) => <View key={tag.id} style={styles.chip}>
         <AppText style={styles.chipText}>#{tag.name}</AppText>
@@ -65,6 +64,7 @@ export function TagPicker({ tags, selected, onToggle, onCreated, disabled }: Pro
       </Pressable> : null}
     </View>
     {adding ? <View style={styles.panel}>
+      <InkFrame seed="tag-panel" fill={Palette.surface} shadow={false} />
       <View style={styles.input}>
         <Ionicons name="pricetag-outline" size={16} color={Palette.secondary} />
         <TextInput autoFocus value={name} onChangeText={setName} placeholder="Gõ tên nhãn" placeholderTextColor={Palette.secondary}
@@ -90,16 +90,14 @@ export function TagPicker({ tags, selected, onToggle, onCreated, disabled }: Pro
 
 const styles = StyleSheet.create({
   wrap: { gap: Spacing.two },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, alignItems: 'center' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 36, paddingLeft: Spacing.three - 4, paddingRight: 4,
-    borderRadius: 999, borderWidth: 2, borderColor: Palette.ink, backgroundColor: Palette.accent },
+  row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.three, rowGap: Spacing.one, alignItems: 'center' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 34, borderBottomWidth: 3, borderBottomColor: Palette.accent },
   chipText: { fontSize: 14, fontWeight: '600' },
   remove: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
-  add: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, paddingHorizontal: Spacing.three - 4,
-    borderRadius: 999, borderWidth: 2, borderStyle: 'dashed', borderColor: Palette.ink },
-  panel: { gap: 2, padding: Spacing.two, borderRadius: 14, borderWidth: 2, borderColor: Palette.ink, backgroundColor: Palette.surface },
+  add: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingRight: Spacing.two },
+  panel: { gap: 2, padding: Spacing.two },
   input: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.two },
-  text: { flex: 1, fontSize: 16, color: Palette.ink, paddingVertical: Spacing.two },
+  text: { position: 'relative', flex: 1, fontSize: 16, color: Palette.ink, paddingVertical: Spacing.two },
   option: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44, paddingHorizontal: Spacing.two, borderRadius: 10 },
   bold: { fontWeight: '700' },
   error: { color: Palette.danger },

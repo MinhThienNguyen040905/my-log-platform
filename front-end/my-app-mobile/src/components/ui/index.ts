@@ -10,3 +10,5 @@ export { IconButton } from './icon-button';
 export { ScreenHeader } from './screen-header';
 export { Skeleton, CardSkeleton } from './skeleton';
 export { Sheet } from './sheet';
+export { InkCard, InkFrame } from './ink-frame';
+export { MarkerTabs } from './marker-tabs';

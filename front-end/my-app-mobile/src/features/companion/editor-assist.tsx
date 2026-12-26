@@ -106,8 +106,8 @@ export function useEditorAssist({ controllerRef, getDraft, moodCode, pickedMood,
   return { fab, overlays, ambientChip };
 }
 
-/** Chiều cao thanh định dạng TipTap ở cuối editor native (web không có thanh này). */
-const TOOLBAR_HEIGHT = Platform.OS === 'web' ? 0 : 58;
+/** Chiều cao khay định dạng TipTap kể cả lề, ở cuối editor native (web không có khay này). */
+const TOOLBAR_HEIGHT = Platform.OS === 'web' ? 0 : 74;
 
 /** Bàn phím đang mở cao bao nhiêu, để nút nổi luôn nằm trên bàn phím. */
 function useKeyboardHeight() {
@@ -151,10 +151,10 @@ const styles = StyleSheet.create({
   menu: { gap: Spacing.two, alignItems: 'flex-end' },
   option: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44, paddingHorizontal: Spacing.three,
     borderRadius: 999, borderWidth: 2, borderColor: Palette.ink, backgroundColor: Palette.surface,
-    shadowColor: Palette.ink, shadowOffset: { width: 2, height: 2 }, shadowOpacity: 1, shadowRadius: 0, elevation: 3 },
+    boxShadow: `2px 2px 0 ${Palette.ink}` },
   optionText: { fontWeight: '800' },
   fab: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 2,
     borderColor: Palette.ink, backgroundColor: Palette.accent,
-    shadowColor: Palette.ink, shadowOffset: { width: 3, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 5 },
-  fabPressed: { transform: [{ translateX: 2 }, { translateY: 2 }], shadowOpacity: 0, elevation: 0 },
+    boxShadow: `3px 3px 0 ${Palette.ink}` },
+  fabPressed: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: 'none' },
 });

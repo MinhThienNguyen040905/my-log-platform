@@ -2,8 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, TextInput, View } from 'react-native';
-import { AppText, CardSkeleton, Screen, Sheet, StatusView, TAB_EDGES } from '@/components/ui';
-import { Palette, Radius, Spacing } from '@/constants/theme';
+import { AppText, CardSkeleton, InkFrame, Screen, Sheet, StatusView, TAB_EDGES } from '@/components/ui';
+import { Palette, Spacing } from '@/constants/theme';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
 import { JournalCard } from '@/features/journal/JournalCard';
 import { listEntries, searchEntries, type JournalSummary } from '@/features/journal/api';
@@ -67,11 +67,11 @@ export default function JournalScreen() {
   const firstLoad = status === 'loading' && !items.length;
 
   const header = <View style={styles.header}>
-    <AppText variant="eyebrow">MYLOG · NHẬT KÝ CỦA BẠN</AppText>
-    <AppText variant="display" accessibilityRole="header">Chào {name}.</AppText>
+    <AppText variant="handLarge" accessibilityRole="header">Chào {name}.</AppText>
     <AppText variant="caption">Mỗi trang viết có thể bắt đầu từ một điều nhỏ.</AppText>
     <StreakBadge />
     <View style={styles.search}>
+      <InkFrame seed="search" fill={Palette.surface} shadow={false} />
       <Ionicons name={day ? 'calendar' : 'search'} size={18} color={day ? Palette.ink : Palette.secondary} />
       {/* Đang lọc theo ngày: ngày hiện ngay trong ô tìm kiếm, nút ✕ bỏ lọc (spec UC-09). */}
       {day
@@ -108,7 +108,7 @@ export default function JournalScreen() {
       data={firstLoad || error ? [] : rows}
       keyExtractor={(row) => row.key}
       renderItem={({ item }) => item.kind === 'month'
-        ? <AppText variant="eyebrow" style={styles.month} accessibilityRole="header">{item.label.toUpperCase()}</AppText>
+        ? <AppText variant="hand" style={styles.month} accessibilityRole="header">{item.label}</AppText>
         : <JournalCard entry={item.entry}
           onPress={() => router.push({ pathname: '/journal-entry/[id]', params: { id: item.entry.id } })} />}
       ListHeaderComponent={header}
@@ -137,20 +137,20 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing.four, gap: Spacing.three },
   header: { gap: Spacing.two, paddingTop: Spacing.three },
   search: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two, minHeight: 48,
-    paddingHorizontal: Spacing.three, borderWidth: 2, borderColor: Palette.ink, borderRadius: Radius.control,
-    backgroundColor: Palette.surface },
-  searchInput: { flex: 1, minWidth: 0, fontSize: 16, color: Palette.ink, paddingVertical: Spacing.two },
+    paddingHorizontal: Spacing.three },
+  // `relative`: trên web, ô nhập không có vị trí sẽ bị nền SVG vẽ đè.
+  searchInput: { position: 'relative', flex: 1, minWidth: 0, fontSize: 16, color: Palette.ink, paddingVertical: Spacing.two },
   divider: { width: 2, alignSelf: 'stretch', marginVertical: 10, backgroundColor: Palette.muted },
   calendarButton: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   calendarActive: { backgroundColor: Palette.accent },
   dayFilter: { flex: 1, paddingVertical: Spacing.two },
   dayText: { fontSize: 16, fontWeight: '700' },
   clear: { minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
-  month: { marginTop: Spacing.three, color: Palette.secondary },
+  month: { marginTop: Spacing.two },
   more: { paddingVertical: Spacing.four },
   footer: { height: 96 },
   fab: { position: 'absolute', right: Spacing.four, bottom: Spacing.four, width: 60, height: 60, borderRadius: 20,
     backgroundColor: Palette.accent, borderWidth: 2, borderColor: Palette.ink, alignItems: 'center', justifyContent: 'center',
-    shadowColor: Palette.ink, shadowOffset: { width: 4, height: 4 }, shadowOpacity: 1, shadowRadius: 0, elevation: 6 },
-  fabPressed: { transform: [{ translateX: 2 }, { translateY: 2 }], shadowOpacity: 0, elevation: 0 },
+    boxShadow: `4px 4px 0 ${Palette.ink}` },
+  fabPressed: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: 'none' },
 });

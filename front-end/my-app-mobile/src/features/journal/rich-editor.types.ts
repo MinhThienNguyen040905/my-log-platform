@@ -18,8 +18,9 @@ export type RichEditorAreaProps = {
   placeholder: string;
   editable: boolean;
   onChange: (doc: TipTapNode) => void;
-  /** Các ô phía trên vùng viết (tâm trạng, tiêu đề, nhãn) và phía dưới (đếm ký tự); cuộn cùng nội dung. */
+  /** Các ô phía trên trang giấy (thông báo, tâm trạng); `pageHeader` là phần đầu trong trang (tiêu đề, nhãn); `footer` là phần cuối (đếm ký tự). Tất cả cuộn cùng nội dung. */
   header: ReactNode;
+  pageHeader: ReactNode;
   footer?: ReactNode;
   controllerRef?: RefObject<RichEditorController | null>;
   /** Có thì thanh định dạng hiện nút chèn ảnh; màn editor lo chọn, tải lên rồi gọi `insertImage`. */

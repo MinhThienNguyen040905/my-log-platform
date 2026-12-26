@@ -2,8 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Platform, StyleSheet, TextInput, View } from 'react-native';
 import { AppButton, AppText, IconButton, Screen, StatusView } from '@/components/ui';
-import { Palette, Spacing } from '@/constants/theme';
-import { formatDay, formatTime, toLocalDate } from '@/lib/date';
+import { HandFont, Palette, Spacing } from '@/constants/theme';
+import { formatShortDay, formatTime, toLocalDate } from '@/lib/date';
 import { confirmAction } from '@/lib/confirm';
 import { successFeedback } from '@/lib/haptics';
 import { useProtectedProfile } from '@/features/auth/use-protected-profile';
@@ -255,13 +255,13 @@ export default function JournalEditorScreen() {
     <StatusView icon={error ? 'cloud-offline-outline' : undefined} title={error ? 'Chưa mở được trang' : 'Đang mở trang viết'} message={error ?? undefined}
       onRetry={error ? () => { setError(null); setAttempt((value) => value + 1); } : undefined} />
   </Screen>;
-  const day = entry ? formatDay(entry.localDate) : formatDay(toLocalDate(new Date()));
+  const day = formatShortDay(entry ? entry.localDate : toLocalDate(new Date()));
   return <Screen scroll={false}>
     <View style={styles.bar}>
       <IconButton icon="arrow-back" label="Quay lại"
         onPress={goBack} />
       <View style={styles.barText}>
-        <AppText variant="eyebrow" numberOfLines={1}>{id ? 'CHỈNH SỬA' : 'TRANG MỚI'} · {day.toUpperCase()}</AppText>
+        <AppText style={styles.barTitle} numberOfLines={1} maxFontSizeMultiplier={1.4}>{id ? 'Chỉnh sửa' : 'Trang mới'} · {day}</AppText>
         <AppText variant="caption" numberOfLines={1} accessibilityLiveRegion="polite">
           {savedAt ? `Đã lưu nháp trên máy · ${formatTime(savedAt)}` : 'Bản nháp tự lưu trên máy này'}</AppText>
       </View>
@@ -289,6 +289,8 @@ export default function JournalEditorScreen() {
           if (!code && entry?.moodCode) return;
           change({ moodCode: code }); setPickedMood(code || null); }} />
         {assist.ambientChip}
+      </>}
+      pageHeader={<>
         <TextInput value={draft.title} onChangeText={(value) => change({ title: value })} maxLength={160}
           placeholder="Tiêu đề (tùy chọn)" placeholderTextColor={Palette.secondary} accessibilityLabel="Tiêu đề"
           style={styles.title} returnKeyType="next" />
@@ -296,19 +298,17 @@ export default function JournalEditorScreen() {
           onToggle={(tagId) => { const current = draft.tagIds ?? [];
             change({ tagIds: current.includes(tagId) ? current.filter((value) => value !== tagId) : [...current, tagId] }); }}
           onCreated={(tag) => { setTags((current) => [...current, tag]); change({ tagIds: [...(draft.tagIds ?? []), tag.id] }); }} />
-        <View style={styles.rule} />
       </>}
       footer={<AppText variant="caption" style={styles.count}>{draft.body.length.toLocaleString('vi-VN')} / 20.000 ký tự</AppText>} />
     {!blocker ? assist.fab : null}
   </Screen>;
 }
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two,
-    borderBottomWidth: 2, borderBottomColor: Palette.ink },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   barText: { flex: 1 },
+  barTitle: { fontWeight: '700', lineHeight: 21 },
   save: { minHeight: 44, paddingHorizontal: Spacing.three - 4 },
   banner: { gap: Spacing.two, padding: Spacing.three, borderRadius: 14, borderWidth: 2, borderColor: Palette.ink },
-  title: { fontSize: 26, lineHeight: 32, fontWeight: '800', color: Palette.ink, paddingVertical: Spacing.two },
-  rule: { height: 2, backgroundColor: Palette.muted, borderRadius: 1 },
+  title: { fontFamily: HandFont, fontSize: 32, color: Palette.ink, paddingVertical: Spacing.one, paddingHorizontal: 0 },
   count: { textAlign: 'right' },
   error: { color: Palette.danger } });

@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppButton, AppText, Chip, PaperCard, SegmentedControl, Skeleton } from '@/components/ui';
+import { AppButton, AppText, Chip, InkCard, MarkerTabs, Skeleton } from '@/components/ui';
 import { emotionInfo, moodInfo, TOPICS } from '@/constants/labels';
-import { Palette, Spacing } from '@/constants/theme';
+import { HandFont, Spacing } from '@/constants/theme';
 import { formatShortDay } from '@/lib/date';
 import type { Dashboard } from './api';
 import { MetricCard } from './metric-card';
@@ -29,17 +29,17 @@ export const hasData = (data: Dashboard) => METRICS.some(({ key }) => average(da
 export function OverviewData({ data, history, error, range, onRange, onRetry }: {
   data: Dashboard | null; history: Dashboard | null; error: boolean; range: Range; onRange: (range: Range) => void; onRetry: () => void;
 }) {
-  if (data && history && !hasData(data) && !hasData(history)) return <PaperCard style={styles.card}>
+  if (data && history && !hasData(data) && !hasData(history)) return <InkCard seed="overview-empty" style={styles.card}>
     <AppText variant="hand" accessibilityRole="header">Số liệu của bạn sẽ hiện ở đây</AppText>
     <AppText>Viết một bài hoặc check-in hôm nay để bắt đầu.</AppText>
     <AppButton title="Viết bài đầu tiên" onPress={() => router.push('/journal-editor')} />
-  </PaperCard>;
+  </InkCard>;
   return <View style={styles.stack}>
     <View>
       <AppText variant="hand" accessibilityRole="header">Số liệu của bạn</AppText>
       {data ? <AppText variant="caption">{formatShortDay(data.from)} – {formatShortDay(data.to)}</AppText> : null}
     </View>
-    <SegmentedControl options={RANGES} value={range} onChange={onRange} accessibilityLabel="Khoảng thời gian" />
+    <MarkerTabs options={RANGES} value={range} onChange={onRange} accessibilityLabel="Khoảng thời gian" />
     {error ? <View style={styles.stack}>
       <AppText accessibilityRole="alert">Không tải được số liệu mới nhất.</AppText>
       <AppButton title="Thử lại" variant="secondary" onPress={onRetry} />
@@ -55,10 +55,10 @@ export function OverviewData({ data, history, error, range, onRange, onRetry }: 
 function EmptyRange({ history, range, onRange }: { history: Dashboard | null; range: Range; onRange: (range: Range) => void }) {
   const recent = !!history && denseDays(history).slice(-30).some((day) => day.journalCount > 0 || METRICS.some(({ key }) => day[key] !== null));
   const next: Range | null = range === '90d' ? null : range === '7d' && recent ? '30d' : '90d';
-  return <PaperCard style={styles.card}>
+  return <InkCard seed="range-empty" style={styles.card}>
     <AppText>Chưa có dữ liệu trong {daysOf(range)} ngày gần nhất.</AppText>
     {next ? <AppButton title={`Xem ${daysOf(next)} ngày`} variant="secondary" onPress={() => onRange(next)} /> : null}
-  </PaperCard>;
+  </InkCard>;
 }
 
 function Panels({ data, history, range }: { data: Dashboard; history: Dashboard | null; range: Range }) {
@@ -82,30 +82,31 @@ function Panels({ data, history, range }: { data: Dashboard; history: Dashboard 
   const topics = data.topTopics.filter((item) => item.count > 0);
 
   return <>
-    {shown.length ? <View style={styles.metrics}>{shown.map(({ key, label, icon, format, value }) =>
-      <MetricCard key={key} label={label} icon={icon} trend={trend(key, value)} format={format} />)}</View> : null}
+    {shown.length ? <InkCard seed="metrics" style={styles.metrics}>{shown.map(({ key, label, icon, format, value }) =>
+      <MetricCard key={key} metric={key} label={label} icon={icon} trend={trend(key, value)} format={format} />)}</InkCard> : null}
     {shown.length && missing.length ? <AppText variant="caption">Check-in thêm {missing.join(', ')} để xem ở đây.</AppText> : null}
-    {hasMood || hasStress ? <PaperCard style={styles.card}>
+    {hasMood || hasStress ? <InkCard seed="trend" style={styles.card}>
+      <View style={styles.tape} />
       <AppText variant="hand" accessibilityRole="header">Xu hướng</AppText>
-      {hasMood && hasStress ? <SegmentedControl accessibilityLabel="Chuỗi hiển thị" value={view} onChange={setChosenView}
+      {hasMood && hasStress ? <MarkerTabs accessibilityLabel="Chuỗi hiển thị" value={view} onChange={setChosenView}
         options={[{ value: 'both', label: 'Cả hai' }, { value: 'mood', label: 'Tâm trạng' }, { value: 'stress', label: 'Áp lực' }]} /> : null}
       <MoodStressChart days={denseDays(data)} view={view} />
-    </PaperCard> : null}
-    {moods.length ? <PaperCard style={styles.card}>
+    </InkCard> : null}
+    {moods.length ? <View style={styles.open}>
       <AppText variant="hand" accessibilityRole="header">Tâm trạng bạn chọn</AppText>
       <AppText variant="caption">Cảm xúc bạn chọn khi viết mỗi bài (số bài).</AppText>
       <Bars items={moods} />
-    </PaperCard> : null}
-    {tones.length ? <PaperCard style={styles.card}>
+    </View> : null}
+    {tones.length ? <View style={styles.open}>
       <AppText variant="hand" accessibilityRole="header">Sắc thái trong bài viết</AppText>
       <AppText variant="caption">Sắc thái chính MyLog nhận ra trong lời viết của mỗi bài (% số bài đã phân tích), có thể khác cảm xúc bạn chọn.</AppText>
       <Bars items={tones} unit="%" />
-    </PaperCard> : null}
-    {topics.length ? <PaperCard style={styles.card}>
+    </View> : null}
+    {topics.length ? <View style={styles.open}>
       <AppText variant="hand" accessibilityRole="header">Chủ đề nổi bật</AppText>
       <View style={styles.chips}>{topics.map((item) => <Chip key={item.code} label={`${TOPICS[item.code] ?? item.code} × ${item.count}`}
         accessibilityLabel={`${TOPICS[item.code] ?? item.code}: ${item.count} bài`} />)}</View>
-    </PaperCard> : null}
+    </View> : null}
   </>;
 }
 
@@ -125,13 +126,16 @@ function Bars({ items, unit = '' }: { items: { key: string; label: string; color
 
 const styles = StyleSheet.create({
   stack: { gap: Spacing.three },
-  card: { gap: Spacing.three, marginRight: 4, backgroundColor: Palette.surface },
-  metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  card: { gap: Spacing.three },
+  /** Mục không cần khung: chữ và thanh nằm thẳng trên nền trang. */
+  open: { gap: Spacing.two, marginTop: Spacing.two },
+  metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, padding: 11 },
+  tape: { position: 'absolute', top: -11, alignSelf: 'center', width: 78, height: 22, backgroundColor: '#EADFA8D0', transform: [{ rotate: '-2.5deg' }] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   bars: { gap: Spacing.two },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   barLabel: { width: 96, fontSize: 14, lineHeight: 20 },
-  barTrack: { flex: 1, height: 14, borderRadius: 7, backgroundColor: Palette.surface, borderWidth: 1.5, borderColor: Palette.ink, overflow: 'hidden' },
-  barFill: { height: '100%', borderRightWidth: 1.5, borderColor: Palette.ink },
-  barCount: { minWidth: 44, textAlign: 'right', fontWeight: '700', fontSize: 14 },
+  barTrack: { flex: 1, height: 16, borderRadius: 8, backgroundColor: '#11111114' },
+  barFill: { height: '100%', borderTopLeftRadius: 9, borderTopRightRadius: 5, borderBottomRightRadius: 8, borderBottomLeftRadius: 6 },
+  barCount: { minWidth: 44, textAlign: 'right', fontFamily: HandFont, fontSize: 21 },
 });
