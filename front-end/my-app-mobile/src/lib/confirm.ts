@@ -7,5 +7,11 @@ export function confirmAction(title: string, message: string, labels: { yes: str
     { text: labels.yes, style: labels.destructive ? 'destructive' : 'default', onPress: action }]);
 }
 
+/** Báo một việc đã xong mà người dùng cần đọc. */
+export function showNotice(title: string, message: string) {
+  if (Platform.OS === 'web') { window.alert(`${title}. ${message}`); return; }
+  Alert.alert(title, message, [{ text: 'Đã hiểu' }]);
+}
+
 export const confirmDelete = (title: string, message: string, action: () => void) =>
   confirmAction(title, message, { yes: 'Xóa vĩnh viễn', no: 'Giữ lại', destructive: true }, action);

@@ -71,7 +71,7 @@ Additional journal calls present in source: `/journal-entries/search`, `/journal
 | `POST /exports/{id}:authorize-download` | `{password?}` | `200` short-lived signed relative URL | Password accounts confirm the password: wrong → `403 PASSWORD_INCORRECT`, 5 failures in 15 minutes → `429`. Google-only accounts omit it and need a session created within 10 minutes, otherwise `403 RECENT_LOGIN_REQUIRED`. |
 | `GET /exports/{id}/file` | Signed `expires`, `signature` plus bearer token | `200` file | File is shared from temporary cache on native and removed after sharing. |
 
-The account deletion API exists on the backend but is not exposed in mobile yet. It needs a reviewed request/status/cancel flow because requesting deletion disables the account before the scheduled purge.
+Account deletion ([UC-23](../../spec/12-export-deletion/UC-23-delete-account.md)): `POST /account-deletion-requests` with `{password?}` returns `202` with `scheduledFor`, closes the account and revokes every session. Refusals: `403 PASSWORD_INCORRECT` or `RECENT_LOGIN_REQUIRED`, `409 LAST_ADMIN`, `429`. Signing in before `scheduledFor` cancels it and the sign-in response has `deletionCancelled: true`. The card is shown only when `GET /me` returns `accountDeletionEnabled: true`.
 
 Keepsakes (`/keepsakes/letters`, `/wins`, `/achievements:refresh`, `/motivation`, `/preferences`) follow [spec 16](../../spec/16-keepsakes/README.md) section 4; updates send `If-Match`, and `achievements:refresh` runs only when the user opens that box because each new code is announced once.
 

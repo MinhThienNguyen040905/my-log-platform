@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
-import { ApiError, refreshSession, clearSession, setSessionClearedListener } from '@/lib/api/client';
+import { ApiError, refreshSession, clearSession, setSessionClearedListener, type AuthTokens } from '@/lib/api/client';
+import { showNotice } from '@/lib/confirm';
 import { getProfile, type Profile } from '@/features/user/api';
 import { login, logout } from '@/features/auth/api';
+import { clearDeletionNotice, rememberDeletionNotice } from '@/features/auth/deletion-notice';
 import { signInWithGoogle } from '@/features/auth/google-sign-in';
 import { clearDrafts, clearOtherDrafts } from '@/features/journal/drafts';
 
@@ -11,12 +13,18 @@ type SessionContextValue = SessionState & {
   reload: () => Promise<void>; signIn: (email: string, password: string) => Promise<Profile>;
   /** Null when the user closed the Google account picker. */
   signInGoogle: () => Promise<Profile | null>;
-  signOut: () => Promise<void>; setProfile: (profile: Profile) => void;
+  signOut: () => Promise<void>;
+  /** Tài khoản vừa đóng để chờ xóa (UC-23): bỏ phiên trên máy, màn đăng nhập báo ngày xóa. */
+  closeAccount: (scheduledFor: string) => Promise<void>;
+  setProfile: (profile: Profile) => void;
 };
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 /** Hồ sơ của người vừa đăng nhập; bản nháp của tài khoản khác trên máy này bị xóa. */
-async function openProfile(): Promise<Profile> {
+async function openProfile(tokens: AuthTokens): Promise<Profile> {
+  clearDeletionNotice();
+  // Báo trước khi tải hồ sơ: yêu cầu xóa đã hủy ở máy chủ dù bước sau có lỗi mạng.
+  if (tokens.deletionCancelled) showNotice('Yêu cầu xóa tài khoản đã được hủy', 'Tài khoản và dữ liệu của bạn vẫn còn nguyên.');
   const profile = await getProfile();
   await clearOtherDrafts(profile.userId).catch(() => {});
   return profile;
@@ -63,14 +71,14 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [signedIn]);
 
   const signIn = async (email: string, password: string) => {
-    await login(email, password);
-    const profile = await openProfile();
+    const profile = await openProfile(await login(email, password));
     setState({ status: 'authenticated', profile, error: null });
     return profile;
   };
   const signInGoogle = async () => {
-    if (!(await signInWithGoogle())) return null;
-    const profile = await openProfile();
+    const tokens = await signInWithGoogle();
+    if (!tokens) return null;
+    const profile = await openProfile(tokens);
     setState({ status: 'authenticated', profile, error: null });
     return profile;
   };
@@ -79,7 +87,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     finally { try { await clearDrafts(); }
       finally { setState({ status: 'guest', profile: null, error: null }); } }
   };
-  const value = useMemo(() => ({ ...state, reload, signIn, signInGoogle, signOut,
+  const closeAccount = async (scheduledFor: string) => {
+    rememberDeletionNotice(scheduledFor);
+    try { await clearSession(); }
+    finally { setState({ status: 'guest', profile: null, error: null }); }
+  };
+  const value = useMemo(() => ({ ...state, reload, signIn, signInGoogle, signOut, closeAccount,
     setProfile: (profile: Profile) => setState({ status: 'authenticated', profile, error: null }) }), [state, reload]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

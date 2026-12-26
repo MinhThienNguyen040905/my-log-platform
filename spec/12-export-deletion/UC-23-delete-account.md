@@ -2,7 +2,7 @@
 
 > Spec là nguồn sự thật duy nhất về feature này. Khi feature thay đổi, cập nhật file này trong cùng commit/PR. Xem [quy ước](../README.md).
 
-> **Trạng thái spec:** thiết kế ngày 2026-11-25, đã xác nhận ngày 2026-12-26. Backend và web đã làm theo spec này; phần mobile chưa làm.
+> **Trạng thái spec:** thiết kế ngày 2026-11-25, đã xác nhận ngày 2026-12-26. Backend, web và mobile đã làm theo spec này.
 
 - **Feature:** [Xuất dữ liệu, bắt đầu lại và xóa tài khoản](README.md)
 - **Catalog:** UC-23 trong [`USE_CASE_CATALOG.md`](../../backend/docs/USE_CASE_CATALOG.md) (bổ trợ, spec này được ưu tiên)
@@ -79,7 +79,7 @@
 ## 7. Giao diện web và mobile
 
 - **Web:** thẻ "Xóa tài khoản" trong tab "Dữ liệu" của cài đặt, theo mẫu `StartOverCard.tsx` (đánh dấu đã hiểu, gõ cụm từ, mật khẩu hoặc yêu cầu đăng nhập lại với Google). Chỉ hiện khi backend bật chức năng. Sau khi gửi: đăng xuất, về trang đăng nhập và hiện ngày xóa ở đó. Sau khi đăng nhập với `deletionCancelled: true`: hiện thông báo đã hủy.
-- **Mobile** (chưa làm): cùng luồng trong Cài đặt, làm cho Android trước (Google Play và Apple đều bắt buộc có xóa tài khoản trong app).
+- **Mobile:** cùng luồng trong Cài đặt (`src/features/user/delete-account-card.tsx`), chỉ hiện khi backend bật chức năng. Gửi xong thì xóa phiên và bản nháp trên máy; màn đăng nhập báo ngày xóa theo giờ của máy (giữ trong bộ nhớ, mở lại app thì mất). Hủy bằng đăng nhập thì hiện hộp thông báo. Làm cho Android trước.
 
 ## 8. Tiêu chí chấp nhận
 
@@ -92,7 +92,8 @@
 - [x] Ảnh được đưa vào hàng đợi trong cùng transaction; lỗi kho lưu trữ không làm mất việc xóa file (`AssetDeletionQueueIntegrationTest`).
 - [x] Email xác nhận và email hoàn tất được gửi; lỗi gửi không chặn việc xóa.
 - [x] Web: Playwright cho yêu cầu xóa và thông báo hủy (`tests/account-deletion.spec.ts`).
-- [ ] Mobile: yêu cầu xóa và thông báo hủy.
+- [x] Mobile: yêu cầu xóa và thông báo hủy (chạy tay trên Expo web 360 px với backend và database Docker, 2026-12-26; `tests/deletion-notice.test.mjs`).
+- [ ] Mobile: thử trên điện thoại Android và với tài khoản Google (cần APK).
 - [ ] Kiểm tra với Cloudinary thật trên staging.
 
 ## 9. Trạng thái triển khai
@@ -101,7 +102,7 @@
 |---|---|---|
 | Backend | đã kiểm chứng | `AccountDeletionFlowIntegrationTest`, `M7IntegrationTest`, `AccountDeletionAvatarTest` (2026-12-26). Chưa thử với Google và Cloudinary thật |
 | Web | đã kiểm chứng | Chạy thật với backend và database Docker (2026-12-26). Chưa thử tay với tài khoản Google |
-| Mobile | chưa làm | Làm sau backend và web |
+| Mobile | đang làm | Có đủ luồng; chưa thử trên điện thoại Android và với tài khoản Google |
 
 ## 10. Câu hỏi mở
 

@@ -82,6 +82,11 @@ Tab Tôi có thẻ chọn ảnh thư viện, xem trước, lưu/hủy và xóa �
 - Màn Cài đặt (đổi tên "Tài khoản và dữ liệu") có thêm: đổi mật khẩu (`features/user/change-password-card.tsx`, spec UC-03), góp ý và báo lỗi (`features/feedback`, UC-21), "Bắt đầu lại" (`features/user/start-over-card.tsx`, `POST /me/data:reset`, UC-10). Kiểu `Profile` nhận thêm `canChangePassword`, `email` từ `GET /me`.
 - Bắt đầu lại xác nhận trong `Sheet` (ô đánh dấu, gõ `BẮT ĐẦU LẠI`, mật khẩu; tài khoản Google cần đăng nhập trong 10 phút). Thành công thì xóa bản nháp của đúng người dùng (`clearUserDrafts`) và bản xuất đã nhớ, về Tổng quan.
 - Kiểm tra: `tsc`, `expo lint`, `expo export --platform android`. **Chưa** gọi API thật (backend local không chạy) và chưa mở trên emulator. Không chạy bắt đầu lại hay đổi mật khẩu trên tài khoản test dùng chung.
+## Xóa tài khoản — 2026-12-26
+
+- Cài đặt có thẻ "Xóa tài khoản" (`features/user/delete-account-card.tsx`, spec UC-23), chỉ hiện khi backend bật. Xác nhận bằng ô đánh dấu, gõ `XÓA TÀI KHOẢN` và mật khẩu (Google: đăng nhập trong 10 phút). Gửi xong thì xóa phiên và bản nháp trên máy, màn đăng nhập báo ngày xóa; đăng nhập lại trong 7 ngày thì hủy và có hộp thông báo.
+- Kiểm tra: `tsc`, `expo lint`, `npm test`, `expo export --platform android`; chạy hết luồng trên Expo web (360 px) với backend và database Docker tạm. **Chưa** thử trên điện thoại Android, với tài khoản Google, hay trên iOS.
+
 ## Đăng nhập Google — 2026-12-02
 
 - Nút "Tiếp tục với Google" ở màn đăng nhập (`src/features/auth/google-sign-in.ts`), dùng `@react-native-google-signin/google-signin`, gửi `idToken` tới `POST /auth/google` (spec UC-02). Thêm `expo-dev-client` và `app.config.js` (định danh app và URL scheme iOS lấy từ biến môi trường).
@@ -162,6 +167,6 @@ Phần này giữ kết quả của phiên cũ với stack local; không mô t�
 1. Hoàn thiện kiểm chứng trên điện thoại thật/iOS: SecureStore, khôi phục phiên, navigation, bàn phím, safe area và accessibility. Android emulator đã có kết quả cho một số luồng như trên.
 2. Kiểm tra API thật từ UI đổi mật khẩu, feedback, bắt đầu lại bằng tài khoản synthetic riêng. API đọc nhãn từng bài và tag picker đã có, không còn là việc phải thêm contract.
 3. Kiểm thử đồng bộ dữ liệu giữa web và mobile, cursor nhiều trang, xung đột khi hai thiết bị cùng sửa, mất mạng lúc lưu.
-4. Kiểm tra tải/chia sẻ **export tài khoản** trên Android/iOS và export Google; CSV/PDF báo cáo là luồng riêng đã kiểm tra tay Android emulator. Hoàn thiện yêu cầu xóa tài khoản và email link theo spec và cấu hình Universal Links/App Links.
+4. Kiểm tra tải/chia sẻ **export tài khoản** trên Android/iOS và export Google; CSV/PDF báo cáo là luồng riêng đã kiểm tra tay Android emulator. Thử xóa tài khoản trên điện thoại thật. Hoàn thiện email link theo spec và cấu hình Universal Links/App Links.
 
 Không dùng kết quả bundle hoặc Playwright web để kết luận ứng dụng Android/iOS đã sẵn sàng phát hành.

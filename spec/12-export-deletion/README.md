@@ -92,10 +92,10 @@ Bản ghi export `EXPIRED` bị xóa sau 30 ngày; `deletion_requests` đã `COM
 |---|---|---|
 | Backend | đang làm | `M7IntegrationTest`, `DataResetIntegrationTest`, `AssetDeletionQueueIntegrationTest` (hàng đợi xóa file, 2026-12-26). `AccountDeletionFlowIntegrationTest`. Còn lại: đưa hồ sơ về mặc định khi bắt đầu lại (UC-29) |
 | Web | xong | Xuất, bắt đầu lại và xóa tài khoản |
-| Mobile | đang làm | Có xuất và UI/API bắt đầu lại (`start-over-card.tsx`, `user/api.ts`), đối chiếu source 2026-12-06. Bắt đầu lại mới có ghi nhận tsc/lint/bundle, chưa kiểm chứng API thật từ UI; xóa tài khoản chưa có UI |
+| Mobile | đang làm | Có xuất và UI/API bắt đầu lại (`start-over-card.tsx`, `user/api.ts`), đối chiếu source 2026-12-06. Bắt đầu lại mới có ghi nhận tsc/lint/bundle, chưa kiểm chứng API thật từ UI; xóa tài khoản có từ 2026-12-26, chưa thử trên điện thoại |
 
 ## 8. Câu hỏi mở
 
-1. Mobile đã có code bắt đầu lại nhưng chưa kiểm chứng end-to-end. Khi nào hoàn thiện kiểm chứng và quyết định phát hành luồng này/xóa tài khoản trên store?
+1. Khi nào thử bắt đầu lại và xóa tài khoản trên điện thoại thật trước khi phát hành lên store?
 
 Avatar Cloudinary dùng vòng đời riêng `profile_avatar_assets` (V24, ADR-0011), không phải hàng đợi ảnh nhật ký ở trên. Xóa tài khoản dọn avatar trước khi purge; lỗi provider phải retry, không mất metadata. Reset dữ liệu giữ profile và avatar.

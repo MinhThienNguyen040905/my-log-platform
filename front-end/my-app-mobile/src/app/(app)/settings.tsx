@@ -9,6 +9,7 @@ import { ChangePasswordCard } from '@/features/user/change-password-card';
 import { ConsentsCard } from '@/features/user/consents-card';
 import { DevicesCard } from '@/features/user/devices-card';
 import { ExportCard } from '@/features/user/export-card';
+import { DeleteAccountCard } from '@/features/user/delete-account-card';
 import { StartOverCard } from '@/features/user/start-over-card';
 
 export default function SettingsScreen() {
@@ -25,6 +26,7 @@ export default function SettingsScreen() {
       <FeedbackCard />
       <ExportCard userId={profile.userId} hasPassword={hasPassword} />
       <StartOverCard userId={profile.userId} hasPassword={hasPassword} />
+      {profile.accountDeletionEnabled ? <DeleteAccountCard userId={profile.userId} hasPassword={hasPassword} /> : null}
     </> : null}
   </View></Screen>;
 }
