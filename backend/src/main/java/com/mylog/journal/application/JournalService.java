@@ -257,8 +257,11 @@ public class JournalService implements JournalAnalysisAccess {
         String location = command.location() == null ? previous.location() : command.location();
         Instant occurredAt = command.occurredAt() == null ? old.occurredAt() : command.occurredAt();
         String timezone = command.timezone() == null ? old.timezone() : timezone(command.timezone());
-        String moodCode = command.moodCode() == null ? old.moodCode() : command.moodCode();
-        BigDecimal mood = command.moodScore() == null ? old.moodScore() : command.moodScore();
+        // null keeps the mood, "" removes it. A score belongs to the mood it was sent with, so it never outlives it.
+        boolean clearsMood = "".equals(command.moodCode());
+        String moodCode = clearsMood ? null : command.moodCode() == null ? old.moodCode() : command.moodCode();
+        BigDecimal mood = clearsMood ? null : command.moodScore() != null ? command.moodScore()
+                : java.util.Objects.equals(moodCode, old.moodCode()) ? old.moodScore() : null;
         BigDecimal stress = command.stressScore() == null ? old.stressScore() : command.stressScore();
         BigDecimal energy = command.energyScore() == null ? old.energyScore() : command.energyScore();
         Integer sleep = command.sleepMinutes() == null ? old.sleepMinutes() : command.sleepMinutes();

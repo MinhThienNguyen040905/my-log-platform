@@ -96,6 +96,36 @@ class JournalCheckinIntegrationTest {
         assertEquals(0, jdbc.queryForObject("select count(*) from journal_entries where id=?", Integer.class, created.id()));
     }
 
+    @Test void editingKeepsReplacesOrRemovesTheMood() throws Exception {
+        UUID owner = user();
+        var content = mapper.readTree("""
+                {"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"A quiet day"}]}]}
+                """);
+        var created = journal.create(owner, new CreateJournalEntryCommand("Mood", content, null,
+                Instant.parse("2026-01-02T12:00:00Z"), "Asia/Ho_Chi_Minh", "happy", BigDecimal.valueOf(8),
+                BigDecimal.valueOf(3), null, null), "journal-mood-key-123");
+
+        patchMood(owner, created.id(), 0, "{\"title\":\"Renamed\"}", "happy", 8.0);
+        patchMood(owner, created.id(), 1, "{\"moodCode\":\"happy\"}", "happy", 8.0);
+        patchMood(owner, created.id(), 2, "{\"moodCode\":\"sad\"}", "sad", null);
+        patchMood(owner, created.id(), 3, "{\"moodCode\":\"angry\",\"moodScore\":4.5}", "angry", 4.5);
+        patchMood(owner, created.id(), 4, "{\"moodCode\":\"\",\"moodScore\":4.5}", null, null);
+        patchMood(owner, created.id(), 5, "{\"title\":\"Still without a mood\"}", null, null);
+        assertEquals(0, BigDecimal.valueOf(3).compareTo(journal.get(owner, created.id()).stressScore()));
+        mvc.perform(patch("/api/v1/journal-entries/{id}", created.id()).header("If-Match", "\"6\"")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"moodCode\":\" \"}")
+                .with(jwt().jwt(jwt -> jwt.subject(owner.toString())))).andExpect(status().isBadRequest());
+    }
+
+    private void patchMood(UUID owner, UUID id, long version, String body, String mood, Double score) throws Exception {
+        mvc.perform(patch("/api/v1/journal-entries/{id}", id).header("If-Match", "\"" + version + "\"")
+                .contentType(MediaType.APPLICATION_JSON).content(body)
+                .with(jwt().jwt(jwt -> jwt.subject(owner.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.moodCode").value(mood))
+                .andExpect(jsonPath("$.moodScore").value(score));
+    }
+
     @Test void dailyCountsForCalendarAreOwnerScopedByLocalDateAndSkipDeleted() throws Exception {
         UUID owner = user();
         UUID stranger = user();

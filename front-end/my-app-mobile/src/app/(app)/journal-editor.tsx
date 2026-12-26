@@ -209,7 +209,8 @@ export default function JournalEditorScreen() {
       const contentJson = prepareContent(draft.doc ?? textDocument(draft.body));
       const input: JournalInput = { title: draft.title.trim(), contentJson,
         timezone: session.profile?.timezone || 'Asia/Ho_Chi_Minh',
-        ...(draft.moodCode ? { moodCode: draft.moodCode } : {}),
+        // Sửa bài: gửi cả khi trống, vì "" là bỏ tâm trạng còn không gửi là giữ nguyên. Tạo bài: trống thì không gửi.
+        ...(draft.moodCode || editing ? { moodCode: draft.moodCode } : {}),
         // Nhãn đi cùng bài trong một lần lưu; chưa biết nhãn đang gắn (mở lúc mất mạng) thì không gửi để giữ nguyên.
         ...(draft.tagIds ? { tagIds: draft.tagIds } : {}) };
       let key = draft.key;
@@ -284,10 +285,7 @@ export default function JournalEditorScreen() {
           <AppButton title="Lưu thành trang mới" variant="secondary" loading={busy} disabled={uploading} onPress={() => void save(true)} /></View> : null}
         {offline ? <AppText variant="caption">Chưa có mạng. Bạn cứ viết tiếp, bài được giữ trên máy này.</AppText> : null}
         {error ? <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText> : null}
-        <MoodBattery value={draft.moodCode} onChange={(code) => {
-          // Bài đã lưu kèm tâm trạng: máy chủ chỉ nhận đổi sang mức khác, chưa có cách bỏ hẳn.
-          if (!code && entry?.moodCode) return;
-          change({ moodCode: code }); setPickedMood(code || null); }} />
+        <MoodBattery value={draft.moodCode} onChange={(code) => { change({ moodCode: code }); setPickedMood(code || null); }} />
         {assist.ambientChip}
       </>}
       pageHeader={<>

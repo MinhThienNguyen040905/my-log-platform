@@ -28,6 +28,8 @@ Người dùng đã đăng nhập, là chủ bài viết.
 2. Backend gộp với giá trị cũ, kiểm tra dữ liệu, sàng lọc an toàn lại, lưu, thay nhãn (nếu gửi `tagIds`), đồng bộ ảnh theo nội dung mới.
 3. Trả `200` với bài mới và `ETag` mới.
 
+Tâm trạng khi sửa: không gửi `moodCode` là giữ nguyên; gửi `""` là bỏ tâm trạng. Khi tâm trạng bị bỏ hoặc đổi mà không kèm `moodScore`, điểm cũ bị xóa, vì điểm thuộc về mức đã chọn lúc đó.
+
 **Xóa**
 
 1. Client gửi `DELETE /journal-entries/{id}` với `If-Match`. Trả `204`.
@@ -81,7 +83,7 @@ Người dùng đã đăng nhập, là chủ bài viết.
 
 ## 7. Giao diện web và mobile
 
-- **Web:** sửa trong editor; nhãn qua `AddTopicModal`; yêu thích và xóa trong danh sách/chi tiết.
+- **Web:** sửa trong editor; bài không có tâm trạng (hoặc có mã cũ `calm`/`anxious`) hiện "Chưa chọn" và khi lưu không gửi tâm trạng nên giữ nguyên, chưa có nút bỏ tâm trạng; nhãn qua `AddTopicModal`; yêu thích và xóa trong danh sách/chi tiết.
 - **Mobile:** chi tiết bài `(app)/journal-entry/[id].tsx` có yêu thích, sửa, xóa trên thanh trên cùng. Thứ tự: ngày → tiêu đề → tâm trạng → **nhãn đã gắn** (chỉ hiển thị, lấy từ `tags` của bài) → nội dung (không khung giấy) → mục thu gọn "MyLog nhận ra trong bài này" ([05-ai-analysis](../05-ai-analysis.md)). **Không tạo hay gắn nhãn ở chi tiết bài**; gắn/gỡ nhãn chỉ trong editor ([UC-08](UC-08-write-save-entry.md)).
 - **Xung đột sửa trên mobile (2026-12-25):** bài đã được sửa ở nơi khác (biết khi mở lại bản nháp, hoặc `409` khi lưu) thì hiện thông báo và pop-up "Chọn bản muốn giữ", cho đọc bản kia rồi chọn:
   - **Giữ bản đang viết:** chưa gửi gì; khi bấm Lưu, bản đang viết thay bản kia.
@@ -96,6 +98,7 @@ Người dùng đã đăng nhập, là chủ bài viết.
 - [x] Nhãn được mã hóa và mọi tài nguyên HTTP chỉ trong phạm vi chủ sở hữu (`tagsAreEncryptedAndEveryHttpResourceIsOwnerScoped`).
 - [x] Trả nhãn của bài (`JournalTagControllerTest`).
 - [x] Mobile: CRUD, ETag, `409`, yêu thích, nhãn (script `e2e-api-smoke.mjs`, `e2e-expo-web.mjs`).
+- [x] Sửa bài giữ, đổi hoặc bỏ được tâm trạng, điểm cũ không còn sót (`editingKeepsReplacesOrRemovesTheMood`); web không tự gán tâm trạng (`journal-entry-mood.spec.ts`).
 - [ ] Test backend riêng cho xóa làm ảnh chuyển `DELETED`.
 - [x] Bắt đầu lại: xóa dữ liệu của mình, giữ tài khoản, không đụng người khác; sai mật khẩu bị giới hạn; tài khoản Google cần đăng nhập gần đây; bắt buộc `confirm` (`DataResetIntegrationTest`). Web: `tests/data-reset.spec.ts`.
 - [ ] Mobile: bắt đầu lại chạy trên thiết bị với backend (chưa chạy).

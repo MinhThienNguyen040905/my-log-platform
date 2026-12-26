@@ -144,7 +144,8 @@ export async function uploadJournalAsset(file: File): Promise<UploadedAsset> {
 const emotions: JournalEmotion[] = ['neutral', 'happy', 'angry', 'sad', 'very_bad'];
 export function toEntry(value: JournalSummary | JournalDetail): JournalEntry {
   const code = value.moodCode === 'very-bad' ? 'very_bad' : value.moodCode;
-  const emotion = emotions.includes(code as JournalEmotion) ? code as JournalEmotion : 'neutral';
+  // Không có tâm trạng (hoặc mã cũ web không có mức tương ứng) thì để trống, không coi là "Bình thường".
+  const emotion = emotions.includes(code as JournalEmotion) ? code as JournalEmotion : undefined;
   const mood: MoodType = emotion === 'happy' ? 'calm-joy' : emotion === 'angry' ? 'anxiety-stress'
     : emotion === 'sad' || emotion === 'very_bad' ? 'sadness-reflect' : 'neutral';
   const detail = 'contentJson' in value ? value : null;

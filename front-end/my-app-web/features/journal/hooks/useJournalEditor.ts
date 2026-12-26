@@ -216,8 +216,10 @@ export function useJournalEditor() {
       const tagIds = await getOrCreateTagIds(topics);
       const body = {
         title: title.trim() || 'Trang nhật ký không tên', contentJson,
-        timezone: userProfile.timezone, moodCode: selectedEmotion === 'very_bad' ? 'very-bad' : selectedEmotion ?? 'neutral',
-        moodScore, stressScore, energyScore, sleepMinutes: Math.round(sleepHours * 60),
+        timezone: userProfile.timezone,
+        // Chưa chọn tâm trạng thì không gửi: bài mới để trống, bài đang sửa giữ nguyên giá trị trên máy chủ.
+        ...(selectedEmotion ? { moodCode: selectedEmotion === 'very_bad' ? 'very-bad' : selectedEmotion, moodScore } : {}),
+        stressScore, energyScore, sleepMinutes: Math.round(sleepHours * 60),
         tagIds,
       };
       let saved;

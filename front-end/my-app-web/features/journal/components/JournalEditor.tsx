@@ -24,7 +24,7 @@ import { JournalToolRail } from './JournalToolRail';
 import { useJournalEditor } from '../hooks/useJournalEditor';
 import { useCalmingTools, type CalmingToolSource } from '../hooks/useCalmingTools';
 import { useCompanionConversation } from '../hooks/useCompanionConversation';
-import { JOURNAL_EMOTIONS, JOURNAL_EMOTION_ORDER } from '../utils/journal-emotions';
+import { JOURNAL_EMOTIONS } from '../utils/journal-emotions';
 import type { CompanionActionCode } from '../types/companion.types';
 import {
   ArrowLeft,
@@ -52,7 +52,6 @@ export function JournalEditor({ notes }: { notes?: React.ReactNode }) {
   );
 }
 
-const MOOD_ICONS = JOURNAL_EMOTION_ORDER.map((id) => ({ id, ...JOURNAL_EMOTIONS[id] }));
 /** Từ mốc này cột công cụ nằm trong card trang viết; nhỏ hơn thì là ngăn kéo nổi. */
 const TOOL_RAIL_MEDIA = '(min-width: 768px)';
 /** Nhạc bật từ chat được coi là "đã dùng xong" sau chừng này thời gian phát (hoặc khi người dùng tắt nhạc). */
@@ -99,7 +98,6 @@ function JournalEditorContent({ notes }: { notes?: React.ReactNode }) {
     setMood,
     selectedEmotion,
     setSelectedEmotion,
-    moodScore,
     setMoodScore,
     stressScore,
     setStressScore,
@@ -137,9 +135,6 @@ function JournalEditorContent({ notes }: { notes?: React.ReactNode }) {
     return value.replace(/[&<>"']/g, (character) => entities[character]);
   };
   const SelectedEmotionIcon = selectedEmotion ? JOURNAL_EMOTIONS[selectedEmotion].icon : null;
-  const selectedMoodScore = MOOD_ICONS.reduce((closest, candidate) =>
-    Math.abs(candidate.score - moodScore) < Math.abs(closest - moodScore) ? candidate.score : closest,
-    MOOD_ICONS[0].score);
 
   /** Mỗi câu hỏi thành một thẻ gợi ý (khối promptQuestion) kèm một dòng trống bên dưới để trả lời. */
   const insertPromptQuestions = (questions: string[]) => {
@@ -325,7 +320,7 @@ function JournalEditorContent({ notes }: { notes?: React.ReactNode }) {
         <WashiTape color={isEditMode ? 'peach' : 'lime'} rotate={2} className="absolute -top-3.5 right-12 w-32 z-10 hidden md:block" />
 
         <JournalMoodBar
-          isSelected={(emotion) => (selectedEmotion ? selectedEmotion === emotion : selectedMoodScore === JOURNAL_EMOTIONS[emotion].score)}
+          isSelected={(emotion) => selectedEmotion === emotion}
           onSelect={(emotion) => {
             setMoodScore(JOURNAL_EMOTIONS[emotion].score);
             setMood(JOURNAL_EMOTIONS[emotion].mood);

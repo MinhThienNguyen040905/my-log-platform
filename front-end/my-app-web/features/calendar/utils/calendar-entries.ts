@@ -65,11 +65,7 @@ export function filterEntries(entries: JournalEntry[], filters: HistoryFilters):
   const searchNormalized = normalizeVietnamese(filters.search);
   return entries.filter((entry) => {
     const matchesMood = filters.emotion === 'all'
-      || (entry.emotion ? normalizeJournalEmotion(entry.emotion) === filters.emotion
-        : (filters.emotion === 'neutral' && entry.mood === 'neutral')
-          || (filters.emotion === 'happy' && (entry.mood === 'calm-joy' || entry.mood === 'hope-energy'))
-          || (filters.emotion === 'angry' && entry.mood === 'anxiety-stress')
-          || (filters.emotion === 'sad' && entry.mood === 'sadness-reflect'));
+      || normalizeJournalEmotion(entry.emotion) === filters.emotion;
     const matchesFavorite = !filters.favorites || !!entry.isFavorite;
     const matchesDate = !filters.date || entry.date === filters.date;
     const matchesSearch = !searchNormalized

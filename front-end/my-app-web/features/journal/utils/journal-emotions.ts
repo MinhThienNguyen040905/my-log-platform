@@ -25,14 +25,7 @@ export function normalizeJournalEmotion(value: unknown): JournalEmotion | undefi
     : undefined;
 }
 
-export function journalEmotionLabel(entry: Pick<JournalEntry, 'emotion' | 'mood'>): string {
+export function journalEmotionLabel(entry: Pick<JournalEntry, 'emotion'>): string {
   const emotion = normalizeJournalEmotion(entry.emotion);
-  if (emotion) return JOURNAL_EMOTIONS[emotion].label;
-  switch (entry.mood) {
-    case 'calm-joy': return 'Bình an';
-    case 'hope-energy': return 'Năng lượng';
-    case 'anxiety-stress': return 'Căng thẳng';
-    case 'sadness-reflect': return 'Suy ngẫm';
-    case 'neutral': return 'Bình thường';
-  }
+  return emotion ? JOURNAL_EMOTIONS[emotion].label : 'Chưa chọn';
 }
