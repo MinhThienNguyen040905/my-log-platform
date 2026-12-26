@@ -22,6 +22,13 @@ final class SensitiveDataKeys {
 
     @Autowired
     SensitiveDataKeys(Environment environment) {
+        this(environment, false);
+    }
+
+    /** The keys as configured, even the development key on a remote database: that is what a rotation replaces. */
+    static SensitiveDataKeys toReplace(Environment environment) { return new SensitiveDataKeys(environment, true); }
+
+    private SensitiveDataKeys(Environment environment, boolean rotating) {
         boolean development = environment.matchesProfiles("local", "test");
         String encoded = environment.getProperty("MYLOG_IDENTITY_MASTER_KEY");
         if (encoded == null || encoded.isBlank()) {
@@ -53,6 +60,21 @@ final class SensitiveDataKeys {
             lookupEncoded = Base64.getEncoder().encodeToString(MessageDigestHolder.devKey());
         }
         lookupKey = lookupKey(decodeKey(lookupEncoded));
+        if (!rotating && usesDevelopmentKey() && !isLocalDatabase(environment.getProperty("spring.datasource.url")))
+            throw new IllegalStateException("The development key is public and only allowed with a database on this machine."
+                    + " Set MYLOG_IDENTITY_KEY_VERSION, MYLOG_IDENTITY_MASTER_KEY and MYLOG_IDENTITY_LOOKUP_KEY"
+                    + " to the keys of this database (backend/docs/KEY_ROTATION.md)");
+    }
+
+    private boolean usesDevelopmentKey() {
+        byte[] development = MessageDigestHolder.devKey();
+        return encryptionKeys.containsValue(new SecretKeySpec(development, "AES")) || lookupKey.equals(lookupKey(development));
+    }
+
+    /** Anything unclear counts as remote. No URL at all means a test supplies its own container. */
+    private static boolean isLocalDatabase(String url) {
+        return url == null || url.matches(
+                "(?i)jdbc:postgresql://(localhost|127\\.0\\.0\\.1|\\[::1]|host\\.docker\\.internal)(:\\d+)?/[^?]*(\\?.*)?");
     }
 
     private SensitiveDataKeys(String version, byte[] master, byte[] lookup) {
